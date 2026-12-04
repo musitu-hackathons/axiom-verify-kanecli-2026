@@ -79,7 +79,7 @@
   "skills/verified-buyer-discovery/references/08-prioritization.md": "3d3865021c2090e6002f50542d2491e6f6fed7096d7ceb0b16fd2581fc193bca",
   "verification/baseline-source-sha256.json": "6eb06dd904aea62c791815f3ec86e68a103041d886170f678b2e972c3e0fb574",
   "verification/behavioral_protocol.py": "88368f024f7b4eb69f040fb7d0a43abb53d89b36fde0c8a758b0754fc6664ba4",
-  "verification/cloudflare_entry.py": "fedbb6da8833612087e353964cedd35f20b4c81b9c6c1916ed37be4701d05451",
+  "verification/cloudflare_entry.py": "ccd34f3e363c55480b08748eea4477a45c2257abc785419d35a3310001ff40dc",
   "verification/cloudflare_port.py": "3f7dfebab1533ba88a063ca6efd62b9fd22cd36d4a8c796dc87e8a5d04014aef",
   "verification/cloudflare_witness.py": "e94f02f42abba968a888caa8bdfe74a2674c6df4f639c8815bc6ef34aedb9546",
   "verification/commercial.py": "7f0d9e50ba2473bf2e2465a81cca48197f8bc21b07c39401dfba33346ee5bb9e",

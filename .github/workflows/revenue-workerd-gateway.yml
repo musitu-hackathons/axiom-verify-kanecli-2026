@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/revenue-workerd-gateway.yml'
       - 'revenue-intelligence/qualification/gateway/gateway_*.py'
+      - 'revenue-intelligence/source/verification/cloudflare_entry.py'
 permissions:
   contents: read
 jobs:

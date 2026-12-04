@@ -45,7 +45,7 @@ class Default(WorkerEntrypoint):
         try:
             url=urlsplit(request.url)
             if url.path!='/mcp' or url.query:return reply({'error':'not found'},404)
-            if url.scheme!='https' or url.hostname!=str(self.env.MCP_HOST) or request.headers.get('Origin'):return reply({'error':'forbidden'},403)
+            if url.scheme!='https' or url.hostname!=str(self.env.MCP_HOST) or request.headers.get('Origin'):return Response('',status=403,headers={'Cache-Control':'no-store'})
             if not bearer_ok(request.headers.get('Authorization'),str(self.env.MCP_TOKEN_SHA256)):return Response('',status=401,headers={'WWW-Authenticate':'Bearer','Cache-Control':'no-store'})
             if request.method!='POST':return reply({'error':'method'},405)
             if request.headers.get('Content-Type')!='application/json':return reply({'error':'content type'},415)
