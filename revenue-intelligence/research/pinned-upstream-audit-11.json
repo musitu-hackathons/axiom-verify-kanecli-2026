@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "Azure/PyRIT",
+      "focus": "attack|scor",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "9e841e7a26e4eb057b24511e7b92d42b257a80e5",
+          "bytes": 1141,
+          "lines": 22,
+          "family": "MIT-like"
+        }
+      },
+      "errors": [
+        "manifest: no matching file",
+        "source: no matching file",
+        "test: no matching file"
+      ],
+      "revision": "bec7cb5d6089481d75fb8df143793de3da6905f5",
+      "maintenance_date": "2026-03-25T01:18:45Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "HypothesisWorks/hypothesis",
+      "focus": "stateful|strategies",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.txt",
+          "sha": "a37c2bca372e6c2c58fba6ddb50122d0d4536793",
+          "bytes": 414,
+          "lines": 9,
+          "family": "Manual review"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "b9e985a9592ca1f6d74791b975d96d9899755ade",
+          "bytes": 5143,
+          "lines": 157,
+          "sections": []
+        },
+        "source": {
+          "path": "hypothesis/src/hypothesis/stateful.py",
+          "sha": "7ba8cd624a5876c17fa2a73aeba8489adccf6f60",
+          "bytes": 54400,
+          "lines": 1362,
+          "symbols": [
+            "_StateMachineTestCase",
+            "runTest",
+            "_is_singleton",
+            "_OmittedArgument",
+            "TestCaseProperty",
+            "__get__",
+            "__set__",
+            "__delete__",
+            "get_state_machine_test",
+            "run_state_machine",
+            "output",
+            "run_state_machine_as_test"
+          ],
+          "test_signals": 36
+        },
+        "test": {
+          "path": "hypothesis/tests/array_api/test_strategies_namespace.py",
+          "sha": "8b3bd768cfdc38c896a72e9ffe37f71111e13377",
+          "bytes": 4171,
+          "lines": 104,
+          "symbols": [
+            "HashableArrayModuleFactory",
+            "__getattr__",
+            "__hash__",
+            "test_caching",
+            "test_inferred_namespace_shares_cache",
+            "test_complex_dtypes_raises_on_2021_12",
+            "test_strategies_namespace_requires_name_and_api_version"
+          ],
+          "test_signals": 24
+        }
+      },
+      "errors": [],
+      "revision": "9563f0f2fea9c418ea6e20e0c226e5391445fb05",
+      "maintenance_date": "2026-12-04T00:04:45Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "pytest-dev/pytest",
+      "focus": "assertion|fixture",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "c3f1657fce94589bd1ec7cead810639047f3d359",
+          "bytes": 1091,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "d95d863768c860cb716380965e9faaf7cb52cae9",
+          "bytes": 23524,
+          "lines": 678,
+          "sections": [
+            "license = \"MIT\"",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "src/_pytest/pytester_assertions.py",
+          "sha": "b8d8a195241e68ac93880ae53e052464b7cd4408",
+          "bytes": 2253,
+          "lines": 75,
+          "symbols": [
+            "assertoutcome",
+            "assert_outcomes"
+          ],
+          "test_signals": 6
+        },
+        "test": {
+          "path": "doc/en/example/assertion/test_failures.py",
+          "sha": "17373f62213eb0d58baccf47e432a0df3668919a",
+          "bytes": 464,
+          "lines": 17,
+          "symbols": [
+            "test_failure_demo_fails_properly"
+          ],
+          "test_signals": 1
+        }
+      },
+      "errors": [],
+      "revision": "f0b067d1921ab1fcb96aa484aa9ce0574e1fe8c0",
+      "maintenance_date": "2026-11-30T22:58:12Z",
+      "tree_truncated": false
+    }
+  ]
+}
