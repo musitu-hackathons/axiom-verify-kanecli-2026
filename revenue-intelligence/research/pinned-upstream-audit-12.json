@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "python-jsonschema/jsonschema",
+      "focus": "validators|exceptions",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "COPYING",
+          "sha": "af9cfbdb134f42e5205ecbad597421d778826481",
+          "bytes": 1057,
+          "lines": 20,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "5c87c4136628ac79b8a92f7dc640250c509f6f0a",
+          "bytes": 6876,
+          "lines": 241,
+          "sections": [
+            "requires-python = \">=3.12\"",
+            "license = \"MIT\"",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "jsonschema/exceptions.py",
+          "sha": "5b9acc5ba589a01ee377de96a5c2681e2dfd548f",
+          "bytes": 17529,
+          "lines": 577,
+          "symbols": [
+            "_pretty",
+            "__getattr__",
+            "_Error",
+            "__init__",
+            "__repr__",
+            "__str__",
+            "create_from",
+            "absolute_path",
+            "absolute_schema_path",
+            "json_path",
+            "_set",
+            "_contents"
+          ],
+          "test_signals": 6
+        },
+        "test": {
+          "path": "jsonschema/tests/test_exceptions.py",
+          "sha": "b974f9708c3b24489b3624ff11eda7d967f7f59c",
+          "bytes": 36314,
+          "lines": 1116,
+          "symbols": [
+            "TestBestMatch",
+            "best_match_of",
+            "test_shallower_errors_are_better_matches",
+            "test_earlier_sibling_errors_are_better_matches",
+            "test_earlier_sibling_errors_within_a_subschema_are_better_matches",
+            "test_hand_constructed_errors_with_context",
+            "test_oneOf_and_anyOf_are_weak_matches",
+            "test_if_the_most_relevant_error_is_anyOf_it_is_traversed",
+            "test_anyOf_traversal_for_single_shallower_errors_better_match",
+            "test_anyOf_traversal_least_relevant_among_most_relevant_errors",
+            "test_no_anyOf_traversal_for_equally_relevant_errors",
+            "test_no_anyOf_traversal_for_two_properties_sibling_errors"
+          ],
+          "test_signals": 9
+        }
+      },
+      "errors": [],
+      "revision": "64b62de5df4ec52d7679c770427329e86a22c395",
+      "maintenance_date": "2026-11-16T10:51:18Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "pydantic/pydantic",
+      "focus": "validate|types",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "488c6260c10f2e88fa1fae58a63fccec8d600cd1",
+          "bytes": 1129,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "f5cc7829d17d527e65b36167ad06c105d4f7cdb3",
+          "bytes": 9209,
+          "lines": 308,
+          "sections": [
+            "license = 'MIT'",
+            "requires-python = '>=3.11'",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "pydantic-core/src/errors/types.rs",
+          "sha": "c7af8af72134f0ac1f16920d15d382ca57e39c94",
+          "bytes": 37608,
+          "lines": 897,
+          "symbols": [
+            "field_from_context",
+            "cow_field_from_context",
+            "py_dict_update_ctx",
+            "py_gc_traverse",
+            "plural_s",
+            "build_lookup",
+            "default",
+            "from",
+            "from",
+            "from",
+            "extract",
+            "fmt"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/test_types_self.py",
+          "sha": "39a61a0d280cb4fac000f09a1e4326a7142ad57c",
+          "bytes": 7778,
+          "lines": 275,
+          "symbols": [
+            "test_recursive_model",
+            "SelfRef",
+            "test_recursive_model_invalid",
+            "SelfRef",
+            "test_recursive_model_with_subclass",
+            "SelfRef",
+            "SubSelfRef",
+            "test_recursive_model_with_subclass_invalid",
+            "SelfRef",
+            "SubSelfRef",
+            "test_recursive_model_with_subclass_override",
+            "SelfRef"
+          ],
+          "test_signals": 27
+        }
+      },
+      "errors": [],
+      "revision": "10737eebc71a7d079cbd8f8522315c912e89a029",
+      "maintenance_date": "2026-12-03T15:30:20Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "promptfoo/promptfoo",
+      "focus": "redteam|assertion",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "af3fa111d9303b3041d225fb851534e50a4bbec2",
+          "bytes": 1053,
+          "lines": 20,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "e60aaf8ad74d79cea828a77d2ba1548a81ec1d4c",
+          "bytes": 14084,
+          "lines": 418,
+          "license": "MIT",
+          "dependencies": [
+            "@anthropic-ai/sdk",
+            "@apidevtools/json-schema-ref-parser",
+            "@hono/node-server",
+            "@inquirer/checkbox",
+            "@inquirer/confirm",
+            "@inquirer/core",
+            "@inquirer/editor",
+            "@inquirer/input",
+            "@inquirer/search",
+            "@inquirer/select",
+            "@libsql/client",
+            "@opentelemetry/api",
+            "@opentelemetry/context-async-hooks",
+            "@opentelemetry/core",
+            "@opentelemetry/exporter-trace-otlp-http",
+            "@opentelemetry/resources",
+            "@opentelemetry/sdk-trace",
+            "@opentelemetry/semantic-conventions",
+            "acorn",
+            "ai",
+            "ajv",
+            "ajv-formats",
+            "async",
+            "binary-extensions",
+            "cache-manager",
+            "chalk",
+            "chokidar",
+            "cli-progress",
+            "cli-table3",
+            "commander",
+            "compression",
+            "cors",
+            "csv-parse",
+            "csv-stringify",
+            "dedent",
+            "drizzle-orm",
+            "express",
+            "exsolve",
+            "fast-deep-equal",
+            "fast-safe-stringify",
+            "fast-xml-parser",
+            "fastest-levenshtein",
+            "gcp-metadata",
+            "glob",
+            "http-z",
+            "js-rouge",
+            "js-yaml",
+            "json5",
+            "keyv",
+            "keyv-file",
+            "lru-cache",
+            "minimatch",
+            "nunjucks",
+            "openai",
+            "opener",
+            "ora",
+            "parse5",
+            "posthog-node",
+            "protobufjs",
+            "proxy-agent",
+            "proxy-from-env",
+            "python-shell",
+            "rfdc",
+            "saxes",
+            "semver",
+            "signal-exit",
+            "socket.io",
+            "socket.io-client",
+            "text-extensions",
+            "tsx",
+            "undici",
+            "winston",
+            "ws",
+            "zod"
+          ],
+          "dev_dependency_count": 52
+        },
+        "source": {
+          "path": "src/assertions/assertionsResult.ts",
+          "sha": "b2cfb6b4d780fb1ead4339addb77ed2e773b7ac5",
+          "bytes": 15194,
+          "lines": 457,
+          "symbols": [
+            "buildAssertionSetMetadata",
+            "mergeMetadata",
+            "normalizeAssertionTokenUsage",
+            "accumulateNormalizedAssertionTokenUsage",
+            "cloneAssertionTokenUsage",
+            "mergeScoringMetadata",
+            "mergeScoringTokenUsage",
+            "normalizeWeightedScore",
+            "AssertionsResult"
+          ],
+          "test_signals": 2
+        },
+        "test": {
+          "path": "src/app/src/stores/redteamJobStore.test.ts",
+          "sha": "32fba6fea91afb01a807f5b7d64d78a481198f00",
+          "bytes": 3762,
+          "lines": 124,
+          "symbols": [],
+          "test_signals": 34
+        }
+      },
+      "errors": [],
+      "revision": "8dea9ccae9ab3de30a73c08446383fb494252124",
+      "maintenance_date": "2026-12-03T16:59:28Z",
+      "tree_truncated": false
+    }
+  ]
+}
