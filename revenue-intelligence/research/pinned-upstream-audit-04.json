@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "open-contracting/kingfisher-process",
+      "focus": "process|release",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "ead4a3f11ce53633b9da4db5f359bdcb9735a697",
+          "bytes": 1528,
+          "lines": 30,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "3257a3c479dea3d2a6afeb19e646ab563b816e01",
+          "bytes": 1049,
+          "lines": 47,
+          "sections": [
+            "requires-python = \">=3.14\""
+          ]
+        },
+        "source": {
+          "path": "process/apps.py",
+          "sha": "61a3583808704027148312c72a0540f631ca73e5",
+          "bytes": 89,
+          "lines": 6,
+          "symbols": [
+            "ProcessConfig"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/commands/test_release_compiler.py",
+          "sha": "cdc43015bf94d78158ed26963604696d3ad87866",
+          "bytes": 2161,
+          "lines": 52,
+          "symbols": [
+            "ReleaseCompilerCallbackTests",
+            "setUp",
+            "_callback",
+            "test_acks_when_collection_deleted",
+            "test_acks_when_collection_cancelled"
+          ],
+          "test_signals": 2
+        }
+      },
+      "errors": [],
+      "revision": "692a8a758a62c991c90bf977d28293a42a61ee08",
+      "maintenance_date": "2026-11-13T17:55:06Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-contracting/lib-cove-ocds",
+      "focus": "valid|check|review",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "bafb3ac5b3d936c1325c542af2c81c848f11e132",
+          "bytes": 899,
+          "lines": 19,
+          "family": "AGPL"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "6e27078e6a6bb1233fabe89689a43bbe61cbc783",
+          "bytes": 1836,
+          "lines": 75,
+          "sections": [
+            "license = {text = \"AGPL-3.0-or-later\"}",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "libcoveocds/common_checks.py",
+          "sha": "2f801ef2953a2aeb4c0c0f1b027b16caf8ebde1f",
+          "bytes": 11598,
+          "lines": 264,
+          "symbols": [
+            "unique_ids_or_ocids",
+            "one_of_draft4",
+            "_lookup_schema",
+            "common_checks_ocds"
+          ],
+          "test_signals": 2
+        },
+        "test": {
+          "path": "tests/test_additional_checks.py",
+          "sha": "48858733c92d6eb9752b03029a1a3d7f748228ab",
+          "bytes": 2350,
+          "lines": 75,
+          "symbols": [
+            "test_empty_fields_releases_basic",
+            "test_empty_fields_records_basic",
+            "test_empty_fields_empty_string",
+            "test_empty_fields_empty_dict",
+            "test_empty_fields_empty_list",
+            "test_empty_fields_all_fine"
+          ],
+          "test_signals": 7
+        }
+      },
+      "errors": [],
+      "revision": "110c41cd00c8ff4a5ae03fa985af015e68d2045a",
+      "maintenance_date": "2026-10-23T16:22:29Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-contracting/cove-ocds",
+      "focus": "valid|view|review",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "7e3543c611b4e5bcbc8e84e09416238c03cdc3c0",
+          "bytes": 1105,
+          "lines": 46,
+          "sections": []
+        },
+        "source": {
+          "path": "cove_ocds/views.py",
+          "sha": "a05c86dc7fd59aad860a5c3774e26ec60cdeced2",
+          "bytes": 14314,
+          "lines": 327,
+          "symbols": [
+            "format_lang",
+            "explore_ocds",
+            "ocds_show_data",
+            "default"
+          ],
+          "test_signals": 2
+        },
+        "test": {
+          "path": "tests/test_views.py",
+          "sha": "9e0e093903169d0c1c5e419895f865b918f07d7f",
+          "bytes": 31368,
+          "lines": 721,
+          "symbols": [
+            "MockResponse",
+            "__init__",
+            "make_request",
+            "submit_file",
+            "test_url_input",
+            "test_validation_error_messages",
+            "test_extension_validation_error_messages",
+            "test_url_invalid_dataset_request",
+            "test_url_input_with_version",
+            "test_url_input_with_extensions",
+            "test_flattentool_warnings",
+            "mockflatten"
+          ],
+          "test_signals": 81
+        }
+      },
+      "errors": [
+        "license: no matching file"
+      ],
+      "revision": "41e325b4e39de45f4dcab42ed99f072fac6dbf83",
+      "maintenance_date": "2026-11-09T16:27:12Z",
+      "tree_truncated": false
+    }
+  ]
+}
