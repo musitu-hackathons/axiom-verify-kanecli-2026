@@ -62,7 +62,11 @@ class Ledger:
             if old:
                 if old!=(buyer,project,channel,'reserved',ts,evidence):return 'ACTION_ID_COLLISION'
                 decision=self._decision(buyer)
-                return 'IDEMPOTENT' if decision=='IN_FLIGHT' else decision
+                # An old cancelled reservation must never inherit a newer active
+                # reservation's idempotency. Terminal suppression still wins.
+                if decision in ('OPT_OUT','ALREADY_CONTACTED_OR_UNCERTAIN'):return decision
+                active=self.db.execute('SELECT action,kind FROM events WHERE buyer=? ORDER BY seq DESC LIMIT 1',(buyer,)).fetchone()
+                return 'IDEMPOTENT' if decision=='IN_FLIGHT' and active==(action,'reserved') else 'RESERVATION_SUPERSEDED'
             decision=self._decision(buyer)
             if decision!='CLEAR_LOCAL_ONLY':return decision
             latest=self.db.execute('SELECT ts FROM events WHERE buyer=? ORDER BY seq DESC LIMIT 1',(buyer,)).fetchone()
