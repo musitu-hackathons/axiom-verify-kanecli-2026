@@ -1,3 +1,7 @@
+## Current checkpoint — per-request monotonic witness
+
+Source commit `d0be92686db837b725a9898056b036bf34c81b53`; 664 passing deterministic tests; 125-file candidate SHA-256 83dd21f6835a8ec0c7ff3aee5bcf5208ec87b6fb155b4e0b9b3879c35e5c9062. CI [47340991272](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47340991272). [Qualification](qualification/2026-12-04/MONOTONIC-WITNESS-QUALIFICATION.md). Read source/docs/MONOTONIC-WITNESS.md. Separate process CAS tested; hosted independent witness and qualified recovery remain open. Never reset an uncertain witness or local state. V1 unchanged, V2 RELEASE WITHHELD. Older checkpoints below are historical.
+
 ## Current checkpoint — suppression and local recovery protection
 
 Source commit `a56aa60cc1072e5914bbcaa1081d85b239f1c3df`; 657 passing deterministic tests; 122-file candidate ZIP SHA-256 1253eb5b9a6fbda253c06989784df2abcf1633d392669de29a1abab12981cf70. CI [47338678228](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47338678228). [Qualification evidence](qualification/2026-12-04/SUPPRESSION-RECOVERY-QUALIFICATION.md). Read source/docs/RECOVERY-ANCHOR.md before recovery. Offline pin check is startup-only and optional in prototype; external monotonic anchor remains open. V1 unchanged; V2 RELEASE WITHHELD. Older checkpoints below are historical.
