@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 898390aa6e430464076891380838235c93b87fbe
+          ref: 9e6ac1f6351978c4b6f6f7a223ce940f1dec8b81
       - name: Deploy only pinned candidate modules and test guarded HTTPS
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -49,6 +49,12 @@ jobs:
               if status//100!=2 or o.get('success') is not True:
                   codes=[e.get('code') for e in o.get('errors',[]) if isinstance(e,dict) and type(e.get('code')) is int]
                   print('API_STATUS='+str(status)+' ERROR_CODES='+str(codes))
+                  # Never print arbitrary provider error bodies, which may contain request data.
+                  msg=' '.join(str(e.get('message','')) for e in o.get('errors',[]) if isinstance(e,dict))
+                  for marker,pattern in {'PYTHON_IMPORT':r'(ModuleNotFoundError|ImportError)','PYTHON_SYNTAX':r'SyntaxError','PYTHON_WORKER_DISABLED':r'python.{0,40}(not enabled|not supported|not available)','COMPATIBILITY':r'compatibility (date|flag)','DURABLE_MIGRATION':r'(migration|Durable Object)','CPU_LIMIT':r'(CPU time|startup time|exceeded resource)','MODULE_TYPE':r'(module type|content.type|text/x-python)','MISSING_MODULE':r'(No module named|cannot find module|module not found)'}.items():
+                      if re.search(pattern,msg,re.I):print('PROVIDER_DIAGNOSTIC='+marker)
+                  missing=re.search(r"No module named ['\"]([a-zA-Z_][a-zA-Z0-9_.]{0,80})['\"]",msg)
+                  if missing:print('MISSING_MODULE='+missing.group(1))
                   return status,None
               return status,o.get('result')
           p='/workers/scripts/'+name
@@ -61,7 +67,7 @@ jobs:
           host=name+'.'+sub['subdomain']+'.workers.dev' if has_sub else name+'.invalid'
           root=Path('revenue-intelligence/source/verification')
           hashes={
-              'cloudflare_entry.py':'fedbb6da8833612087e353964cedd35f20b4c81b9c6c1916ed37be4701d05451',
+              'cloudflare_entry.py':'ccd34f3e363c55480b08748eea4477a45c2257abc785419d35a3310001ff40dc',
               'cloudflare_port.py':'3f7dfebab1533ba88a063ca6efd62b9fd22cd36d4a8c796dc87e8a5d04014aef',
               'trust_boundary.py':'af0ba4ec86286c76ceb5985b0d5505a81ffa897bd098142f526ae7a1e9da5a46',
               'recovery_anchor.py':'8523dc2c796867b751ee8dc545e61c06ab65ee816139a1f05926aaa738f41e4f',
