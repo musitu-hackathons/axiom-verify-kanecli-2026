@@ -26,3 +26,6 @@
 | 20-research-quality | 10 | adversarial-opportunity-verification |
 
 Full inputs, procedures, outputs, failure conditions and acceptance checks: references/capability-registry.json.
+
+
+Executable extension: seven existing validator routes now have a tested local HTTP transport and transactional accepted-history continuity. This does not add procedural workflows or independently verified commercial outcomes.

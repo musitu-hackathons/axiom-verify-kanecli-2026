@@ -22,3 +22,7 @@ Partial mitigation: read-only signature verifier now prevents mutation or forger
 
 ## Local process runtime review (self-review)
 Seven operation routes execute in isolated local subprocesses; 17 process tests green, 611 full regression tests passed. Signed reviewer contact snapshot is not an authenticated live ledger; authorization preview never emits dispatch authority. None of the eight live source trials passed all gates, and no proposals, contracts, deposits or payments resulted. Actual installed candidate execution and 400 independent model evaluation variants remain untested. Withhold release.
+
+
+## Local MCP and reviewed-history continuation (self-review)
+Local authenticated HTTP transport and transactional history continuity now tested with synthetic evidence. Known omissions, rewrites, alias/receipt reassignment and cross-tool opt-out bypass fail closed. No remote OAuth, SDK conformance, independently anchored recovery, migration qualification, installed ChatGPT client execution, real source authentication, independent model evaluation, live dispatch or independent security certification. Production remains WITHHELD.

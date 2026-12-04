@@ -22,3 +22,9 @@ Original eight skills and 41 baseline offline tests retained by provider and loc
 - Signed read-only procurement, dedupe and authorization preview routes added to the existing qualification, offer, replay and settlement CLI.
 - Reproduced 11 unsupported-route failures; 17 process tests green. Full suite 611.
 - Three additional live procurement notices assessed without unsupported purchase or payment claims.
+
+
+## V2 local MCP and reviewed-history continuation (not deployed)
+- Added authenticated loopback HTTP gateway over existing seven read-only validators.
+- Prevented new signed snapshots from deleting or rewriting accepted commercial history, reassigning exact aliases or receipt identifiers, or bypassing known contact suppression via other validator routes.
+- Explicit local state schema v2; older state fails closed. No real source authentication, hosted MCP, migration or plugin update.

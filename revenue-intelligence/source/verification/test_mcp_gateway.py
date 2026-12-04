@@ -73,3 +73,54 @@ class GatewayTests(rt.RuntimeCLI):
     def test_unsupported_dispatch(self):
         status,r=self.rpc('tools/call',{'name':'dispatch','arguments':{}})
         self.assertEqual(status,200);self.assertIn('error',r)
+    def test_new_signed_optout_omission_denied_after_restart(self):
+        event={'action':'a1','project':'old','channel':'email','kind':'opt_out','ts':'2026-12-03T10:00:00Z','evidence':'opt-out-record'}
+        self.assertEqual(self.invoke('dedupe',{'buyer':'b','project':'p'},self.contact([event]))[1]['result']['decision'],'OPT_OUT')
+        self.stop();self.start()
+        p=self.contact();p['project']='new'
+        code,r=self.invoke('dedupe',{'buyer':'b','project':'new'},p,sequence=2)
+        self.assertEqual((code,r.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))
+    def test_new_signed_refund_omission_denied(self):
+        i={'id':'i','merchant_id':'m','currency':'USD','amount':'100'};p={'id':'p','invoice_id':'i','merchant_id':'m','currency':'USD','amount':'100','status':'settled'};r={'p':p,'r':{**p,'id':'r','status':'refunded','amount':'25','original_id':'p'}}
+        subject={'invoice':'i','merchant':'m'}
+        self.assertEqual(self.invoke('settlement',subject,{'invoice':i,'receipt_ids':list(r),'registry':r})[1]['result']['net'],'75')
+        code,result=self.invoke('settlement',subject,{'invoice':i,'receipt_ids':['p'],'registry':{'p':p}},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))
+    def test_deal_history_rewrite_denied(self):
+        r=rt.records(rt.SEQUENCE[:2]);s={'buyer':'b','project':'p'}
+        self.assertEqual(self.invoke('replay',s,{**s,'event_ids':list(r),'registry':r})[0],0)
+        r['e0']['proof_ref']='replacement-proof'
+        code,result=self.invoke('replay',s,{**s,'event_ids':list(r),'registry':r},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))
+    def test_deal_history_can_append(self):
+        r=rt.records(rt.SEQUENCE[:2]);s={'buyer':'b','project':'p'}
+        self.assertEqual(self.invoke('replay',s,{**s,'event_ids':list(r),'registry':r})[0],0)
+        r=rt.records(rt.SEQUENCE[:3]);code,result=self.invoke('replay',s,{**s,'event_ids':list(r),'registry':r},sequence=2)
+        self.assertEqual((code,result['result']['stage']),(0,'SUBMITTED'))
+    def test_alias_reassignment_denied(self):
+        self.assertEqual(self.invoke('dedupe',{'buyer':'b','project':'p'},self.contact())[0],0)
+        p=self.contact();p['buyer']='different'
+        code,result=self.invoke('dedupe',{'buyer':'different','project':'p'},p,sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))
+    def test_legacy_state_requires_operator_migration(self):
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(self.db)) as c:
+            c.execute('PRAGMA user_version=0');c.commit()
+        code,result=self.invoke('dedupe',{'buyer':'b','project':'p'},self.contact())
+        self.assertEqual((code,result.get('reason')),(2,'STATE_SCHEMA_UNQUALIFIED'))
+    def test_persisted_optout_blocks_qualification_and_preview(self):
+        c,r=rt.fixture();buyer=c['buyer_id'];project=c['project_id'];subject={'buyer':buyer,'project':project}
+        event={'action':'a1','project':'old','channel':'email','kind':'opt_out','ts':'2026-12-03T10:00:00Z','evidence':'opt-out-record'}
+        p={**self.contact([event]),**subject}
+        self.assertEqual(self.invoke('dedupe',subject,p)[1]['result']['decision'],'OPT_OUT')
+        code,result=self.invoke('qualify',subject,{'candidate':c,'registry':r},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))
+        code,result=self.invoke('authorization_preview',subject,self.authorization_payload(),sequence=3)
+        self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))
+    def test_receipt_cannot_be_reassigned_to_another_invoice(self):
+        i={'id':'i','merchant_id':'m','currency':'USD','amount':'100'};p={'id':'p','invoice_id':'i','merchant_id':'m','currency':'USD','amount':'100','status':'settled'}
+        self.assertEqual(self.invoke('settlement',{'invoice':'i','merchant':'m'},{'invoice':i,'receipt_ids':['p'],'registry':{'p':p}})[0],0)
+        i['id']='other';p['invoice_id']='other'
+        code,result=self.invoke('settlement',{'invoice':'other','merchant':'m'},{'invoice':i,'receipt_ids':['p'],'registry':{'p':p}},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))

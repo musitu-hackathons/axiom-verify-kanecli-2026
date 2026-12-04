@@ -12,6 +12,7 @@ from commercial import offer
 from pipeline import replay,authorization
 from procurement import extract
 from ledger import Ledger
+from review_history import initialize as initialize_history, retain as retain_history, suppressed as persisted_suppression, SCHEMA_VERSION
 
 MAX_BYTES=2_000_000
 
@@ -34,6 +35,7 @@ def initialize_state(state,*,stream,expected_key_sha256,minimum_sequence):
         with closing(sqlite3.connect(state.resolve().as_uri()+'?mode=rw',uri=True)) as db:
             db.execute('CREATE TABLE review_head (stream TEXT PRIMARY KEY, signer TEXT NOT NULL, seq INTEGER NOT NULL, digest TEXT NOT NULL, checked_at TEXT NOT NULL)')
             db.execute('INSERT INTO review_head VALUES (?,?,?,?,?)',(stream,expected_key_sha256,minimum_sequence-1,'','1970-01-01T00:00:00+00:00'))
+            initialize_history(db)
             db.commit()
     except Exception:
         # Keep a failed bootstrap file; require operator investigation.
@@ -125,9 +127,15 @@ class TrustBoundary:
             # Do not create missing state, accept another stream, or enroll a key at request time.
             with closing(sqlite3.connect(self.state.resolve().as_uri()+'?mode=rw',uri=True,timeout=5,isolation_level=None)) as db:
                 db.execute('BEGIN IMMEDIATE')
+                if db.execute('PRAGMA user_version').fetchone()!=(SCHEMA_VERSION,):
+                    db.rollback();return hold('STATE_SCHEMA_UNQUALIFIED')
                 prev=db.execute('SELECT signer,seq,digest,checked_at FROM review_head WHERE stream=?',(self.stream,)).fetchone()
                 if not prev or prev[0]!=fingerprint or prev[1]<self.minimum_sequence-1 or now<stamp(prev[3]) or n<prev[1] or (n==prev[1] and digest!=prev[2]):
                     db.rollback();return hold('ROLLBACK_OR_EQUIVOCATION')
+                if op in ('qualify','authorization_preview') and persisted_suppression(db,self.stream,s.get('buyer')):
+                    db.rollback();return hold('PERSISTED_CONTACT_SUPPRESSION')
+                if not retain_history(db,self.stream,op,d['payload'],answer):
+                    db.rollback();return hold('HISTORY_CONTINUITY_CONFLICT')
                 db.execute('UPDATE review_head SET seq=?,digest=?,checked_at=? WHERE stream=?',(n,digest,as_of,self.stream))
                 db.commit()
             return {'status':'REVIEW_SIGNATURE_VALID','authority':'READ_ONLY','document_sha256':digest,'signer_key_sha256':fingerprint,'sequence':n,'result':answer}

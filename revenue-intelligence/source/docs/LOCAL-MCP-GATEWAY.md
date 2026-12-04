@@ -7,3 +7,6 @@ All seven routes return read-only signed-review results. A successful signature 
 Test: `PYTHONPATH=verification python -m unittest test_mcp_gateway -v`. Tests start actual separate HTTP processes and use ephemeral synthetic reviewer keys. The existing regression command includes these tests. Do not deploy this HTTP prototype publicly, embed its bearer secret in a plugin manifest, or use it for customer data. It is deliberately single-stream, not multi-tenant; the local operator must separately protect the key, executable, clock and state. Production requires a supported MCP SDK/transport, OAuth and HTTPS or a supported private tunnel, independently controlled source acquisition/signing, durable protected state with externally anchored recovery, ingress limits, revocation, and actual installed plugin tests.
 
 Official references: https://developers.openai.com/plugins/build/plugins (root mcp.json, streamable HTTP), https://developers.openai.com/plugins/build/auth (OAuth resource metadata and token enforcement), https://developers.openai.com/plugins/deploy/connect-chatgpt (test server before packaging). No MCP manifest or production plugin change was made.
+
+
+State schema v2 adds reviewed-history continuity; see REVIEW-CONTINUITY.md. Do not reuse or silently migrate a legacy reviewer database.

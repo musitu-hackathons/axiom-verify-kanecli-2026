@@ -10,3 +10,6 @@ Continuation delta: read docs/TRUST-BOUNDARY.md, run `python -m unittest discove
 Latest continuation: recover the additional state-and-evaluation delta following the trust delta, as documented in the branch checkpoint. Run the full suite (594 tests expected) and `python verification/behavioral_protocol.py`. The evaluation protocol checks format only, not authenticity; its no-input report must show 400 missing variants and no release authority. Protect reviewer pin, sequence floor, database, executable and clock outside agent access; separately enroll state, do not reset it on loss.
 
 Runtime CLI continuation: overlay the third delta after the state/evaluation delta and verify source hash map. 611 tests expected. `verification/test_runtime_cli.py` invokes all seven read-only routes via subprocess with ephemeral test keys. No actual model or provider dispatch. Refresh all eight public procurement sources before any action.
+
+
+Current continuation: use the latest source tree and SOURCE-SHA256.json, not old overlay archives. Read docs/LOCAL-MCP-GATEWAY.md and docs/REVIEW-CONTINUITY.md. Run the full suite and confirm the current branch qualification record. Do not run the loopback prototype as a public service; do not reset a legacy or lost state database. No actual commercial action or production plugin update is authorized by a signed preview.
