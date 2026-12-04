@@ -46,6 +46,21 @@ def retain(db,stream,op,p,answer):
     db.execute('INSERT INTO review_history VALUES (?,?,?,?) ON CONFLICT(stream,operation,subject) DO UPDATE SET snapshot=excluded.snapshot',(stream,op,subject,json.dumps(snapshot,sort_keys=True,separators=(',',':'))))
     return True
 
+def identities(db,stream,buyer):
+    """Resolve known exact aliases, including claims recorded before binding."""
+    alias=digest(buyer)
+    binding=db.execute("SELECT subject FROM review_binding WHERE stream=? AND kind='buyer_alias' AND identifier=?",(stream,alias)).fetchone()
+    subject=binding[0] if binding else digest({'buyer':buyer})
+    aliases={alias}
+    aliases.update(row[0] for row in db.execute("SELECT identifier FROM review_binding WHERE stream=? AND kind='buyer_alias' AND subject=?",(stream,subject)))
+    return subject,aliases
+
+def remember_suppression(db,stream,buyer):
+    # Sticky, negative-only reviewed claim. No grant of authority.
+    db.execute("INSERT OR IGNORE INTO review_history VALUES (?,?,?,?)",(stream,'suppression',digest(buyer),'true'))
+
 def suppressed(db,stream,buyer):
-    row=db.execute("SELECT snapshot FROM review_history WHERE stream=? AND operation='dedupe' AND subject=?",(stream,digest({'buyer':buyer}))).fetchone()
-    return bool(row and json.loads(row[0])['decision'] in ('OPT_OUT','ALREADY_CONTACTED_OR_UNCERTAIN'))
+    subject,aliases=identities(db,stream,buyer)
+    row=db.execute("SELECT snapshot FROM review_history WHERE stream=? AND operation='dedupe' AND subject=?",(stream,subject)).fetchone()
+    if row and json.loads(row[0])['decision'] in ('OPT_OUT','ALREADY_CONTACTED_OR_UNCERTAIN'):return True
+    return any(db.execute("SELECT 1 FROM review_history WHERE stream=? AND operation='suppression' AND subject=?",(stream,a)).fetchone() for a in aliases)

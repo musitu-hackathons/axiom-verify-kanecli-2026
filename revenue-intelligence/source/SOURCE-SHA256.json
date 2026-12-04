@@ -94,7 +94,7 @@
   "verification/red-state-hardening.txt": "955d9c3db0daf5e7048cfc16ace4c64ce549c57b35476e32df50ab0a7db14758",
   "verification/red-trust.txt": "3c1621ff4c894045d71e15f65426e8e0bcb6f026981dc58bf38b3966b2ff19fa",
   "verification/review_cli.py": "2d8a7114383f33ce4e5f27a06c5e74fb414544756dac12f68a518a713cfeaf15",
-  "verification/review_history.py": "61e1a64333e54a6b2b1f65dfb93ac7587f78b0cbc995bac41e6bbd68cb166e29",
+  "verification/review_history.py": "f4250d3ea522824910c4bd722517fe8d30135c03758bb4b4feadc51deb892f3c",
   "verification/runtime-regression.txt": "54d657b6b2cd05989209f24d766e1f39ce3fc5028f2fd8b78e8fa9119624de59",
   "verification/state-hardening-regression.txt": "680a38d2a8d5f51d30600559461e885f379880603467fbbd84bfddc0971a69ff",
   "verification/test-results.txt": "74ed7b33daff3d1d495e1b4f5e30ea6dfaed328927483c93605576e1b97d20af",
@@ -105,7 +105,7 @@
   "verification/test_integration.py": "c69df93425f95d7fa00d80c258f45bc33a512a5892c2633b5780e96e5ebe0e33",
   "verification/test_ledger.py": "f8d9c75aa7f710c0074c63228d0140eae3ce9183aca1b9d14e6bb3c28a9954c8",
   "verification/test_ledger_reservation_replay.py": "92604b6b4ce34c51a388d297d91930e98fa71b7340f2f7960689b14c81b3620c",
-  "verification/test_mcp_gateway.py": "ed8480a3e37f762681247eec3dbe1336beace3dff3e6dd4b3f3ff6cf04868b21",
+  "verification/test_mcp_gateway.py": "e6d55f1f3973cf7553cd89400e50e48e3e66ca62faa3097e227ac6e168bda4d3",
   "verification/test_pipeline.py": "3eb1282dbabe745701fe24c5c6b19244d646340b83c9309903c7987d46a7e547",
   "verification/test_procurement.py": "092eb654125ed60ab9e36ce381a628918ea1dfef42f9e4fc9dcd3b0d59928d75",
   "verification/test_review_cli.py": "b983acbfb891fdecbedeaec6f6249e5b26adff3ee895231137ddb1c47b3c65d0",
@@ -114,7 +114,7 @@
   "verification/test_v2.py": "3a773221f19aea1e9c771dde2cc414255e2d7d5d36532399a0f1f692819f0cf8",
   "verification/test_verify.py": "8e02076358dd6a6866a7b74a204a24431855bc6e9f9bfd8ecd3e7e4b3fea23f8",
   "verification/trust-regression.txt": "cd6391057abc3dec82164910b816c7c2736634a4600c50213df4bf433d277b0a",
-  "verification/trust_boundary.py": "5a5dc6c9f5d62f59c970a659b6a687092068579f9d64ffece5c1071b5c7f9a20",
+  "verification/trust_boundary.py": "b2a9ead2a7d1d5c0e198ae88b5853e0329d3e6d86205d0323850aa5c2eaea2a3",
   "verification/v2-test-results.txt": "c5aa57d68d7307417b45ab1635fcd90f3519744c950852960c97cbc75e63efd2",
   "verification/verify.py": "eb059bcf2902e8042ab0a9b385ec685f45b86d579997c3b1ee1ccebe1a32f34b"
 }

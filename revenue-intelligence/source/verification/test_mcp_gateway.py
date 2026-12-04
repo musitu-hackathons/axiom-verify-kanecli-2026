@@ -124,3 +124,24 @@ class GatewayTests(rt.RuntimeCLI):
         i['id']='other';p['invoice_id']='other'
         code,result=self.invoke('settlement',{'invoice':'other','merchant':'m'},{'invoice':i,'receipt_ids':['p'],'registry':{'p':p}},sequence=2)
         self.assertEqual((code,result.get('reason')),(2,'HISTORY_CONTINUITY_CONFLICT'))
+    def test_known_alias_cannot_bypass_optout(self):
+        c,r=rt.fixture();alias=c['buyer_id'];project=c['project_id']
+        event={'action':'a1','project':'old','channel':'email','kind':'opt_out','ts':'2026-12-03T10:00:00Z','evidence':'opt-out-record'}
+        p={**self.contact([event]),'alias':alias,'aliases':[alias]}
+        self.assertEqual(self.invoke('dedupe',{'buyer':'b','project':'p'},p)[1]['result']['decision'],'OPT_OUT')
+        code,result=self.invoke('qualify',{'buyer':alias,'project':project},{'candidate':c,'registry':r},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))
+    def test_qualification_optout_survives_later_clean_snapshot(self):
+        c,r=rt.fixture();subject={'buyer':c['buyer_id'],'project':c['project_id']}
+        r['G07']['data']['opt_out']=True
+        self.assertEqual(self.invoke('qualify',subject,{'candidate':c,'registry':r})[1]['result']['decision'],'REJECTED')
+        self.stop();self.start()
+        c,r=rt.fixture()
+        code,result=self.invoke('qualify',subject,{'candidate':c,'registry':r},sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))
+    def test_authorization_optout_survives_later_clean_snapshot(self):
+        p=self.authorization_payload();subject={'buyer':p['candidate']['buyer_id'],'project':p['candidate']['project_id']}
+        p['registry']['G07']['data']['contacted']=True
+        self.assertEqual(self.invoke('authorization_preview',subject,p)[1]['result']['decision'],'DENY')
+        code,result=self.invoke('authorization_preview',subject,self.authorization_payload(),sequence=2)
+        self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))

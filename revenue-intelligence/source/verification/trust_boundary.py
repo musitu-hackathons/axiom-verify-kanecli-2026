@@ -12,7 +12,7 @@ from commercial import offer
 from pipeline import replay,authorization
 from procurement import extract
 from ledger import Ledger
-from review_history import initialize as initialize_history, retain as retain_history, suppressed as persisted_suppression, SCHEMA_VERSION
+from review_history import initialize as initialize_history, retain as retain_history, suppressed as persisted_suppression, remember_suppression, SCHEMA_VERSION
 
 MAX_BYTES=2_000_000
 
@@ -92,12 +92,12 @@ class TrustBoundary:
             if set(d)!={'schema','stream','sequence','issued_at','expires_at','operation','subject','payload'} or d['schema']!='musitu-review-v1' or d['stream']!=self.stream or not key(self.stream):return hold('SCHEMA_OR_STREAM_INVALID')
             n=d['sequence'];now=stamp(self.clock());start=stamp(d['issued_at']);end=stamp(d['expires_at'])
             if type(n) is not int or not self.minimum_sequence<=n<=2**63-1 or not start<=now<end or end-start>timedelta(minutes=15):return hold('SEQUENCE_OR_FRESHNESS_INVALID')
-            p=d['payload'];s=d['subject'];op=d['operation'];as_of=now.isoformat()
+            p=d['payload'];s=d['subject'];op=d['operation'];as_of=now.isoformat();qualification=None
             if not isinstance(p,dict) or not isinstance(s,dict):return hold('SUBJECT_INVALID')
             if op=='qualify' and set(p)=={'candidate','registry'}:
                 c=p['candidate']
                 if not isinstance(c,dict) or s!={'buyer':c.get('buyer_id'),'project':c.get('project_id')}:return hold('SUBJECT_MISMATCH')
-                answer=assess(c,p['registry'],as_of)
+                answer=qualification=assess(c,p['registry'],as_of)
             elif op=='procurement' and set(p)=={'release','source'}:
                 r=p['release']
                 if not isinstance(r,dict) or not isinstance(r.get('buyer'),dict) or s!={'buyer':r['buyer'].get('id'),'project':r.get('ocid')} or not all(map(key,s.values())):return hold('SUBJECT_MISMATCH')
@@ -110,7 +110,8 @@ class TrustBoundary:
                 if not isinstance(a,dict) or not isinstance(c,dict) or s!={'buyer':a.get('buyer'),'project':a.get('project')} or s!={'buyer':c.get('buyer_id'),'project':c.get('project_id')} or not all(map(key,s.values())):return hold('SUBJECT_MISMATCH')
                 # The same signer cannot establish independent owner authority. Recompute
                 # qualification but return a non-executing eligibility preview only.
-                decision=authorization(a,p['grant'],assess(c,p['registry'],as_of),p['ledger_status'],as_of)
+                qualification=assess(c,p['registry'],as_of)
+                decision=authorization(a,p['grant'],qualification,p['ledger_status'],as_of)
                 answer={'decision':'ELIGIBLE_FOR_OWNER_REVIEW_ONLY' if decision['decision']=='ALLOW_ONE' else 'DENY','reason':decision['reason'],'execution_authority':'NONE'}
             elif op=='settlement' and set(p)=={'invoice','receipt_ids','registry'}:
                 i=p['invoice']
@@ -136,6 +137,10 @@ class TrustBoundary:
                     db.rollback();return hold('PERSISTED_CONTACT_SUPPRESSION')
                 if not retain_history(db,self.stream,op,d['payload'],answer):
                     db.rollback();return hold('HISTORY_CONTINUITY_CONFLICT')
+                if qualification and 'G07:DURABLE_SUPPRESSION' in qualification.get('reasons',[]):
+                    remember_suppression(db,self.stream,s['buyer'])
+                if op=='dedupe' and persisted_suppression(db,self.stream,s['buyer']) and answer.get('decision') not in ('OPT_OUT','ALREADY_CONTACTED_OR_UNCERTAIN'):
+                    answer={'decision':'ALREADY_CONTACTED_OR_UNCERTAIN','execution_authority':'NONE','scope':'REVIEWED_SNAPSHOT_ONLY'}
                 db.execute('UPDATE review_head SET seq=?,digest=?,checked_at=? WHERE stream=?',(n,digest,as_of,self.stream))
                 db.commit()
             return {'status':'REVIEW_SIGNATURE_VALID','authority':'READ_ONLY','document_sha256':digest,'signer_key_sha256':fingerprint,'sequence':n,'result':answer}
