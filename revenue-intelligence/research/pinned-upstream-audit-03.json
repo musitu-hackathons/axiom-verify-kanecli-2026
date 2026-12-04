@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "open-contracting/ocdskit",
+      "focus": "compile|normalize",
+      "scope": "Selected pinned source sample; no vendored code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "eaea70004b30283a213a65baf6cf153ed989b129",
+          "bytes": 1528,
+          "lines": 30,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "0ff34e4e11e09441a1d300dde71e89f5d7857fdb",
+          "bytes": 2105,
+          "lines": 88,
+          "sections": [
+            "license = \"BSD-3-Clause\"",
+            "requires-python = \">=3.11\"",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "ocdskit/normalize.py",
+          "sha": "da29049aca328e96c891a34e32ac7905ff206c2a",
+          "bytes": 17300,
+          "lines": 480,
+          "symbols": [
+            "_traverse_in_place",
+            "_method",
+            "get_schema_hash",
+            "convert_from_oas3",
+            "_replace_refs",
+            "_remove_private_fields",
+            "remove_fields",
+            "_remove_fields",
+            "remove_unreachable_definitions",
+            "_build_graph",
+            "fix_validation_errors",
+            "_fix_validation_errors"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/test_normalize.py",
+          "sha": "c451bf8a438c9aba2a2b048ff83f787f455544ab",
+          "bytes": 16358,
+          "lines": 504,
+          "symbols": [
+            "test_get_schema_hash_equal",
+            "normalizer",
+            "test_get_schema_hash_inequal",
+            "normalizer",
+            "test_convert_from_oas3_empty_definitions",
+            "test_convert_from_oas3_get_only_false",
+            "test_convert_from_oas3_get_only_true",
+            "test_remove_private_fields",
+            "test_remove_fields",
+            "test_remove_unreachable_definitions",
+            "test_remove_unreachable_definitions_no_pattern_match",
+            "test_remove_unreachable_definitions_list_traversal"
+          ],
+          "test_signals": 38
+        }
+      },
+      "errors": [],
+      "revision": "d6e67adbd8ee42a9f12b3bc6cc92f6c4ddb1a17f",
+      "maintenance_date": "2026-11-13T18:05:34Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-contracting/ocds-merge",
+      "focus": "merge",
+      "scope": "Selected pinned source sample; no vendored code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "d3ab616470fcde87536a822b3b1f8f39f4bf5626",
+          "bytes": 1528,
+          "lines": 30,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "cbac08b550c991f7ff17604af5dfed86a17049b2",
+          "bytes": 1725,
+          "lines": 71,
+          "sections": [
+            "license = \"BSD-3-Clause\"",
+            "requires-python = \">=3.11\"",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "ocdsmerge/exceptions.py",
+          "sha": "e29d6c881cefd09f7e0248f9a66b9b3930290d23",
+          "bytes": 1117,
+          "lines": 38,
+          "symbols": [
+            "OCDSMergeError",
+            "MissingDateKeyError",
+            "__init__",
+            "__str__",
+            "NonObjectReleaseError",
+            "NullDateValueError",
+            "NonStringDateValueError",
+            "InconsistentTypeError",
+            "OCDSMergeWarning",
+            "DuplicateIdValueWarning"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/test_merge.py",
+          "sha": "cb2b19a52920d1872a905afe733591410a0917d3",
+          "bytes": 9252,
+          "lines": 283,
+          "symbols": [
+            "get_test_cases",
+            "test_sorted_releases_errors",
+            "test_sorted_releases_key_error",
+            "test_merge",
+            "test_extend",
+            "test_append",
+            "test_identifier_merge_id_type",
+            "test_inconsistent_type_object_last",
+            "test_inconsistent_type_object_first",
+            "test_merge_when_array_is_mixed",
+            "test_merge_when_array_is_mixed_without_schema"
+          ],
+          "test_signals": 36
+        }
+      },
+      "errors": [],
+      "revision": "a75d1f6d5d2dc413c4ca6c83646af41d9e839e9c",
+      "maintenance_date": "2026-11-13T18:05:34Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-contracting/kingfisher-collect",
+      "focus": "spider|collect",
+      "scope": "Selected pinned source sample; no vendored code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "7e2589eda30a1830f2e2486980633274fa82dca2",
+          "bytes": 1528,
+          "lines": 30,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "8b0eed29087c017de5ebed8799c05f6b9ee674f5",
+          "bytes": 2607,
+          "lines": 99,
+          "sections": [
+            "requires-python = \">=3.12\""
+          ]
+        },
+        "source": {
+          "path": "kingfisher_scrapy/spidermiddlewares.py",
+          "sha": "61632d113461155c08c5cbe0fc856df34b128987",
+          "bytes": 15810,
+          "lines": 389,
+          "symbols": [
+            "sample_filled",
+            "group_size",
+            "read_data_from_file_if_any",
+            "BaseSpiderMiddleware",
+            "__init__",
+            "from_crawler",
+            "ConcatenatedJSONMiddleware",
+            "process_spider_output",
+            "LineDelimitedMiddleware",
+            "process_spider_output",
+            "ValidateJSONMiddleware",
+            "process_spider_output"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/test_spidermiddlewares.py",
+          "sha": "9b63f1220682fab7e8eb8dea237b036de96f5816",
+          "bytes": 26123,
+          "lines": 737,
+          "symbols": [
+            "_aiter",
+            "alist",
+            "http_error",
+            "test_passthrough",
+            "test_bytes_or_file",
+            "test_encoding",
+            "test_add_package_middleware",
+            "test_resize_package_middleware",
+            "test_json_streaming_middleware",
+            "test_json_streaming_middleware_with_root_path_middleware",
+            "test_json_streaming_middleware_with_compressed_file_spider",
+            "test_read_data_middleware"
+          ],
+          "test_signals": 158
+        }
+      },
+      "errors": [],
+      "revision": "865bbb20ff4e6495bd2aba08bef5f2a0a1a648f6",
+      "maintenance_date": "2026-11-13T17:55:06Z",
+      "tree_truncated": false
+    }
+  ]
+}
