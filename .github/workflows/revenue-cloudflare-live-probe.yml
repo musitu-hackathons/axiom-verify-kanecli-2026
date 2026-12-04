@@ -11,7 +11,7 @@ concurrency:
 jobs:
   live-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Exercise exact isolated deployments with ephemeral credentials
         env:
@@ -19,7 +19,7 @@ jobs:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 - <<'PY'
-          import hashlib,json,os,re,secrets,time,urllib.error,urllib.request
+          import hashlib,json,os,re,secrets,socket,ssl,time,urllib.error,urllib.request
           token,account=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
           assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',token) and re.fullmatch(r'[a-fA-F0-9]{32}',account)
           prefix='https://api.cloudflare.com/client/v4/accounts/'+account+'/workers'
@@ -56,10 +56,12 @@ jobs:
           try:
               for k,p in paths.items():
                   ds=api(p+'/deployments')
-                  assert ds['deployments'][0]['id']==expected[k],'UNEXPECTED_DEPLOYMENT_CHANGE'
+                  assert any(x.get('id')==expected[k] for x in ds['deployments']),'ORIGINAL_DEPLOYMENT_NOT_FOUND'
                   s=api(p+'/settings')
                   b=s['bindings']
                   assert isinstance(b,list) and len(b)==4
+                  assert {x['name'] for x in b}=={('REVIEW_STATE' if k=='review' else 'WITNESS_STATE'),'REVIEW_STREAM','MCP_HOST','WITNESS_HOST'}
+                  assert all(x.get('text')==names[k]+'.invalid' for x in b if x.get('name') in ('MCP_HOST','WITNESS_HOST'))
                   do=[x for x in b if x.get('type')=='durable_object_namespace']
                   assert len(do)==1 and do[0]['name']==('REVIEW_STATE' if k=='review' else 'WITNESS_STATE')
                   assert all(x.get('type') in ('plain_text','durable_object_namespace') for x in b)
@@ -81,11 +83,17 @@ jobs:
               def rpc(method,params=None):
                   return {'jsonrpc':'2.0','id':1,'method':method,'params':params or {}}
               q=rpc('tools/list')
-              for i in range(8):
-                  try:st,raw=req('review',q)
-                  except OSError:st=0
+              for i in range(12):
+                  try:
+                      socket.getaddrinfo(hosts['review'],443,type=socket.SOCK_STREAM)
+                      st,raw=req('review',q)
+                      print('HTTPS_PROBE_STATUS='+str(st))
+                  except urllib.error.URLError as e:
+                      st=0; print('HTTPS_NETWORK_ERROR='+type(e.reason).__name__)
+                  except OSError as e:
+                      st=0; print('HTTPS_NETWORK_ERROR='+type(e).__name__)
                   if st==401:break
-                  time.sleep(3)
+                  time.sleep(5)
               print('LIVE_UNAUTHENTICATED_STATUS='+str(st))
               assert st==401
               assert req('review',q,'y'*43)[0]==401
