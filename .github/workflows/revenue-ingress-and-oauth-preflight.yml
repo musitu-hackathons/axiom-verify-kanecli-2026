@@ -53,7 +53,7 @@ jobs:
               assert api(path+'/subdomain')['enabled'] is True
               for i in range(3):
                   try:
-                      st,h,raw=http('https://'+host+'/mcp','POST',b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}',{'Content-Type':'application/json','Accept':'application/json'})
+                      st,h,raw=http('https://'+host+'/mcp','POST',b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}',{'Content-Type':'application/json','Accept':'application/json','User-Agent':'MUSITU-Revenue-V2-Qualification/2.0'})
                   except urllib.error.URLError as e:
                       print('NETWORK_ERROR='+type(e.reason).__name__);time.sleep(3);continue
                   s=raw.decode('utf-8','replace').lower()
@@ -67,7 +67,11 @@ jobs:
                   time.sleep(3)
           finally:
               api(path+'/subdomain','POST',{'enabled':False,'previews_enabled':False})
-              assert api(path+'/subdomain')['enabled'] is False
+              for i in range(8):
+                  r=api(path+'/subdomain')
+                  if r.get('enabled') is False and r.get('previews_enabled') is False:break
+                  time.sleep(3)
+              else:raise RuntimeError('ISOLATED_ROUTE_CLOSE_NOT_VERIFIED')
               print('ISOLATED_ROUTE_CLOSED_VERIFIED')
           if (403,0) in observed:print('EXPECTED_WORKER_HOST_DENIAL_OBSERVED')
           else:raise SystemExit('EDGE_RESPONSE_NOT_PROVEN_TO_REACH_GATEWAY')
