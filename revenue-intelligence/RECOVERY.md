@@ -1,3 +1,7 @@
+## Current checkpoint — GitHub-only Cloudflare authentication and local workerd PASS
+
+Authenticated read-only preflight [47346346061](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47346346061) passed with owner-configured GitHub secrets. [Runtime and subscription run 47351015923](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47351015923) passed; seven actual workerd synthetic checks, including Web Crypto, SQLite and Durable Object witness CAS. [Qualification](qualification/2026-12-04/CLOUDFLARE-AUTHENTICATED-RUNTIME.md). Source candidate 898390aa6e430464076891380838235c93b87fbe remains unchanged (690 host tests). Zero-cost entitlement, scoped write access, full gateway integration, separately controlled live witness, production and installed-plugin execution unqualified. No browser; no Railway; V2 RELEASE WITHHELD. Older checkpoints below are historical.
+
 ## Cloudflare access policy — GitHub Actions secrets only
 
 Owner requires GitHub secrets, no browser authentication for Cloudflare. Read-only preflight [run 47346346061](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47346346061) failed because both standard secret names were unavailable to the job. See [preflight qualification](qualification/2026-12-04/CLOUDFLARE-GITHUB-PREFLIGHT.md). Do not deploy, bypass secret scoping or transfer unrelated credentials. The 690-test Cloudflare candidate below remains unchanged.
