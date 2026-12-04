@@ -69,7 +69,25 @@ class TrustBoundary:
     def __init__(self,public_key,state,*,stream,expected_key_sha256,minimum_sequence,clock=utc_now,witness=None):
         self.public_key=Path(public_key);self.state=Path(state);self.stream=stream;self.clock=clock
         self.expected_key_sha256=expected_key_sha256;self.minimum_sequence=minimum_sequence;self.witness=witness
+    def open_state(self):
+        return sqlite3.connect(self.state.resolve().as_uri()+'?mode=rw',uri=True,timeout=5,isolation_level=None)
+    def read_pin(self):
+        with self.public_key.open('rb') as pin:return pin.read(8193)
     def evaluate(self,envelope):
+        steps=self.evaluate_steps(envelope)
+        try:
+            request=next(steps)
+            while True:
+                if request[0]=='signature':
+                    answer=openssl_verify(*request[1:])
+                elif request[0]=='witness':answer=self.witness.advance(*request[1:])
+                elif request[0]=='persist':answer=True
+                else:raise ValueError('unexpected step')
+                request=steps.send(answer)
+        except StopIteration as done:return done.value
+        except Exception:return {'status':'HOLD','reason':'VALIDATOR_UNAVAILABLE_OR_INVALID','authority':'NONE'}
+        finally:steps.close()
+    def evaluate_steps(self,envelope):
         def hold(reason):return {'status':'HOLD','reason':reason,'authority':'NONE'}
         try:
             if not isinstance(envelope,dict) or set(envelope)!={'document','signature'}:return hold('ENVELOPE_INVALID')
@@ -80,15 +98,11 @@ class TrustBoundary:
             if len(sig)!=64:return hold('SIGNATURE_INVALID')
             # Only operator-provisioned public key is used. No key or clock in request.
             if not valid_config(self.stream,self.expected_key_sha256,self.minimum_sequence):return hold('PIN_INVALID')
-            with self.public_key.open('rb') as pin:pinned=pin.read(8193)
+            pinned=self.read_pin()
             fingerprint=hashlib.sha256(pinned).hexdigest()
             if len(pinned)>8192 or fingerprint!=self.expected_key_sha256:return hold('PIN_INVALID')
-            with tempfile.TemporaryDirectory() as temp:
-                p=Path(temp);(p/'key').write_bytes(pinned);(p/'msg').write_bytes(raw);(p/'sig').write_bytes(sig)
-                der=subprocess.run(['openssl','pkey','-pubin','-in',str(p/'key'),'-outform','DER'],capture_output=True,timeout=5)
-                if der.returncode or len(der.stdout)!=44 or not der.stdout.startswith(bytes.fromhex('302a300506032b6570032100')):return hold('PIN_ALGORITHM_INVALID')
-                result=subprocess.run(['openssl','pkeyutl','-verify','-pubin','-rawin','-inkey',str(p/'key'),'-in',str(p/'msg'),'-sigfile',str(p/'sig')],capture_output=True,timeout=5)
-                if result.returncode:return hold('SIGNATURE_REJECTED')
+            signature_error=yield ('signature',pinned,raw,sig)
+            if signature_error is not None:return hold(signature_error)
             if set(d)!={'schema','stream','sequence','issued_at','expires_at','operation','subject','payload'} or d['schema']!='musitu-review-v1' or d['stream']!=self.stream or not key(self.stream):return hold('SCHEMA_OR_STREAM_INVALID')
             n=d['sequence'];now=stamp(self.clock());start=stamp(d['issued_at']);end=stamp(d['expires_at'])
             if type(n) is not int or not self.minimum_sequence<=n<=2**63-1 or not start<=now<end or end-start>timedelta(minutes=15):return hold('SEQUENCE_OR_FRESHNESS_INVALID')
@@ -126,7 +140,7 @@ class TrustBoundary:
             else:return hold('OPERATION_NOT_SUPPORTED')
             digest=hashlib.sha256(raw).hexdigest()
             # Do not create missing state, accept another stream, or enroll a key at request time.
-            with closing(sqlite3.connect(self.state.resolve().as_uri()+'?mode=rw',uri=True,timeout=5,isolation_level=None)) as db:
+            with closing(self.open_state()) as db:
                 db.execute('BEGIN IMMEDIATE')
                 if db.execute('PRAGMA user_version').fetchone()!=(SCHEMA_VERSION,):
                     db.rollback();return hold('STATE_SCHEMA_UNQUALIFIED')
@@ -147,8 +161,19 @@ class TrustBoundary:
                 db.execute('UPDATE review_head SET seq=?,digest=?,checked_at=? WHERE stream=?',(n,digest,as_of,self.stream))
                 if self.witness is not None:
                     after=fingerprint_db(db,stream=self.stream,signer=fingerprint)
-                    if self.witness.advance(before,after) is not True:
+                    if (yield ('witness',before,after)) is not True:
                         db.rollback();return hold('WITNESS_NOT_COMMITTED')
                 db.commit()
+                if (yield ('persist',db)) is not True:return hold('STATE_NOT_COMMITTED')
             return {'status':'REVIEW_SIGNATURE_VALID','authority':'READ_ONLY','document_sha256':digest,'signer_key_sha256':fingerprint,'sequence':n,'result':answer}
         except (ValueError,TypeError,KeyError,OverflowError,AttributeError,RecursionError,OSError,sqlite3.Error,subprocess.SubprocessError,binascii.Error):return hold('VALIDATOR_UNAVAILABLE_OR_INVALID')
+
+
+def openssl_verify(pinned,raw,sig):
+    with tempfile.TemporaryDirectory() as temp:
+        p=Path(temp);(p/'key').write_bytes(pinned);(p/'msg').write_bytes(raw);(p/'sig').write_bytes(sig)
+        der=subprocess.run(['openssl','pkey','-pubin','-in',str(p/'key'),'-outform','DER'],capture_output=True,timeout=5)
+        if der.returncode or len(der.stdout)!=44 or not der.stdout.startswith(bytes.fromhex('302a300506032b6570032100')):return 'PIN_ALGORITHM_INVALID'
+        result=subprocess.run(['openssl','pkeyutl','-verify','-pubin','-rawin','-inkey',str(p/'key'),'-in',str(p/'msg'),'-sigfile',str(p/'sig')],capture_output=True,timeout=5)
+        if result.returncode:return 'SIGNATURE_REJECTED'
+    return None
