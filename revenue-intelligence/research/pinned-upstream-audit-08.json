@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "rapidfuzz/RapidFuzz",
+      "focus": "fuzz|process",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "42c23b2103346d5439dd72582ed6d4a0d8d7b27b",
+          "bytes": 1092,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "a608b7ec3624ba282ac0c629f2ab852fbebefc4f",
+          "bytes": 5264,
+          "lines": 197,
+          "sections": [
+            "requires-python = \">= 3.11\"",
+            "license = \"MIT\"",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "src/rapidfuzz/_utils.py",
+          "sha": "9bdb749d4e513592dade2e22f3e4d437c989bc1a",
+          "bytes": 2607,
+          "lines": 93,
+          "symbols": [
+            "setupPandas",
+            "ScorerFlag",
+            "_get_scorer_flags_distance",
+            "_get_scorer_flags_similarity",
+            "_get_scorer_flags_normalized_distance",
+            "_get_scorer_flags_normalized_similarity",
+            "is_none",
+            "add_scorer_attrs"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "src/rapidfuzz/__pyinstaller/test_rapidfuzz_packaging.py",
+          "sha": "588d9cecd770ae66bd9015234d3f0c7fa971515e",
+          "bytes": 1153,
+          "lines": 39,
+          "symbols": [
+            "test_pyi_hooksample"
+          ],
+          "test_signals": 5
+        }
+      },
+      "errors": [],
+      "revision": "9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+      "maintenance_date": "2026-12-01T11:49:11Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "john-kurkowski/tldextract",
+      "focus": "tldextract",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "b44b04ccd903d589d51f859f6dc1301acf13ea6b",
+          "bytes": 1527,
+          "lines": 30,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "ecdedca63fd12d132de8e7342f10a056677cc7c4",
+          "bytes": 2464,
+          "lines": 121,
+          "sections": [
+            "license = \"BSD-3-Clause\"",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "tldextract/cache.py",
+          "sha": "d5ddb1260bff8ff64012ff4924468e2031da4cf6",
+          "bytes": 8253,
+          "lines": 239,
+          "symbols": [
+            "get_pkg_unique_identifier",
+            "get_cache_dir",
+            "DiskCache",
+            "__init__",
+            "get",
+            "set",
+            "clear",
+            "_key_to_cachefile_path",
+            "run_and_cache",
+            "cached_fetch_url",
+            "_fetch_url",
+            "_make_cache_key"
+          ],
+          "test_signals": 1
+        },
+        "test": {
+          "path": "tests/cli_test.py",
+          "sha": "96f6c4383054ac5fb8fb2b5240f75dbd63a1be43",
+          "bytes": 2498,
+          "lines": 93,
+          "symbols": [
+            "test_cli_no_input",
+            "test_cli_parses_args",
+            "test_cli_posargs",
+            "test_cli_namedargs",
+            "test_cli_json_output"
+          ],
+          "test_signals": 21
+        }
+      },
+      "errors": [],
+      "revision": "bf7922f0e472e259ecc073e2395a41b26d34dc5d",
+      "maintenance_date": "2026-10-04T18:23:38Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "JoshData/python-email-validator",
+      "focus": "validate_email|syntax",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "122e7a71fcd85a909f2321cda3d4b8495b913c80",
+          "bytes": 1212,
+          "lines": 28,
+          "family": "Unlicense/public domain"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "a92c08eb270631aab0804181644e36bc02b381b2",
+          "bytes": 380,
+          "lines": 18,
+          "sections": []
+        },
+        "source": {
+          "path": "email_validator/syntax.py",
+          "sha": "6e3893f3358195a8774bb9a925ec8c30f8fe186f",
+          "bytes": 41911,
+          "lines": 872,
+          "symbols": [
+            "split_email",
+            "split_string_at_unquoted_special",
+            "unquote_quoted_string",
+            "get_length_reason",
+            "safe_character_display",
+            "LocalPartValidationResult",
+            "validate_email_local_part",
+            "check_unsafe_chars",
+            "check_dot_atom",
+            "uts46_valid_char",
+            "DomainNameValidationResult",
+            "validate_email_domain_name"
+          ],
+          "test_signals": 49
+        },
+        "test": {
+          "path": "tests/test_syntax.py",
+          "sha": "257b246f4227c6c1dc5469c7d3a24a120a290e5b",
+          "bytes": 52042,
+          "lines": 920,
+          "symbols": [
+            "MakeValidatedEmail",
+            "test_email_valid",
+            "test_email_valid_intl_local_part",
+            "test_email_valid_only_if_quoted_local_part",
+            "test_domain_literal",
+            "test_email_invalid_syntax",
+            "test_email_long_input_is_not_quadratic",
+            "test_email_long_idna_domain_is_not_quadratic",
+            "test_email_invalid_syntax_strict",
+            "test_email_invalid_syntax_display_name",
+            "test_email_invalid_reserved_domain",
+            "test_email_unsafe_character"
+          ],
+          "test_signals": 215
+        }
+      },
+      "errors": [],
+      "revision": "47b3a303b73bd3086cd40e0de9ccba93bc5d7153",
+      "maintenance_date": "2026-12-01T02:02:34Z",
+      "tree_truncated": false
+    }
+  ]
+}
