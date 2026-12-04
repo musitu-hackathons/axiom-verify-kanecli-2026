@@ -86,6 +86,9 @@ jobs:
           cd "$RUNNER_TEMP/revenue-workerd"
           python3 -m pip install --user --upgrade uv==0.12.3; export PATH="$HOME/.local/bin:$PATH"
           uv --version
+          npm install --no-audit --no-fund --save-exact wrangler@4.127.1
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          wrangler --version
           uv lock --python 3.13
           uv sync --locked --python 3.13
           uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/workerd.log" 2>&1 &
