@@ -1,0 +1,223 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "frappe/crm",
+      "focus": "lead|deal",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "29ebfa545f5580919a4e884d7014d7a3eb2df762",
+          "bytes": 34522,
+          "lines": 661,
+          "family": "AGPL"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "505957ffb6f859fcb456e948e2e76cce7844a524",
+          "bytes": 913,
+          "lines": 31,
+          "license": "GPL-3.0",
+          "dependencies": [],
+          "dev_dependency_count": 2
+        },
+        "source": {
+          "path": "frontend/src/composables/leadImport.js",
+          "sha": "d0e7c8a9b88e7c3bcb5798b7e1f4b1c011994f50",
+          "bytes": 3600,
+          "lines": 136,
+          "symbols": [
+            "useLeadImport",
+            "createImport",
+            "loadPreview",
+            "saveMapping",
+            "runImport",
+            "listenForProgress",
+            "onProgress",
+            "pollStatus",
+            "getResult",
+            "stopListening",
+            "parseWarnings"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "crm/tests/test_contact_deals.py",
+          "sha": "9755a0ba673a6db5db745b71f5993690758da3e0",
+          "bytes": 4386,
+          "lines": 119,
+          "symbols": [
+            "TestContactLinkedDeals",
+            "setUpClass",
+            "setUp",
+            "tearDown",
+            "test_lists_the_deals_that_name_the_contact",
+            "test_leaves_out_the_deals_the_user_cannot_read",
+            "TestDealsThroughContactsTable",
+            "setUpClass",
+            "setUp",
+            "tearDown",
+            "list_deals",
+            "test_lists_each_deal_once_with_its_count"
+          ],
+          "test_signals": 0
+        }
+      },
+      "errors": [],
+      "revision": "5a93a63ba5a1c5024a0bf332a531c148545b5f05",
+      "maintenance_date": "2026-12-04T10:03:21Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "frappe/erpnext",
+      "focus": "sales_order|payment_entry",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "license.txt",
+          "sha": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+          "bytes": 35149,
+          "lines": 675,
+          "family": "AGPL"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "126053b09b31f7bb1db4bdafa31976fc8b4ba58a",
+          "bytes": 787,
+          "lines": 26,
+          "license": "GPL-3.0",
+          "dependencies": [
+            "occt-import-js",
+            "onscan.js",
+            "three"
+          ],
+          "dev_dependency_count": 0
+        },
+        "source": {
+          "path": "erpnext/patches/v12_0/set_payment_entry_status.py",
+          "sha": "2a3a3ad45e4dc5c381ff6a6079a241a560f0d75c",
+          "bytes": 240,
+          "lines": 13,
+          "symbols": [
+            "execute"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "erpnext/controllers/tests/test_item_close_sales_order.py",
+          "sha": "8fa5897b4b54b5bd42d6252b2a115e2a6cdbeb8f",
+          "bytes": 4991,
+          "lines": 162,
+          "symbols": [
+            "get_reserved_qty",
+            "TestSalesOrderItemClose",
+            "setUp",
+            "make_sales_order",
+            "close_items",
+            "test_closing_row_releases_reserved_qty",
+            "test_closing_row_settles_delivery_percentage",
+            "test_closing_every_row_closes_the_order",
+            "test_reopening_one_row_reopens_the_parent",
+            "test_parent_reopen_is_blocked_when_all_rows_are_closed",
+            "test_closed_row_is_not_mapped_to_delivery_note",
+            "test_closed_row_is_not_mapped_to_sales_invoice"
+          ],
+          "test_signals": 0
+        }
+      },
+      "errors": [],
+      "revision": "3b11954ba65aabfb0cc4603f3f7c43ca52ec7bfe",
+      "maintenance_date": "2026-12-04T10:46:12Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "SuiteCRM/SuiteCRM",
+      "focus": "opportunit|lead",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.txt",
+          "sha": "8d85809d3c5917b54f2e65653e6c8ac86bc3c3a7",
+          "bytes": 34539,
+          "lines": 661,
+          "family": "AGPL"
+        },
+        "manifest": {
+          "path": "composer.json",
+          "sha": "cad28e34b782c21191db3cd82acce2349ad6db38",
+          "bytes": 3826,
+          "lines": 152,
+          "license": "GPL-3.0",
+          "dependencies": [
+            "php",
+            "ext-curl",
+            "ext-gd",
+            "ext-intl",
+            "ext-json",
+            "ext-openssl",
+            "ext-zip",
+            "consolidation/log",
+            "consolidation/robo",
+            "elasticsearch/elasticsearch",
+            "ezyang/htmlpurifier",
+            "google/apiclient",
+            "google/recaptcha",
+            "gymadarasz/ace",
+            "gymadarasz/imagesloaded",
+            "javanile/php-imap2",
+            "justinrainbow/json-schema",
+            "league/oauth2-client",
+            "league/oauth2-server",
+            "monolog/monolog",
+            "nesbot/carbon",
+            "nikic/php-parser",
+            "onelogin/php-saml",
+            "phpmailer/phpmailer",
+            "psr/container",
+            "psr/log",
+            "slim/slim",
+            "smarty/smarty",
+            "soundasleep/html2text",
+            "symfony/options-resolver",
+            "symfony/polyfill-uuid",
+            "symfony/validator",
+            "symfony/yaml",
+            "tecnickcom/tcpdf",
+            "tedivm/jshrink",
+            "tinymce/tinymce",
+            "voku/anti-xss",
+            "wikimedia/composer-merge-plugin",
+            "zbateson/mail-mime-parser",
+            "zf1s/zend-oauth",
+            "zf1s/zend-search-lucene"
+          ],
+          "dev_dependency_count": 18
+        },
+        "source": {
+          "path": "metadata/accounts_opportunitiesMetaData.php",
+          "sha": "57296a35d40da61ec64ddb33e85d3ab3cf85fbd7",
+          "bytes": 3489,
+          "lines": 64,
+          "symbols": [],
+          "test_signals": 3
+        },
+        "test": {
+          "path": "tests/_support/Step/Acceptance/Leads.php",
+          "sha": "8f4e52b293dfd4df65a8fb98b1f791d492c06c74",
+          "bytes": 2144,
+          "lines": 57,
+          "symbols": [
+            "Leads",
+            "createLead"
+          ],
+          "test_signals": 0
+        }
+      },
+      "errors": [],
+      "revision": "d3c0bc80dea550721e598833b9f4498d926e22ed",
+      "maintenance_date": "2026-12-01T17:35:57Z",
+      "tree_truncated": false
+    }
+  ]
+}
