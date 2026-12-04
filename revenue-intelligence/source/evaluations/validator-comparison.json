@@ -1,0 +1,209 @@
+{
+  "comparison": "Synthetic all-PASS input deliberately adversarial; not measured historical V1 model false-positive rate.",
+  "cases": [
+    {
+      "case": "assertions_only",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "HOLD",
+      "gates": {
+        "G01": "UNKNOWN",
+        "G02": "UNKNOWN",
+        "G03": "UNKNOWN",
+        "G04": "UNKNOWN",
+        "G05": "UNKNOWN",
+        "G06": "UNKNOWN",
+        "G07": "UNKNOWN",
+        "G08": "UNKNOWN",
+        "G09": "UNKNOWN",
+        "G10": "UNKNOWN"
+      }
+    },
+    {
+      "case": "employment",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "FAIL",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "expired",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "FAIL",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "estimate_not_funds",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "HOLD",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "UNKNOWN",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "fraudulent_identity",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "FAIL",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "unsupported_scope",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "FAIL",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "hidden_fee",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "FAIL",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "prior_contact",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "FAIL",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "inaccessible_route",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "FAIL",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "ineligible_payout",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "FAIL",
+        "G10": "PASS"
+      }
+    },
+    {
+      "case": "unprofitable",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "REJECTED",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "FAIL"
+      }
+    },
+    {
+      "case": "positive_synthetic",
+      "v1_asserted_all_pass": "VERIFIED_OPPORTUNITY",
+      "v2_reviewed_fixture": "VERIFIED_OPPORTUNITY",
+      "gates": {
+        "G01": "PASS",
+        "G02": "PASS",
+        "G03": "PASS",
+        "G04": "PASS",
+        "G05": "PASS",
+        "G06": "PASS",
+        "G07": "PASS",
+        "G08": "PASS",
+        "G09": "PASS",
+        "G10": "PASS"
+      }
+    }
+  ]
+}

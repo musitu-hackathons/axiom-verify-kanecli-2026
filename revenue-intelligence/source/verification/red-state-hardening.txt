@@ -1,0 +1,88 @@
+test_bool_sequence (test_trust_boundary.TrustTests.test_bool_sequence) ... ok
+test_clock_regression (test_trust_boundary.TrustTests.test_clock_regression) ... FAIL
+test_exact_retry_is_idempotent (test_trust_boundary.TrustTests.test_exact_retry_is_idempotent) ... ok
+test_external_sequence_floor (test_trust_boundary.TrustTests.test_external_sequence_floor) ... FAIL
+test_future_signed_snapshot (test_trust_boundary.TrustTests.test_future_signed_snapshot) ... ok
+test_invalid_signature_format (test_trust_boundary.TrustTests.test_invalid_signature_format) ... ok
+test_long_lived_snapshot (test_trust_boundary.TrustTests.test_long_lived_snapshot) ... ok
+test_missing_pinned_key (test_trust_boundary.TrustTests.test_missing_pinned_key) ... ok
+test_missing_state_never_recreates (test_trust_boundary.TrustTests.test_missing_state_never_recreates) ... FAIL
+test_no_model_generated_review_promoted (test_trust_boundary.TrustTests.test_no_model_generated_review_promoted) ... ok
+test_omitted_signed_refund_detected (test_trust_boundary.TrustTests.test_omitted_signed_refund_detected) ... ok
+test_openssl_unavailable (test_trust_boundary.TrustTests.test_openssl_unavailable) ... ok
+test_pin_replacement_before_first_use (test_trust_boundary.TrustTests.test_pin_replacement_before_first_use) ... FAIL
+test_rollback_after_restart (test_trust_boundary.TrustTests.test_rollback_after_restart) ... ok
+test_same_sequence_equivocation (test_trust_boundary.TrustTests.test_same_sequence_equivocation) ... ok
+test_settlement_complete_history (test_trust_boundary.TrustTests.test_settlement_complete_history) ... ok
+test_signed_bad_offer (test_trust_boundary.TrustTests.test_signed_bad_offer) ... ok
+test_signed_deal_replay (test_trust_boundary.TrustTests.test_signed_deal_replay) ... ok
+test_signed_illegal_jump (test_trust_boundary.TrustTests.test_signed_illegal_jump) ... ok
+test_signed_invalid_budget_still_rejected (test_trust_boundary.TrustTests.test_signed_invalid_budget_still_rejected) ... ok
+test_signed_offer (test_trust_boundary.TrustTests.test_signed_offer) ... ok
+test_signed_subject_mismatch (test_trust_boundary.TrustTests.test_signed_subject_mismatch) ... ok
+test_snapshot_not_authorization (test_trust_boundary.TrustTests.test_snapshot_not_authorization) ... ok
+test_stale_signed_snapshot (test_trust_boundary.TrustTests.test_stale_signed_snapshot) ... ok
+test_stream_mismatch (test_trust_boundary.TrustTests.test_stream_mismatch) ... ok
+test_tampered_budget (test_trust_boundary.TrustTests.test_tampered_budget) ... ok
+test_tampered_prompt_is_untrusted (test_trust_boundary.TrustTests.test_tampered_prompt_is_untrusted) ... ok
+test_tampered_subject (test_trust_boundary.TrustTests.test_tampered_subject) ... ok
+test_unavailable_state (test_trust_boundary.TrustTests.test_unavailable_state) ... ok
+test_unknown_operation (test_trust_boundary.TrustTests.test_unknown_operation) ... ok
+test_unsigned_rejected (test_trust_boundary.TrustTests.test_unsigned_rejected) ... ok
+test_untrusted_extra_field (test_trust_boundary.TrustTests.test_untrusted_extra_field) ... ok
+test_valid_signature_not_truth_proof (test_trust_boundary.TrustTests.test_valid_signature_not_truth_proof) ... ok
+test_verified_signed_fixture (test_trust_boundary.TrustTests.test_verified_signed_fixture) ... ok
+test_wrong_key (test_trust_boundary.TrustTests.test_wrong_key) ... ok
+
+======================================================================
+FAIL: test_clock_regression (test_trust_boundary.TrustTests.test_clock_regression)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 102, in test_clock_regression
+    self.assertEqual(self.call()['status'],'HOLD')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'REVIEW_SIGNATURE_VALID' != 'HOLD'
+- REVIEW_SIGNATURE_VALID
++ HOLD
+
+
+======================================================================
+FAIL: test_external_sequence_floor (test_trust_boundary.TrustTests.test_external_sequence_floor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 106, in test_external_sequence_floor
+    self.assertEqual(self.call()['status'],'HOLD')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'REVIEW_SIGNATURE_VALID' != 'HOLD'
+- REVIEW_SIGNATURE_VALID
++ HOLD
+
+
+======================================================================
+FAIL: test_missing_state_never_recreates (test_trust_boundary.TrustTests.test_missing_state_never_recreates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 91, in test_missing_state_never_recreates
+    self.assertEqual(self.call()['status'],'HOLD')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'REVIEW_SIGNATURE_VALID' != 'HOLD'
+- REVIEW_SIGNATURE_VALID
++ HOLD
+
+
+======================================================================
+FAIL: test_pin_replacement_before_first_use (test_trust_boundary.TrustTests.test_pin_replacement_before_first_use)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 97, in test_pin_replacement_before_first_use
+    self.assertEqual(self.call(self.sign(key=self.bad))['status'],'HOLD')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'REVIEW_SIGNATURE_VALID' != 'HOLD'
+- REVIEW_SIGNATURE_VALID
++ HOLD
+
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.561s
+
+FAILED (failures=4)

@@ -1,0 +1,3 @@
+# Attribution and reuse decision
+
+No upstream executable code or proprietary training content is vendored by this candidate. Original Python standard-library implementations and original workflow wording use publicly documented concepts. The procurement adapter reads a small subset of public OCDS 1.1 field semantics, not a copied schema or full merge implementation. See research/source-register.tsv for 50 screened candidates and per-source review depth. License metadata and indexed documentation are not a comprehensive source/license/dependency audit. Any future copying requires exact revision, file-level license verification, notices and dependency/security review.

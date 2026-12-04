@@ -1,0 +1,41 @@
+......F..FF........F.
+======================================================================
+FAIL: test_omitted_signed_refund_detected (test_trust_boundary.TrustTests.test_omitted_signed_refund_detected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 60, in test_omitted_signed_refund_detected
+    self.assertEqual(self.call().get('result',{}).get('status'),'UNVERIFIED')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'UNVERIFIED'
+
+======================================================================
+FAIL: test_settlement_complete_history (test_trust_boundary.TrustTests.test_settlement_complete_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 56, in test_settlement_complete_history
+    self.assertEqual(self.call().get('result',{}).get('status'),'SETTLED')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'SETTLED'
+
+======================================================================
+FAIL: test_signed_invalid_budget_still_rejected (test_trust_boundary.TrustTests.test_signed_invalid_budget_still_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 50, in test_signed_invalid_budget_still_rejected
+    def test_signed_invalid_budget_still_rejected(self):self.r['G03']['data']['amount']='0';self.assertEqual(self.call().get('result',{}).get('decision'),'REJECTED')
+                                                                                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'REJECTED'
+
+======================================================================
+FAIL: test_verified_signed_fixture (test_trust_boundary.TrustTests.test_verified_signed_fixture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_trust_boundary.py", line 26, in test_verified_signed_fixture
+    def test_verified_signed_fixture(self): self.assertEqual(self.call().get('result',{}).get('decision'),'VERIFIED_OPPORTUNITY')
+                                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'VERIFIED_OPPORTUNITY'
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.166s
+
+FAILED (failures=4)

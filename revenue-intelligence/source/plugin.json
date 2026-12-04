@@ -1,0 +1,49 @@
+{
+  "name": "musitu-revenue-intelligence",
+  "version": "2.0.0",
+  "description": "Eight evidence-first skills with 200 specified commercial workflows and an offline validation toolkit; candidate pending runtime qualification.",
+  "author": {
+    "name": "MUSITU"
+  },
+  "homepage": "https://lifeline.mftintelligence.com/",
+  "keywords": [
+    "sales",
+    "procurement",
+    "verification",
+    "revenue",
+    "lifeline"
+  ],
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MUSITU Revenue Intelligence",
+        "shortDescription": "Verify buyers and close paid contracts",
+        "longDescription": "Evidence-first revenue intelligence: ten mandatory gates, 200 procedural workflows, offline qualification, procurement, deduplication, offer and settlement controls. Commercial performance and runtime enforcement are not yet independently verified.",
+        "developerName": "MUSITU",
+        "category": "Business",
+        "brandColor": "#113F52",
+        "brandColorDark": "#59D9AD",
+        "capabilities": [
+          "Verified Buyer Discovery",
+          "Adversarial Opportunity Verification",
+          "Decision-Maker Intelligence",
+          "High-Conversion Sales Writing",
+          "Competitive Proposal Engineering",
+          "Negotiation and Contract Closing",
+          "Payment and Revenue Verification",
+          "Sales Failure Analysis"
+        ],
+        "defaultPrompt": [
+          "Find active funded service requests for LIFELINE. Apply all ten verification gates and exclude duplicates.",
+          "Audit these prospects and reject unsupported purchase claims.",
+          "Prepare a scoped paid-pilot proposal for an eligible verified buyer."
+        ],
+        "websiteURL": "https://lifeline.mftintelligence.com/"
+      },
+      "publication": {
+        "release_notes": "Initial private release: eight skills, ten fail-closed verification gates and offline reference tests."
+      }
+    }
+  }
+}

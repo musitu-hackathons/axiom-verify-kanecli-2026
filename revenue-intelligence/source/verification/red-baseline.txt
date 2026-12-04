@@ -1,0 +1,39 @@
+test_bare_labels_are_not_evidence (test_v2.EvidenceBoundaryTests.test_bare_labels_are_not_evidence) ... FAIL
+test_unhashable_gate_input_fails_closed (test_v2.EvidenceBoundaryTests.test_unhashable_gate_input_fails_closed) ... FAIL
+
+======================================================================
+FAIL: test_bare_labels_are_not_evidence (test_v2.EvidenceBoundaryTests.test_bare_labels_are_not_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_v2.py", line 9, in test_bare_labels_are_not_evidence
+    self.assertNotEqual(verify.qualify(labels),'VERIFIED_OPPORTUNITY')
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'VERIFIED_OPPORTUNITY' == 'VERIFIED_OPPORTUNITY'
+
+======================================================================
+FAIL: test_unhashable_gate_input_fails_closed (test_v2.EvidenceBoundaryTests.test_unhashable_gate_input_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_v2.py", line 12, in test_unhashable_gate_input_fails_closed
+    try: outcome=verify.qualify(labels)
+                 ~~~~~~~~~~~~~~^^^^^^^^
+  File "/mnt/data/revenue-v2/verification/verify.py", line 5, in qualify
+    if not isinstance(gates,dict) or set(gates)!=set(GATES) or any(v not in VALID for v in gates.values()):
+                                                               ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/revenue-v2/verification/verify.py", line 5, in <genexpr>
+    if not isinstance(gates,dict) or set(gates)!=set(GATES) or any(v not in VALID for v in gates.values()):
+                                                                   ^^^^^^^^^^^^^^
+TypeError: unhashable type: 'list'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_v2.py", line 13, in test_unhashable_gate_input_fails_closed
+    except Exception as exc: self.fail(f'Malformed input escaped as {type(exc).__name__}')
+                             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Malformed input escaped as TypeError
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=2)

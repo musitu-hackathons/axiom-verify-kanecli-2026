@@ -1,0 +1,12 @@
+# Pinned upstream research continuation, 2026-12-04
+
+The original 50-entry source register is preserved. The branch research directory now contains sixteen JSON records (pinned-upstream-audit-01.json through pinned-upstream-audit-16.json) covering 47 repositories, exact retrieved revision and source/license/manifest/test paths, object hashes, symbols and inspection gaps. These are targeted samples, not a full source or transitive dependency audit. Some samples are shallow or missing; large trees may be truncated. Test code was inspected, not executed. Automated license-family hints are not legal determinations. No code was vendored or runtime dependency added from these repositories.
+
+[GitHub research evidence](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/tree/engineering/revenue-intelligence-v2/revenue-intelligence/research)
+
+Three remaining primary reference sources opened and reviewed:
+- OCDS 1.1.5 release reference: https://standard.open-contracting.org/latest/en/schema/reference/ — immutable releases, compiled records, unique process ID, explicit buyer roles and license metadata. Adopt original read-only field mapping; do not treat estimated value as funded allocation. Do not import schema or assume all linked datasets share a license.
+- Harvard PON BATNA: https://www.pon.harvard.edu/daily/batna/negotiation-skills-three-sources-of-power-at-the-bargaining-table/ — compare the deal with a feasible alternative; use reservation floor and no-bid option. Concept reference only, no text copied.
+- Challenger methodology: https://challengerinc.com/what-is-challenger-sales-methodology/ — tailor evidence-backed guidance to the actual buyer; vendor-reported results not independently reproduced. No proprietary training assets copied; no performance claim.
+
+Decision: adopt abstract patterns already implemented (strict data schema and claim attribution, no unsupported inference, explicit refusal, state transitions, idempotency, source pinning, independent evaluation); defer all new upstream dependencies because no necessity, complete license closure, transitive vulnerability review or execution benchmark was established. Keep CRM, web crawler, orchestrator, LLM evaluation frameworks and paid provider integrations out of runtime. ZoomInfo comparison in zoominfo-addendum.md. This does not claim all 50 repositories were fully audited or their test suites run.

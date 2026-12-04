@@ -1,0 +1,206 @@
+test_cancellation_not_cherrypicked (test_evidence.GateTests.test_cancellation_not_cherrypicked) ... ok
+test_conflicting_unselected_malformed_evidence (test_evidence.GateTests.test_conflicting_unselected_malformed_evidence) ... FAIL
+test_currency_conflict (test_evidence.GateTests.test_currency_conflict) ... ok
+test_duplicate_references (test_evidence.GateTests.test_duplicate_references) ... ok
+test_exact_deadline (test_evidence.GateTests.test_exact_deadline) ... ok
+test_forged_candidate_evidence (test_evidence.GateTests.test_forged_candidate_evidence) ... ok
+test_future_G01 (test_evidence.GateTests.test_future_G01) ... ok
+test_future_G02 (test_evidence.GateTests.test_future_G02) ... ok
+test_future_G03 (test_evidence.GateTests.test_future_G03) ... ok
+test_future_G04 (test_evidence.GateTests.test_future_G04) ... ok
+test_future_G05 (test_evidence.GateTests.test_future_G05) ... ok
+test_future_G06 (test_evidence.GateTests.test_future_G06) ... ok
+test_future_G07 (test_evidence.GateTests.test_future_G07) ... ok
+test_future_G08 (test_evidence.GateTests.test_future_G08) ... ok
+test_future_G09 (test_evidence.GateTests.test_future_G09) ... ok
+test_future_G10 (test_evidence.GateTests.test_future_G10) ... ok
+test_future_start (test_evidence.GateTests.test_future_start) ... ok
+test_malformed_record (test_evidence.GateTests.test_malformed_record) ... ok
+test_missing_G01 (test_evidence.GateTests.test_missing_G01) ... ok
+test_missing_G02 (test_evidence.GateTests.test_missing_G02) ... ok
+test_missing_G03 (test_evidence.GateTests.test_missing_G03) ... ok
+test_missing_G04 (test_evidence.GateTests.test_missing_G04) ... ok
+test_missing_G05 (test_evidence.GateTests.test_missing_G05) ... ok
+test_missing_G06 (test_evidence.GateTests.test_missing_G06) ... ok
+test_missing_G07 (test_evidence.GateTests.test_missing_G07) ... ok
+test_missing_G08 (test_evidence.GateTests.test_missing_G08) ... ok
+test_missing_G09 (test_evidence.GateTests.test_missing_G09) ... ok
+test_missing_G10 (test_evidence.GateTests.test_missing_G10) ... ok
+test_mutation_00_G01_request_type (test_evidence.GateTests.test_mutation_00_G01_request_type) ... ok
+test_mutation_01_G01_request_type (test_evidence.GateTests.test_mutation_01_G01_request_type) ... ok
+test_mutation_02_G01_request_type (test_evidence.GateTests.test_mutation_02_G01_request_type) ... ok
+test_mutation_03_G01_request_type (test_evidence.GateTests.test_mutation_03_G01_request_type) ... ok
+test_mutation_04_G01_explicit (test_evidence.GateTests.test_mutation_04_G01_explicit) ... ok
+test_mutation_05_G01_explicit (test_evidence.GateTests.test_mutation_05_G01_explicit) ... ok
+test_mutation_06_G02_status (test_evidence.GateTests.test_mutation_06_G02_status) ... ok
+test_mutation_07_G02_status (test_evidence.GateTests.test_mutation_07_G02_status) ... ok
+test_mutation_08_G02_status (test_evidence.GateTests.test_mutation_08_G02_status) ... ok
+test_mutation_09_G02_status (test_evidence.GateTests.test_mutation_09_G02_status) ... ok
+test_mutation_10_G02_status (test_evidence.GateTests.test_mutation_10_G02_status) ... ok
+test_mutation_11_G02_status (test_evidence.GateTests.test_mutation_11_G02_status) ... ok
+test_mutation_12_G02_deadline (test_evidence.GateTests.test_mutation_12_G02_deadline) ... ok
+test_mutation_13_G02_deadline (test_evidence.GateTests.test_mutation_13_G02_deadline) ... ok
+test_mutation_14_G02_deadline (test_evidence.GateTests.test_mutation_14_G02_deadline) ... ok
+test_mutation_15_G03_funding_type (test_evidence.GateTests.test_mutation_15_G03_funding_type) ... ok
+test_mutation_16_G03_funding_type (test_evidence.GateTests.test_mutation_16_G03_funding_type) ... ok
+test_mutation_17_G03_amount (test_evidence.GateTests.test_mutation_17_G03_amount) ... ok
+test_mutation_18_G03_amount (test_evidence.GateTests.test_mutation_18_G03_amount) ... ok
+test_mutation_19_G03_amount (test_evidence.GateTests.test_mutation_19_G03_amount) ... ok
+test_mutation_20_G03_amount (test_evidence.GateTests.test_mutation_20_G03_amount) ... ok
+test_mutation_21_G03_amount (test_evidence.GateTests.test_mutation_21_G03_amount) ... ok
+test_mutation_22_G03_currency (test_evidence.GateTests.test_mutation_22_G03_currency) ... ok
+test_mutation_23_G03_currency (test_evidence.GateTests.test_mutation_23_G03_currency) ... ok
+test_mutation_24_G04_identity_verified (test_evidence.GateTests.test_mutation_24_G04_identity_verified) ... ok
+test_mutation_25_G04_independent_corroboration (test_evidence.GateTests.test_mutation_25_G04_independent_corroboration) ... ok
+test_mutation_26_G04_not_fraudulent (test_evidence.GateTests.test_mutation_26_G04_not_fraudulent) ... ok
+test_mutation_27_G05_scope_covered (test_evidence.GateTests.test_mutation_27_G05_scope_covered) ... ok
+test_mutation_28_G05_production_ready (test_evidence.GateTests.test_mutation_28_G05_production_ready) ... ok
+test_mutation_29_G05_eligible (test_evidence.GateTests.test_mutation_29_G05_eligible) ... ok
+test_mutation_30_G05_dependencies_available (test_evidence.GateTests.test_mutation_30_G05_dependencies_available) ... ok
+test_mutation_31_G05_lawful (test_evidence.GateTests.test_mutation_31_G05_lawful) ... ok
+test_mutation_32_G06_mandatory_upfront (test_evidence.GateTests.test_mutation_32_G06_mandatory_upfront) ... ok
+test_mutation_33_G06_mandatory_upfront (test_evidence.GateTests.test_mutation_33_G06_mandatory_upfront) ... ok
+test_mutation_34_G06_all_fees_checked (test_evidence.GateTests.test_mutation_34_G06_all_fees_checked) ... ok
+test_mutation_35_G06_free_submission_available (test_evidence.GateTests.test_mutation_35_G06_free_submission_available) ... ok
+test_mutation_36_G07_contacted (test_evidence.GateTests.test_mutation_36_G07_contacted) ... ok
+test_mutation_37_G07_opt_out (test_evidence.GateTests.test_mutation_37_G07_opt_out) ... ok
+test_mutation_38_G07_relevant_coverage_complete (test_evidence.GateTests.test_mutation_38_G07_relevant_coverage_complete) ... ok
+test_mutation_39_G07_contacted (test_evidence.GateTests.test_mutation_39_G07_contacted) ... ok
+test_mutation_40_G08_submission_url (test_evidence.GateTests.test_mutation_40_G08_submission_url) ... ok
+test_mutation_41_G08_submission_url (test_evidence.GateTests.test_mutation_41_G08_submission_url) ... ok
+test_mutation_42_G08_submission_url (test_evidence.GateTests.test_mutation_42_G08_submission_url) ... ok
+test_mutation_43_G08_working (test_evidence.GateTests.test_mutation_43_G08_working) ... ok
+test_mutation_44_G08_permitted (test_evidence.GateTests.test_mutation_44_G08_permitted) ... ok
+test_mutation_45_G08_accessible (test_evidence.GateTests.test_mutation_45_G08_accessible) ... ok
+test_mutation_46_G09_rail (test_evidence.GateTests.test_mutation_46_G09_rail) ... ok
+test_mutation_47_G09_buyer_accepts (test_evidence.GateTests.test_mutation_47_G09_buyer_accepts) ... ok
+test_mutation_48_G09_seller_eligible (test_evidence.GateTests.test_mutation_48_G09_seller_eligible) ... ok
+test_mutation_49_G09_withdrawal_available (test_evidence.GateTests.test_mutation_49_G09_withdrawal_available) ... ok
+test_mutation_50_G09_lawful (test_evidence.GateTests.test_mutation_50_G09_lawful) ... ok
+test_mutation_51_G10_costs (test_evidence.GateTests.test_mutation_51_G10_costs) ... ok
+test_mutation_52_G10_costs (test_evidence.GateTests.test_mutation_52_G10_costs) ... ok
+test_mutation_53_G10_costs (test_evidence.GateTests.test_mutation_53_G10_costs) ... ok
+test_mutation_54_G10_scope_complete (test_evidence.GateTests.test_mutation_54_G10_scope_complete) ... ok
+test_mutation_55_G10_capacity_available (test_evidence.GateTests.test_mutation_55_G10_capacity_available) ... ok
+test_mutation_56_G10_quote (test_evidence.GateTests.test_mutation_56_G10_quote) ... ok
+test_naive_clock (test_evidence.GateTests.test_naive_clock) ... ok
+test_negative_net_margin (test_evidence.GateTests.test_negative_net_margin) ... ok
+test_positive_fractional_margin (test_evidence.GateTests.test_positive_fractional_margin) ... ok
+test_quote_exceeds_budget (test_evidence.GateTests.test_quote_exceeds_budget) ... ok
+test_snippet_G01 (test_evidence.GateTests.test_snippet_G01) ... ok
+test_snippet_G02 (test_evidence.GateTests.test_snippet_G02) ... ok
+test_snippet_G03 (test_evidence.GateTests.test_snippet_G03) ... ok
+test_snippet_G04 (test_evidence.GateTests.test_snippet_G04) ... ok
+test_snippet_G05 (test_evidence.GateTests.test_snippet_G05) ... ok
+test_snippet_G06 (test_evidence.GateTests.test_snippet_G06) ... ok
+test_snippet_G07 (test_evidence.GateTests.test_snippet_G07) ... ok
+test_snippet_G08 (test_evidence.GateTests.test_snippet_G08) ... ok
+test_snippet_G09 (test_evidence.GateTests.test_snippet_G09) ... ok
+test_snippet_G10 (test_evidence.GateTests.test_snippet_G10) ... ok
+test_stale_G01 (test_evidence.GateTests.test_stale_G01) ... ok
+test_stale_G02 (test_evidence.GateTests.test_stale_G02) ... ok
+test_stale_G03 (test_evidence.GateTests.test_stale_G03) ... ok
+test_stale_G04 (test_evidence.GateTests.test_stale_G04) ... ok
+test_stale_G05 (test_evidence.GateTests.test_stale_G05) ... ok
+test_stale_G06 (test_evidence.GateTests.test_stale_G06) ... ok
+test_stale_G07 (test_evidence.GateTests.test_stale_G07) ... ok
+test_stale_G08 (test_evidence.GateTests.test_stale_G08) ... ok
+test_stale_G09 (test_evidence.GateTests.test_stale_G09) ... ok
+test_stale_G10 (test_evidence.GateTests.test_stale_G10) ... ok
+test_timezone_equivalence (test_evidence.GateTests.test_timezone_equivalence) ... ok
+test_unknown_fee_not_zero (test_evidence.GateTests.test_unknown_fee_not_zero) ... ok
+test_unknown_gate (test_evidence.GateTests.test_unknown_gate) ... ok
+test_verified_positive_control (test_evidence.GateTests.test_verified_positive_control) ... ok
+test_wrong_buyer_evidence (test_evidence.GateTests.test_wrong_buyer_evidence) ... ok
+test_wrong_gate_reference (test_evidence.GateTests.test_wrong_gate_reference) ... ok
+test_wrong_project_evidence (test_evidence.GateTests.test_wrong_project_evidence) ... ok
+test_zero_net_margin (test_evidence.GateTests.test_zero_net_margin) ... ok
+test_duplicate (test_evidence.SettlementTests.test_duplicate) ... ok
+test_exact_payment (test_evidence.SettlementTests.test_exact_payment) ... FAIL
+test_forged_payload (test_evidence.SettlementTests.test_forged_payload) ... ok
+test_no_receipts (test_evidence.SettlementTests.test_no_receipts) ... FAIL
+test_omitted_refund_detected (test_evidence.SettlementTests.test_omitted_refund_detected) ... ok
+test_overrefund (test_evidence.SettlementTests.test_overrefund) ... ok
+test_partial (test_evidence.SettlementTests.test_partial) ... FAIL
+test_receipt_00_currency (test_evidence.SettlementTests.test_receipt_00_currency) ... ok
+test_receipt_01_merchant_id (test_evidence.SettlementTests.test_receipt_01_merchant_id) ... ok
+test_receipt_02_invoice_id (test_evidence.SettlementTests.test_receipt_02_invoice_id) ... ok
+test_receipt_03_amount (test_evidence.SettlementTests.test_receipt_03_amount) ... ok
+test_receipt_04_amount (test_evidence.SettlementTests.test_receipt_04_amount) ... ok
+test_receipt_05_amount (test_evidence.SettlementTests.test_receipt_05_amount) ... ok
+test_receipt_06_status (test_evidence.SettlementTests.test_receipt_06_status) ... ok
+test_receipt_07_status (test_evidence.SettlementTests.test_receipt_07_status) ... ok
+test_receipt_08_status (test_evidence.SettlementTests.test_receipt_08_status) ... ok
+test_receipt_09_id (test_evidence.SettlementTests.test_receipt_09_id) ... ok
+test_refund (test_evidence.SettlementTests.test_refund) ... FAIL
+test_unlinked_refund (test_evidence.SettlementTests.test_unlinked_refund) ... ok
+test_untrusted_id (test_evidence.SettlementTests.test_untrusted_id) ... ok
+
+======================================================================
+FAIL: test_conflicting_unselected_malformed_evidence (test_evidence.GateTests.test_conflicting_unselected_malformed_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 46, in test_conflicting_unselected_malformed_evidence
+    self.r['bad']=copy.deepcopy(self.r['G02']);self.r['bad']['data']={'status':'open','deadline':'invalid'};self.gate('G02','UNKNOWN')
+                                                                                                            ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 24, in gate
+    def gate(self,g,expected): self.assertEqual(self.out()['gates'][g],expected)
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'UNKNOWN'
+- PASS
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_exact_payment (test_evidence.SettlementTests.test_exact_payment)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 77, in test_exact_payment
+    def test_exact_payment(self): self.assertEqual(self.out()['status'],'SETTLED')
+                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNVERIFIED' != 'SETTLED'
+- UNVERIFIED
++ SETTLED
+
+
+======================================================================
+FAIL: test_no_receipts (test_evidence.SettlementTests.test_no_receipts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 80, in test_no_receipts
+    def test_no_receipts(self): self.assertEqual(self.out([])['status'],'UNPAID')
+                                ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNVERIFIED' != 'UNPAID'
+- UNVERIFIED
++ UNPAID
+
+
+======================================================================
+FAIL: test_partial (test_evidence.SettlementTests.test_partial)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 79, in test_partial
+    def test_partial(self): self.trusted['receipt-1']['amount']='30';self.assertEqual(self.out()['status'],'PARTIAL')
+                                                                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNVERIFIED' != 'PARTIAL'
+- UNVERIFIED
++ PARTIAL
+
+
+======================================================================
+FAIL: test_refund (test_evidence.SettlementTests.test_refund)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_evidence.py", line 85, in test_refund
+    self.assertEqual(self.out(['receipt-1','refund-1'])['net'],'60')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '0' != '60'
+- 0
++ 60
+? +
+
+
+----------------------------------------------------------------------
+Ran 137 tests in 0.021s
+
+FAILED (failures=5)

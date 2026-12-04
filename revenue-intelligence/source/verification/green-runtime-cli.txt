@@ -1,0 +1,22 @@
+test_authorization_cost_denied (test_runtime_cli.RuntimeCLI.test_authorization_cost_denied) ... ok
+test_authorization_never_dispatch_grant (test_runtime_cli.RuntimeCLI.test_authorization_never_dispatch_grant) ... ok
+test_authorization_unqualified_denied (test_runtime_cli.RuntimeCLI.test_authorization_unqualified_denied) ... ok
+test_duplicate_across_project (test_runtime_cli.RuntimeCLI.test_duplicate_across_project) ... ok
+test_duplicate_clear_only_snapshot (test_runtime_cli.RuntimeCLI.test_duplicate_clear_only_snapshot) ... ok
+test_incomplete_contact_coverage (test_runtime_cli.RuntimeCLI.test_incomplete_contact_coverage) ... ok
+test_invalid_contact_history (test_runtime_cli.RuntimeCLI.test_invalid_contact_history) ... ok
+test_missing_alias (test_runtime_cli.RuntimeCLI.test_missing_alias) ... ok
+test_offer (test_runtime_cli.RuntimeCLI.test_offer) ... ok
+test_optout_any_project (test_runtime_cli.RuntimeCLI.test_optout_any_project) ... ok
+test_procurement (test_runtime_cli.RuntimeCLI.test_procurement) ... ok
+test_procurement_closed (test_runtime_cli.RuntimeCLI.test_procurement_closed) ... ok
+test_procurement_wrong_subject (test_runtime_cli.RuntimeCLI.test_procurement_wrong_subject) ... ok
+test_qualification (test_runtime_cli.RuntimeCLI.test_qualification) ... ok
+test_replay (test_runtime_cli.RuntimeCLI.test_replay) ... ok
+test_settlement_refund (test_runtime_cli.RuntimeCLI.test_settlement_refund) ... ok
+test_tampered_output_claim (test_runtime_cli.RuntimeCLI.test_tampered_output_claim) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 13.229s
+
+OK

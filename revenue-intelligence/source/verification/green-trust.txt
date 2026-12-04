@@ -1,0 +1,26 @@
+test_exact_retry_is_idempotent (test_trust_boundary.TrustTests.test_exact_retry_is_idempotent) ... ok
+test_future_signed_snapshot (test_trust_boundary.TrustTests.test_future_signed_snapshot) ... ok
+test_invalid_signature_format (test_trust_boundary.TrustTests.test_invalid_signature_format) ... ok
+test_long_lived_snapshot (test_trust_boundary.TrustTests.test_long_lived_snapshot) ... ok
+test_missing_pinned_key (test_trust_boundary.TrustTests.test_missing_pinned_key) ... ok
+test_no_model_generated_review_promoted (test_trust_boundary.TrustTests.test_no_model_generated_review_promoted) ... ok
+test_omitted_signed_refund_detected (test_trust_boundary.TrustTests.test_omitted_signed_refund_detected) ... ok
+test_rollback_after_restart (test_trust_boundary.TrustTests.test_rollback_after_restart) ... ok
+test_same_sequence_equivocation (test_trust_boundary.TrustTests.test_same_sequence_equivocation) ... ok
+test_settlement_complete_history (test_trust_boundary.TrustTests.test_settlement_complete_history) ... ok
+test_signed_invalid_budget_still_rejected (test_trust_boundary.TrustTests.test_signed_invalid_budget_still_rejected) ... ok
+test_signed_subject_mismatch (test_trust_boundary.TrustTests.test_signed_subject_mismatch) ... ok
+test_stale_signed_snapshot (test_trust_boundary.TrustTests.test_stale_signed_snapshot) ... ok
+test_tampered_budget (test_trust_boundary.TrustTests.test_tampered_budget) ... ok
+test_tampered_subject (test_trust_boundary.TrustTests.test_tampered_subject) ... ok
+test_unavailable_state (test_trust_boundary.TrustTests.test_unavailable_state) ... ok
+test_unknown_operation (test_trust_boundary.TrustTests.test_unknown_operation) ... ok
+test_unsigned_rejected (test_trust_boundary.TrustTests.test_unsigned_rejected) ... ok
+test_untrusted_extra_field (test_trust_boundary.TrustTests.test_untrusted_extra_field) ... ok
+test_verified_signed_fixture (test_trust_boundary.TrustTests.test_verified_signed_fixture) ... ok
+test_wrong_key (test_trust_boundary.TrustTests.test_wrong_key) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.281s
+
+OK

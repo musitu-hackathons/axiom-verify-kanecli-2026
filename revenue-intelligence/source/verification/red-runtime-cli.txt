@@ -1,0 +1,225 @@
+test_authorization_cost_denied (test_runtime_cli.RuntimeCLI.test_authorization_cost_denied) ... FAIL
+test_authorization_never_dispatch_grant (test_runtime_cli.RuntimeCLI.test_authorization_never_dispatch_grant) ... FAIL
+test_authorization_unqualified_denied (test_runtime_cli.RuntimeCLI.test_authorization_unqualified_denied) ... FAIL
+test_duplicate_across_project (test_runtime_cli.RuntimeCLI.test_duplicate_across_project) ... FAIL
+test_duplicate_clear_only_snapshot (test_runtime_cli.RuntimeCLI.test_duplicate_clear_only_snapshot) ... FAIL
+test_incomplete_contact_coverage (test_runtime_cli.RuntimeCLI.test_incomplete_contact_coverage) ... FAIL
+test_invalid_contact_history (test_runtime_cli.RuntimeCLI.test_invalid_contact_history) ... FAIL
+test_missing_alias (test_runtime_cli.RuntimeCLI.test_missing_alias) ... FAIL
+test_offer (test_runtime_cli.RuntimeCLI.test_offer) ... ok
+test_optout_any_project (test_runtime_cli.RuntimeCLI.test_optout_any_project) ... FAIL
+test_procurement (test_runtime_cli.RuntimeCLI.test_procurement) ... FAIL
+test_procurement_closed (test_runtime_cli.RuntimeCLI.test_procurement_closed) ... FAIL
+test_procurement_wrong_subject (test_runtime_cli.RuntimeCLI.test_procurement_wrong_subject) ... ok
+test_qualification (test_runtime_cli.RuntimeCLI.test_qualification) ... ok
+test_replay (test_runtime_cli.RuntimeCLI.test_replay) ... ok
+test_settlement_refund (test_runtime_cli.RuntimeCLI.test_settlement_refund) ... ok
+test_tampered_output_claim (test_runtime_cli.RuntimeCLI.test_tampered_output_claim) ... ok
+
+======================================================================
+FAIL: test_authorization_cost_denied (test_runtime_cli.RuntimeCLI.test_authorization_cost_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 74, in test_authorization_cost_denied
+    p=self.authorization_payload();p['action']['mandatory_cost']='1';o=self.accepted('authorization_preview',{'buyer':p['action']['buyer'],'project':p['action']['project']},p);self.assertEqual((o['decision'],o['execution_authority']),('DENY','NONE'))
+                                                                       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_authorization_never_dispatch_grant (test_runtime_cli.RuntimeCLI.test_authorization_never_dispatch_grant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 72, in test_authorization_never_dispatch_grant
+    p=self.authorization_payload();o=self.accepted('authorization_preview',{'buyer':p['action']['buyer'],'project':p['action']['project']},p);self.assertEqual((o['decision'],o['execution_authority']),('ELIGIBLE_FOR_OWNER_REVIEW_ONLY','NONE'))
+                                     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_authorization_unqualified_denied (test_runtime_cli.RuntimeCLI.test_authorization_unqualified_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 76, in test_authorization_unqualified_denied
+    p=self.authorization_payload();p['registry']['G03']['data']['amount']='0';o=self.accepted('authorization_preview',{'buyer':p['action']['buyer'],'project':p['action']['project']},p);self.assertEqual(o['decision'],'DENY')
+                                                                                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_duplicate_across_project (test_runtime_cli.RuntimeCLI.test_duplicate_across_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 56, in test_duplicate_across_project
+    o=self.accepted('dedupe',{'buyer':'b','project':'p'},self.contact([event]));self.assertEqual(o['decision'],'ALREADY_CONTACTED_OR_UNCERTAIN')
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_duplicate_clear_only_snapshot (test_runtime_cli.RuntimeCLI.test_duplicate_clear_only_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 53, in test_duplicate_clear_only_snapshot
+    o=self.accepted('dedupe',{'buyer':'b','project':'p'},self.contact());self.assertEqual(o['decision'],'CLEAR_LOCAL_ONLY')
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_incomplete_contact_coverage (test_runtime_cli.RuntimeCLI.test_incomplete_contact_coverage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 61, in test_incomplete_contact_coverage
+    o=self.accepted('dedupe',{'buyer':'b','project':'p'},self.contact(coverage=False));self.assertEqual(o['decision'],'COVERAGE_UNKNOWN')
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_invalid_contact_history (test_runtime_cli.RuntimeCLI.test_invalid_contact_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 66, in test_invalid_contact_history
+    o=self.accepted('dedupe',{'buyer':'b','project':'p'},self.contact([event]));self.assertEqual(o['decision'],'HISTORY_INVALID')
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_missing_alias (test_runtime_cli.RuntimeCLI.test_missing_alias)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 63, in test_missing_alias
+    p=self.contact();p['alias']='not-known';o=self.accepted('dedupe',{'buyer':'b','project':'p'},p);self.assertEqual(o['decision'],'IDENTITY_UNKNOWN')
+                                              ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_optout_any_project (test_runtime_cli.RuntimeCLI.test_optout_any_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 59, in test_optout_any_project
+    o=self.accepted('dedupe',{'buyer':'b','project':'p'},self.contact([event],False));self.assertEqual(o['decision'],'OPT_OUT')
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_procurement (test_runtime_cli.RuntimeCLI.test_procurement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 45, in test_procurement
+    o=self.accepted('procurement',{'buyer':'buyer-1','project':'ocds-test-001'},{'release':BASE,'source':SOURCE});self.assertEqual((o['status'],o['candidate']['funding']),('DISCOVERED','UNKNOWN'))
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+======================================================================
+FAIL: test_procurement_closed (test_runtime_cli.RuntimeCLI.test_procurement_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 47, in test_procurement_closed
+    r=copy.deepcopy(BASE);r['tender']['status']='complete';o=self.accepted('procurement',{'buyer':'buyer-1','project':'ocds-test-001'},{'release':r,'source':SOURCE});self.assertEqual(o['status'],'REJECTED')
+                                                             ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data/v2-resume/source/verification/test_runtime_cli.py", line 41, in accepted
+    code,o=self.invoke(*a,**k);self.assertEqual((code,o['status'],o['authority']),(0,'REVIEW_SIGNATURE_VALID','READ_ONLY'));return o['result']
+                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 'HOLD', 'NONE') != (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+First differing element 0:
+2
+0
+
+- (2, 'HOLD', 'NONE')
++ (0, 'REVIEW_SIGNATURE_VALID', 'READ_ONLY')
+
+----------------------------------------------------------------------
+Ran 17 tests in 13.038s
+
+FAILED (failures=11)

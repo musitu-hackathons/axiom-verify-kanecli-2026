@@ -1,0 +1,7 @@
+# Live evidence replay — 2026-12-03
+All cases were discovered in current web search; direct page access failed in this environment. These are conservative human-coded evidence labels, not automated source verification or model compliance tests.
+- Linsdale: https://linsdaleprep.ac.zw/careers/ — receptionist employment request, not service procurement. G01 FAIL; other gates UNKNOWN; REJECTED.
+- Security Partners: https://www.securitypartners.co.zw/ — motor vehicles and motorcycles for supervision, no explicit software purchase request in the located evidence. G01 FAIL for this lead type; other gates UNKNOWN; REJECTED.
+- MedAspire: https://www.freelancer.com/projects/web-development/Build-MedAspire-EdTech-Growth-Platform — indexed explicit development request; original could not open, funding, deadline, identity, capability, fees, access, payment and margin not established. G01 PASS based on request snippet only for replay; all others UNKNOWN; HOLD. In strict production G01 may also remain UNKNOWN pending original retrieval; decision unchanged.
+- Grain Marketing Board: https://egp.praz.org.zw/index?direction=BulletinBoardLive.id&page=14&url=Indexes%2Findex — indexed property management software procurement GMB/DOM/35/08/26, deadline 23 Dec 2026; full tender unavailable. G01 PASS based on indexed request for replay, all others UNKNOWN; HOLD. Not an eligible bid without full tender, supplier requirements and financial verification.
+- No real customer qualified or contacted during test. Synthetic all-pass positive control is not an actual customer.

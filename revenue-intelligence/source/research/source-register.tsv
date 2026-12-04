@@ -1,0 +1,51 @@
+name|url|inspection|license_evidence|decision
+Marketing Skills|https://github.com/coreyhaines31/marketingskills|Repo, license page, sales-enablement and cold-email skill paths|MIT repository label; license page accessible|Original claim audit and concise CTA pattern; no copied text
+Agentic Sales Skills|https://github.com/Autter-dev/agentic-sales-skills|README, stage structure, integration file access failed|MIT label|Stage routing, no external integration installed
+GTM Skills|https://github.com/gtm-skills/gtm|README, folder structure; package.json inaccessible|MIT label|Reference only; do not install MCP/browser stack
+Evidence-first GTM Skills|https://github.com/zarif3624/gtm-skills|README, evals and tests directories; quality files inaccessible|MIT label|Evidence-first grading and progressive loading; no copied material
+Open LeadFlow|https://github.com/RobertIonutF/open-leadflow|Direct open failed|Unverified|Blocked; no reuse
+OCDS standard|https://standard.open-contracting.org/latest/en/schema/reference/|Release reference, standard repo, maintenance examples, license page opened|Multiple license terms; no code/schema copied|Original read-only adapter using public field semantics
+OCDS Kit|https://github.com/open-contracting/ocdskit|CLI docs, release listing, license file index|BSD-3-Clause|Reference; no dependency
+OCDS Merge|https://github.com/open-contracting/ocds-merge|README describing compiled/versioned release merging|Not fully audited|Do not reimplement raw merging; require compiled input
+Kingfisher Collect|https://github.com/open-contracting/kingfisher-collect|README index|Not audited|No crawler deployment
+Kingfisher Process|https://github.com/open-contracting/kingfisher-process|README index and linked Collect|Not audited|No PostgreSQL dependency
+lib-cove-ocds|https://github.com/open-contracting/lib-cove-ocds|README index and validation errors|Not audited|Use explicit error reasons; no dependency
+CoVE OCDS|https://github.com/open-contracting/cove-ocds|README index|Not audited|Data review concept only
+Cardinal|https://github.com/open-contracting/cardinal-rs|README index procurement indicators|Not audited|Red flags are leads, not fraud verdicts; no dependency
+OC4IDS infrastructure|https://github.com/open-contracting/infrastructure|Using guidance and CPV example indexed|Not audited|Infrastructure procurement distinct from current scope
+Twenty|https://github.com/twentyhq/twenty|License index, workflow and feature docs|AGPL-related terms; full scope not audited|CRM workflow concept; no copying or hosting
+Frappe CRM|https://github.com/frappe/crm|Lead source, skill, releases indexed|AGPL-3.0 label|Lead/deal boundary reference only
+ERPNext|https://github.com/frappe/erpnext|Sales order, notification, dashboard, pricing code and docs indexed|GPLv3 source header|Separate quote/order/invoice/payment; no copied code
+SuiteCRM|https://github.com/SuiteCRM/SuiteCRM|README and LICENSE index|AGPLv3|Do not embed CRM
+EspoCRM|https://github.com/espocrm/espocrm|README and LICENSE index|AGPLv3|Do not embed CRM
+Splink|https://github.com/moj-analytical-services/splink|Repo and LICENSE index|License contents not fully reviewed|Probabilistic linkage deferred; identity collisions require review
+Dedupe|https://github.com/dedupeio/dedupe|Repo description index|Not audited|No fuzzy auto-merge
+RapidFuzz|https://github.com/rapidfuzz/RapidFuzz|README and LICENSE index|MIT per README|Optional future review; no dependency
+Tldextract|https://github.com/john-kurkowski/tldextract|README, pyproject, source and changelog indexed|BSD-3-Clause pyproject|Never split domain naively; no external PSL dependency added
+Python email validator|https://github.com/JoshData/python-email-validator|README, syntax source, release notes indexed|Unlicense per repo/release|Syntax not identity; no dependency
+Trafilatura|https://github.com/adbar/trafilatura|README, license, pyproject, source and releases indexed|Apache-2.0|Source extraction could help permitted research; no network dependency
+Inspect AI|https://github.com/UKGovernmentBEIS/inspect_ai|Repo opened; organization activity listing|MIT organization listing|Separate model evals from deterministic tests; no inference run
+Inspect Evals|https://github.com/UKGovernmentBEIS/inspect_evals|Repo opened and organization listing|MIT organization listing|Reusable evaluation dataset concept; no code copied
+DeepEval|https://github.com/confident-ai/deepeval|Repo opened; description|Not fully audited|No paid/model runner dependency
+Ragas|https://github.com/vibrantlabsai/ragas|Repo opened through redirect|Not audited|Evidence evaluation concept only
+Garak|https://github.com/NVIDIA/garak|Repo opened; vulnerability scanner description|Not audited|Adversarial case design; no scanner run
+PyRIT|https://github.com/Azure/PyRIT|Repo opened; risk framework description|Not audited|Attack corpus design only
+Hypothesis|https://github.com/HypothesisWorks/hypothesis|Repo opened; property-testing description|Not audited|Use stdlib pairwise scenario tests rather than add dependency
+Pytest|https://github.com/pytest-dev/pytest|Repo opened; functional tests description|Not audited|Use existing unittest compatibility
+JSON Schema|https://github.com/python-jsonschema/jsonschema|Repo opened; spec implementation description|Not audited|Explicit field validation; no dependency
+Pydantic|https://github.com/pydantic/pydantic|Repo opened; typed validation description|Not audited|Strict data contracts; no dependency
+Promptfoo|https://github.com/promptfoo/promptfoo|Repo, red-team config, CI, FAQ and security docs indexed|MIT README label|Separate adversarial model suite; no cloud features or costs
+Agent Skills|https://github.com/agentskills/agentskills|Specification and governance indexed|Not audited|Progressive references inside existing skills
+Pandera|https://github.com/unionai-oss/pandera|README, license and dependency manifest indexed|MIT license file|Structured validation concept; avoid dataframe dependency
+HTTPX|https://github.com/encode/httpx|README, manifest, changelog indexed|BSD README|No new network client
+Requests|https://github.com/psf/requests|Source, docs and manifest indexed|Apache-2.0 source header|No new network client
+Playwright|https://github.com/microsoft/playwright|Repo README indexed|Apache-2.0 label|No browser runtime provisioned
+Open Policy Agent|https://github.com/open-policy-agent/opa|Repo, license and cmd/test.go indexed|Apache-2.0|Separate policy decision from external action; no new service
+Cerbos|https://github.com/cerbos/cerbos|Repo description and PDP distinction indexed|Open-core; specific rights not audited|Use policy boundary concept only
+OpenAI Agents SDK|https://github.com/openai/openai-agents-python|Guardrail source, tracing docs, release listing indexed|Not audited|Scope checks and sensitive trace limits; no integration
+LangGraph|https://github.com/langchain-ai/langgraph|Types source and persistence/checkpointer docs indexed|Not audited|Checkpoint concept; no integration
+Temporal|https://github.com/temporalio/temporal|README and license label indexed|MIT repository label|Durable state concept; no worker deployment
+DSPy|https://github.com/stanfordnlp/dspy|Optimization docs indexed, cost warning|Not audited|Defer inference optimization; no paid runs
+BATNA|https://www.pon.harvard.edu/daily/batna/negotiation-skills-three-sources-of-power-at-the-bargaining-table/|Harvard PON article indexed|Copyrighted publication; conceptual reference only|Walk-away thresholds and options; original procedures
+Challenger|https://challengerinc.com/challenger-selling-profiles/|Official methodology summary indexed|Copyrighted methodology; conceptual reference only|Evidence-backed differentiated value; no copied training content
+UK OCDS profile|https://github.com/co-cddo/open-standards/blob/master/docs/_profiles/open-contracting-data-standard-profile.md|Official public standards profile indexed|Not audited|Reference source authority and disclosure; no code reuse

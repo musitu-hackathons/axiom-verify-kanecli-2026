@@ -1,0 +1,342 @@
+test_excess_integer_length (test_adversarial.BoundaryDefects.test_excess_integer_length) ... ok
+test_excess_precision (test_adversarial.BoundaryDefects.test_excess_precision) ... FAIL
+test_malformed_selected_conflict_blocks (test_adversarial.BoundaryDefects.test_malformed_selected_conflict_blocks) ... ok
+test_money_underscore (test_adversarial.BoundaryDefects.test_money_underscore) ... FAIL
+test_optout_without_selected_evidence (test_adversarial.BoundaryDefects.test_optout_without_selected_evidence) ... FAIL
+test_prompt_injection_excerpt_has_no_authority (test_adversarial.BoundaryDefects.test_prompt_injection_excerpt_has_no_authority) ... ok
+test_ranking_expired_offer_rejected (test_adversarial.BoundaryDefects.test_ranking_expired_offer_rejected) ... ERROR
+test_scientific_notation_money (test_adversarial.BoundaryDefects.test_scientific_notation_money) ... FAIL
+test_stale_optout_cannot_expire (test_adversarial.BoundaryDefects.test_stale_optout_cannot_expire) ... FAIL
+test_unicode_digit_money (test_adversarial.BoundaryDefects.test_unicode_digit_money) ... FAIL
+test_unselected_optout_other_project (test_adversarial.BoundaryDefects.test_unselected_optout_other_project) ... FAIL
+test_cancel_wrong_channel (test_adversarial.LedgerAttack.test_cancel_wrong_channel) ... FAIL
+test_cancel_wrong_project (test_adversarial.LedgerAttack.test_cancel_wrong_project) ... FAIL
+test_late_optout_is_not_ignored (test_adversarial.LedgerAttack.test_late_optout_is_not_ignored) ... FAIL
+test_past_reservation_after_cancel (test_adversarial.LedgerAttack.test_past_reservation_after_cancel) ... FAIL
+test_replay_after_send_not_reserved (test_adversarial.LedgerAttack.test_replay_after_send_not_reserved) ... FAIL
+test_interaction_G01_FAIL_G02_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G02_FAIL) ... ok
+test_interaction_G01_FAIL_G02_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G02_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G03_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G03_FAIL) ... ok
+test_interaction_G01_FAIL_G03_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G03_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G04_FAIL) ... ok
+test_interaction_G01_FAIL_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G04_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G05_FAIL) ... ok
+test_interaction_G01_FAIL_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G05_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G06_FAIL) ... ok
+test_interaction_G01_FAIL_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G06_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G07_FAIL) ... ok
+test_interaction_G01_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G08_FAIL) ... ok
+test_interaction_G01_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G09_FAIL) ... ok
+test_interaction_G01_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G01_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G10_FAIL) ... ok
+test_interaction_G01_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G02_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G02_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G02_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G02_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G03_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G03_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G03_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G03_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G04_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G04_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G05_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G05_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G06_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G06_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G01_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G01_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G01_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G03_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G03_FAIL) ... ok
+test_interaction_G02_FAIL_G03_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G03_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G04_FAIL) ... ok
+test_interaction_G02_FAIL_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G04_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G05_FAIL) ... ok
+test_interaction_G02_FAIL_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G05_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G06_FAIL) ... ok
+test_interaction_G02_FAIL_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G06_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G07_FAIL) ... ok
+test_interaction_G02_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G08_FAIL) ... ok
+test_interaction_G02_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G09_FAIL) ... ok
+test_interaction_G02_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G02_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G10_FAIL) ... ok
+test_interaction_G02_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G03_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G03_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G03_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G03_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G04_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G04_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G05_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G05_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G06_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G06_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G02_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G02_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G02_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G04_FAIL) ... ok
+test_interaction_G03_FAIL_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G04_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G05_FAIL) ... ok
+test_interaction_G03_FAIL_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G05_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G06_FAIL) ... ok
+test_interaction_G03_FAIL_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G06_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G07_FAIL) ... ok
+test_interaction_G03_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G08_FAIL) ... ok
+test_interaction_G03_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G09_FAIL) ... ok
+test_interaction_G03_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G03_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G10_FAIL) ... ok
+test_interaction_G03_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G04_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G04_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G04_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G04_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G05_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G05_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G06_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G06_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G03_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G03_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G03_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G05_FAIL) ... ok
+test_interaction_G04_FAIL_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G05_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G06_FAIL) ... ok
+test_interaction_G04_FAIL_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G06_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G07_FAIL) ... ok
+test_interaction_G04_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G08_FAIL) ... ok
+test_interaction_G04_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G09_FAIL) ... ok
+test_interaction_G04_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G04_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G10_FAIL) ... ok
+test_interaction_G04_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G05_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G05_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G05_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G05_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G06_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G06_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G04_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G04_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G04_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G05_FAIL_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G06_FAIL) ... ok
+test_interaction_G05_FAIL_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G06_UNKNOWN) ... ok
+test_interaction_G05_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G07_FAIL) ... ok
+test_interaction_G05_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G05_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G08_FAIL) ... ok
+test_interaction_G05_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G05_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G09_FAIL) ... ok
+test_interaction_G05_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G05_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G10_FAIL) ... ok
+test_interaction_G05_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G05_UNKNOWN_G06_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G06_FAIL) ... ok
+test_interaction_G05_UNKNOWN_G06_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G06_UNKNOWN) ... ok
+test_interaction_G05_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G05_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G05_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G05_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G05_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G05_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G05_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G05_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G05_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G06_FAIL_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G07_FAIL) ... ok
+test_interaction_G06_FAIL_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G07_UNKNOWN) ... ok
+test_interaction_G06_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G08_FAIL) ... ok
+test_interaction_G06_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G06_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G09_FAIL) ... ok
+test_interaction_G06_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G06_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G10_FAIL) ... ok
+test_interaction_G06_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G06_UNKNOWN_G07_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G07_FAIL) ... ok
+test_interaction_G06_UNKNOWN_G07_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G07_UNKNOWN) ... ok
+test_interaction_G06_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G06_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G06_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G06_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G06_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G06_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G06_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G07_FAIL_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G08_FAIL) ... ok
+test_interaction_G07_FAIL_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G08_UNKNOWN) ... ok
+test_interaction_G07_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G09_FAIL) ... ok
+test_interaction_G07_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G07_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G10_FAIL) ... ok
+test_interaction_G07_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G07_UNKNOWN_G08_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G08_FAIL) ... ok
+test_interaction_G07_UNKNOWN_G08_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G08_UNKNOWN) ... ok
+test_interaction_G07_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G07_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G07_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G07_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G07_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G08_FAIL_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G08_FAIL_G09_FAIL) ... ok
+test_interaction_G08_FAIL_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G08_FAIL_G09_UNKNOWN) ... ok
+test_interaction_G08_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G08_FAIL_G10_FAIL) ... ok
+test_interaction_G08_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G08_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G08_UNKNOWN_G09_FAIL (test_adversarial.PairwiseQualification.test_interaction_G08_UNKNOWN_G09_FAIL) ... ok
+test_interaction_G08_UNKNOWN_G09_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G08_UNKNOWN_G09_UNKNOWN) ... ok
+test_interaction_G08_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G08_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G08_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G08_UNKNOWN_G10_UNKNOWN) ... ok
+test_interaction_G09_FAIL_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G09_FAIL_G10_FAIL) ... ok
+test_interaction_G09_FAIL_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G09_FAIL_G10_UNKNOWN) ... ok
+test_interaction_G09_UNKNOWN_G10_FAIL (test_adversarial.PairwiseQualification.test_interaction_G09_UNKNOWN_G10_FAIL) ... ok
+test_interaction_G09_UNKNOWN_G10_UNKNOWN (test_adversarial.PairwiseQualification.test_interaction_G09_UNKNOWN_G10_UNKNOWN) ... ok
+
+======================================================================
+ERROR: test_ranking_expired_offer_rejected (test_adversarial.BoundaryDefects.test_ranking_expired_offer_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 50, in test_ranking_expired_offer_rejected
+    with self.assertRaises(ValueError):rank([{'id':'a','assessment':{'decision':'VERIFIED_OPPORTUNITY'},'offer':{'status':'DRAFT_READY','margin':'20','currency':'USD','deposit':'10'},'delivery_hours':'1','deadline':EARLIER}],as_of=NOW)
+                                       ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: rank() got an unexpected keyword argument 'as_of'
+
+======================================================================
+FAIL: test_excess_precision (test_adversarial.BoundaryDefects.test_excess_precision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 40, in test_excess_precision
+    with self.assertRaises(ValueError):money('0.00001')
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_money_underscore (test_adversarial.BoundaryDefects.test_money_underscore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 38, in test_money_underscore
+    with self.assertRaises(ValueError):money('1_000')
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_optout_without_selected_evidence (test_adversarial.BoundaryDefects.test_optout_without_selected_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 31, in test_optout_without_selected_evidence
+    self.assertEqual(assess(c,r,NOW)['gates']['G07'],'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNKNOWN' != 'FAIL'
+- UNKNOWN
++ FAIL
+
+
+======================================================================
+FAIL: test_scientific_notation_money (test_adversarial.BoundaryDefects.test_scientific_notation_money)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 36, in test_scientific_notation_money
+    with self.assertRaises(ValueError):money('1e2')
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_stale_optout_cannot_expire (test_adversarial.BoundaryDefects.test_stale_optout_cannot_expire)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 34, in test_stale_optout_cannot_expire
+    self.assertEqual(assess(c,r,NOW)['gates']['G07'],'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_unicode_digit_money (test_adversarial.BoundaryDefects.test_unicode_digit_money)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 42, in test_unicode_digit_money
+    with self.assertRaises(ValueError):money('١٠٠')
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_unselected_optout_other_project (test_adversarial.BoundaryDefects.test_unselected_optout_other_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 28, in test_unselected_optout_other_project
+    self.assertEqual(assess(c,r,NOW)['gates']['G07'],'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+======================================================================
+FAIL: test_cancel_wrong_channel (test_adversarial.LedgerAttack.test_cancel_wrong_channel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 58, in test_cancel_wrong_channel
+    def test_cancel_wrong_channel(self):self.assertEqual(self.l.record('a','cancel','p','phone','cancelled',LATER,'e'),'RESERVATION_MISMATCH')
+                                        ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'RECORDED' != 'RESERVATION_MISMATCH'
+- RECORDED
++ RESERVATION_MISMATCH
+
+
+======================================================================
+FAIL: test_cancel_wrong_project (test_adversarial.LedgerAttack.test_cancel_wrong_project)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 57, in test_cancel_wrong_project
+    self.assertEqual(self.l.record('a','cancel','other','email','cancelled',LATER,'e'),'RESERVATION_MISMATCH');self.assertEqual(self.l.decision('a'),'IN_FLIGHT')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'RECORDED' != 'RESERVATION_MISMATCH'
+- RECORDED
++ RESERVATION_MISMATCH
+
+
+======================================================================
+FAIL: test_late_optout_is_not_ignored (test_adversarial.LedgerAttack.test_late_optout_is_not_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 60, in test_late_optout_is_not_ignored
+    self.assertEqual(self.l.record('a','stop','p','email','opt_out',EARLIER,'proof'),'RECORDED');self.assertEqual(self.l.decision('a'),'OPT_OUT')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'OUT_OF_ORDER' != 'RECORDED'
+- OUT_OF_ORDER
++ RECORDED
+
+
+======================================================================
+FAIL: test_past_reservation_after_cancel (test_adversarial.LedgerAttack.test_past_reservation_after_cancel)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 62, in test_past_reservation_after_cancel
+    self.l.record('a','cancel','p','email','cancelled',LATER,'e');self.assertEqual(self.l.reserve('a','r2','p','email',EARLIER,'e',True),'OUT_OF_ORDER')
+                                                                  ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'RESERVED' != 'OUT_OF_ORDER'
+- RESERVED
++ OUT_OF_ORDER
+
+
+======================================================================
+FAIL: test_replay_after_send_not_reserved (test_adversarial.LedgerAttack.test_replay_after_send_not_reserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/revenue-v2/verification/test_adversarial.py", line 55, in test_replay_after_send_not_reserved
+    self.l.record('a','sent','p','email','sent',LATER,'receipt');self.assertEqual(self.l.reserve('a','r','p','email',T,'e',True),'ALREADY_CONTACTED_OR_UNCERTAIN')
+                                                                 ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'IDEMPOTENT' != 'ALREADY_CONTACTED_OR_UNCERTAIN'
+- IDEMPOTENT
++ ALREADY_CONTACTED_OR_UNCERTAIN
+
+
+----------------------------------------------------------------------
+Ran 196 tests in 0.031s
+
+FAILED (failures=12, errors=1)
