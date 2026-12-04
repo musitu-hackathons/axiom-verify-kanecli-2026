@@ -40,7 +40,7 @@ jobs:
               st,raw=call(prefix+p,method,body,headers)
               try:o=json.loads(raw)
               except Exception:o={}
-              codes=[x.get('code') for x in o.get('errors',[]) if isinstance(x,dict)]
+              codes=[x.get('code') for x in (o.get('errors') or []) if isinstance(x,dict)]
               print('API '+method+' '+p+' STATUS='+str(st)+' CODES='+str(codes))
               assert st//100==2 and o.get('success') is True, 'API_OPERATION_FAILED'
               return o.get('result')
