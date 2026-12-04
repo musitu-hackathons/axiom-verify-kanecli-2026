@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "cerbos/cerbos",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "bytes": 11357,
+          "lines": 202,
+          "header": "                                 Apache License                            Version 2.0, January 2004                         http://www.apache.org/licenses/"
+        },
+        "manifest": {
+          "path": "go.mod",
+          "sha": "7775d160714c1b82144bd8d1382626ebf8a754e5",
+          "bytes": 13696,
+          "lines": 289,
+          "sections": [
+            "require (",
+            "require ("
+          ]
+        },
+        "source": {
+          "path": "internal/policy/io.go",
+          "sha": "dd275f5ea93646b5890fff36a347dce280ecfa05",
+          "bytes": 1841,
+          "lines": 71,
+          "symbols": [
+            "ReadPolicyFromFile",
+            "ReadPolicy",
+            "FindPolicy",
+            "WritePolicy",
+            "WriteBinaryPolicy",
+            "ReadBinaryPolicy"
+          ],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "internal/test/policy.go",
+          "sha": "53077b6ddbc14cb917c33496f180b04934ed2d18",
+          "bytes": 15062,
+          "lines": 567,
+          "symbols": [
+            "NewResourceRule",
+            "NewResourcePolicyBuilder",
+            "buildAndCondition",
+            "GenDisabledResourcePolicy",
+            "GenDisabledRolePolicy",
+            "GenScopedResourcePolicy",
+            "GenResourcePolicy",
+            "GenRolePolicy",
+            "NewPrincipalRuleBuilder",
+            "NewPrincipalPolicyBuilder",
+            "NewRoleRule",
+            "NewRolePolicyBuilder"
+          ],
+          "assertion_markers": 1
+        }
+      },
+      "errors": [],
+      "revision": "7c51a00aa97ced5552c62e327f4e6503f3e2db91",
+      "maintenance_date": "2026-12-03T12:46:27Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "openai/openai-agents-python",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "e5ad2c5aa30343f143a5c418004ca1a8d2cfaff4",
+          "bytes": 1063,
+          "lines": 22,
+          "header": "MIT License  Copyright (c) 2025 OpenAI"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "c45c230b81501a27bb66a2a47e67296c5f0c098a",
+          "bytes": 7953,
+          "lines": 280,
+          "sections": [
+            "requires-python = \">=3.10\"",
+            "license = \"MIT\"",
+            "dependencies = [",
+            "    # Security floors for transitive runtime dependencies.",
+            "    \"Operating System :: OS Independent\",",
+            "    \"License :: OSI Approved :: MIT License\",",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "src/agents/guardrail.py",
+          "sha": "c81df1bf8e420ef9b79489a4116c20bec29afa83",
+          "bytes": 10539,
+          "lines": 354,
+          "symbols": [
+            "GuardrailFunctionOutput",
+            "InputGuardrailResult",
+            "OutputGuardrailResult",
+            "InputGuardrail",
+            "get_name",
+            "run",
+            "OutputGuardrail",
+            "get_name",
+            "run",
+            "input_guardrail",
+            "input_guardrail",
+            "input_guardrail"
+          ],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "tests/test_run.py",
+          "sha": "0f09a24fcca06d9277ea89929fa1b5870197ed2e",
+          "bytes": 1374,
+          "lines": 46,
+          "symbols": [
+            "test_static_run_methods_call_into_default_runner",
+            "test_run_preserves_duplicate_user_messages"
+          ],
+          "assertion_markers": 13
+        }
+      },
+      "errors": [],
+      "revision": "050b5b2a93da8cd3f320cc9c9fc6fc2eceae42a0",
+      "maintenance_date": "2026-12-04T04:16:03Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "langchain-ai/langgraph",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "fc0602feecdd6748623c852ab534e1ca612673c7",
+          "bytes": 1072,
+          "lines": 22,
+          "header": "MIT License  Copyright (c) 2024 LangChain, Inc."
+        },
+        "source": {
+          "path": "libs/langgraph/langgraph/pregel/_io.py",
+          "sha": "752e2fad09ee6618a6fbe0ab05d4aee1bd894102",
+          "bytes": 5888,
+          "lines": 175,
+          "symbols": [
+            "read_channel",
+            "read_channels",
+            "map_command",
+            "map_input",
+            "map_output_values",
+            "map_output_updates"
+          ],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "libs/checkpoint/tests/test_store.py",
+          "sha": "482fc347f5e837cfee4a9e057f0c205f3b326416",
+          "bytes": 43280,
+          "lines": 1246,
+          "symbols": [
+            "MockAsyncBatchedStore",
+            "__init__",
+            "batch",
+            "abatch",
+            "test_async_batch_store_resilience",
+            "test_dedupe_ops_maps_repeated_reads_and_puts_to_one_op",
+            "test_get_text_at_path",
+            "test_get_text_at_path_with_non_dict_mapping",
+            "test_async_batch_store",
+            "MockStore",
+            "batch",
+            "abatch"
+          ],
+          "assertion_markers": 322
+        }
+      },
+      "errors": [
+        "manifest: no sample"
+      ],
+      "revision": "6ebd394d4281792d71f4beee720aeb6ef206a9a1",
+      "maintenance_date": "2026-12-04T03:35:59Z",
+      "tree_truncated": false
+    }
+  ]
+}
