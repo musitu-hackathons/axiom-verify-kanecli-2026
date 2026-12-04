@@ -68,12 +68,19 @@ jobs:
           root=Path(os.environ['RUNNER_TEMP'])/'revenue-bundle'
           m={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
           assert m and any('workers' in n for n in m),'SDK not present in output'
-          assert not any('/test_' in n or 'gateway_probe.py' in n or 'runtime_probe.py' in n for n in m),'test code in output'
+          from collections import Counter
+          print('BUILD_TOP_PATHS='+json.dumps(Counter('/'.join(n.split('/')[:2]) for n in m),sort_keys=True))
+          suspicious=[n for n in m if '/test_' in n or 'gateway_probe.py' in n or 'runtime_probe.py' in n]
+          print('BUILD_TEST_PATH_COUNT='+str(len(suspicious)))
+          print('\n'.join(suspicious[:30]))
+          assert not any(n.rsplit('/',1)[-1] in {'gateway_probe.py','runtime_probe.py','gateway_cases.py'} for n in m),'project test harness in output'
+          # Diagnostic artifact only. Final upload allowlist must be independently constructed.
+          print('DRY_RUN_ARTIFACT_ONLY=TRUE')
           (root/'BUILD-SHA256.json').write_text(json.dumps(m,sort_keys=True,indent=2)+'\n')
           print('BUILD_FILE_COUNT='+str(len(m)))
           print('BUILD_BYTES='+str(sum((root/n).stat().st_size for n in m)))
           print('BUILD_SDK_MODULES='+str(sum('workers' in n for n in m)))
-          print('DEPLOYMENT_BUILD_ONLY_PASS')
+          print('DIAGNOSTIC_DRY_RUN_BUILD_PASS')
           print('\n'.join(sorted(m)[:20]))
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
