@@ -34,3 +34,28 @@ jobs:
           python3 --version
           openssl version
           python3 -m unittest discover -s verification -p 'test_*.py' -v
+
+      - name: Package verified candidate source (NOT a production release)
+        run: |
+          git archive --format=zip --output="$RUNNER_TEMP/musitu-v2-candidate.zip" "$GITHUB_SHA:revenue-intelligence/source"
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'musitu-v2-candidate.zip'
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=[i.filename for i in z.infolist() if not i.is_dir()]
+              manifest=json.loads(z.read('SOURCE-SHA256.json'))
+              assert sorted(names)==sorted([*manifest,'SOURCE-SHA256.json'])
+              for name,digest in manifest.items():
+                  assert hashlib.sha256(z.read(name)).hexdigest()==digest,name
+          print('Verified candidate ZIP:',len(names),'files,',p.stat().st_size,'bytes, SHA-256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - name: Retain candidate artifact only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: musitu-v2-unreleased-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/musitu-v2-candidate.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
