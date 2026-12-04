@@ -1,3 +1,7 @@
+## Current verified checkpoint — local MCP and reviewed-history continuity
+
+Source commit `c582ee64ff88f300aaee33ec24a1f2f1a082731b`; 646 passing deterministic tests, 119-file candidate ZIP (SHA-256 c866536e46e66cb22206894f849919aa332d8364a1d63ef46f38a73d224b48bf). CI run [47333058713](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47333058713). See [qualification](qualification/2026-12-04/MCP-HISTORY-QUALIFICATION.md) and [test evidence](qualification/2026-12-04/MCP-HISTORY-TEST-EVIDENCE.md). Recover latest source/manifest, read docs/LOCAL-MCP-GATEWAY.md and docs/REVIEW-CONTINUITY.md, run full suite. Schema v2 is explicit enrollment only: do not reset/migrate legacy state without qualification. V1 production unchanged, V2 RELEASE WITHHELD. Older checkpoints below are historical.
+
 ## Latest verified checkpoint (supersedes the 611-test checkpoint)
 
 Source commit `06d9bfa8cefe0ebca1e80278e6e23aa954d7b604`; 613 passing deterministic regression tests, 114 files, manifest-verified candidate archive. See [continuation review](qualification/2026-12-04/CONTINUATION-REVIEW.md), [reservation repair evidence](RESERVATION-REPLAY-EVIDENCE.md) and [CI run 47326895930](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47326895930). Release remains withheld. Recover the latest engineering branch source rather than restoring an older archive. Previous recovery records preserved below.
