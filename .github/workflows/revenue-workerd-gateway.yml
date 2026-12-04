@@ -1,0 +1,90 @@
+name: Revenue signed gateway workerd qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-workerd-gateway.yml'
+      - 'revenue-intelligence/qualification/runtime/gateway_*.py'
+permissions:
+  contents: read
+jobs:
+  signed-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare isolated synthetic runtime
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/revenue-gateway"
+          mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
+          cp revenue-intelligence/source/verification/*.py "$root/"
+          cp revenue-intelligence/qualification/runtime/gateway_probe.py "$root/"
+          cd "$root"
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
+          openssl pkey -in "$RUNNER_TEMP/revenue-synthetic-keys/private.pem" -pubout -out "$RUNNER_TEMP/revenue-synthetic-keys/public.pem"
+          cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-gateway-probe"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-local-gateway"
+          main = "gateway_probe.py"
+          compatibility_date = "2026-09-04"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "REVIEW_STATE"
+          class_name = "ProbeReview"
+          [[durable_objects.bindings]]
+          name = "PROBE"
+          class_name = "ProbeWitness"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["ProbeReview", "ProbeWitness"]
+          TOML
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          pem=(Path(os.environ['RUNNER_TEMP'])/'revenue-synthetic-keys/public.pem').read_bytes()
+          with open('wrangler.toml','a') as f:
+              print('[vars]',file=f)
+              for k,v in {'REVIEW_STREAM':'runtime-test','REVIEWER_PEM':pem.decode('ascii'),'REVIEWER_PIN':hashlib.sha256(pem).hexdigest(),'MIN_SEQUENCE':'1','MCP_HOST':'127.0.0.1','MCP_TOKEN_SHA256':hashlib.sha256(b'x'*43).hexdigest(),'WITNESS_URL':'https://witness.invalid/advance','WITNESS_TOKEN':'w'*43}.items():
+                  print(k+' = '+json.dumps(v),file=f)
+          PY
+          python3 -m pip install --user --upgrade uv==0.12.3
+          export PATH="$HOME/.local/bin:$PATH"
+          npm install --no-audit --no-fund --save-exact wrangler@4.127.1
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          uv lock --python 3.13
+          uv sync --locked --python 3.13
+      - name: Actual signed gateway through local HTTPS and Durable Objects
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
+          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/runtime/gateway_cases.py"
+          cd "$RUNNER_TEMP/revenue-gateway"
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/gateway.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 45 "$RUNNER_TEMP/gateway.log"' EXIT
+          for i in $(seq 1 90); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_GATEWAY_START_FAILED'; exit 1; fi
+            if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          PYTHONPATH="$src" python3 "$cases"
+          echo 'SIGNED_WORKERD_GATEWAY_CASES_PASS'
