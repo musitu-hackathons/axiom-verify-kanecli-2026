@@ -1,0 +1,146 @@
+name: Revenue Cloudflare verified SDK staging upload
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-sdk-deploy.yml'
+permissions:
+  actions: read
+concurrency:
+  group: revenue-cloudflare-sdk-staging
+  cancel-in-progress: false
+jobs:
+  upload-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download and filter exact previously inspected build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,re,urllib.error,urllib.request,zipfile
+          from pathlib import Path,PurePosixPath
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15852416081/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:data=r.read(5_000_001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302,'ARTIFACT_DOWNLOAD_NOT_VERIFIED'
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com')) and not u.username and not u.password,'UNQUALIFIED_ARTIFACT_REDIRECT'
+              with op.open(urllib.request.Request(loc),timeout=30) as r:data=r.read(5_000_001)
+          assert hashlib.sha256(data).hexdigest()=='5ee763b5ad8c058362817700ce1582bfaa0822a87d9218040e625dbe0ad7fcbd'
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-upload'
+          root.mkdir()
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              assert z.testzip() is None
+              names=[n for n in z.namelist() if not n.endswith('/')]
+              assert len(names)==len(set(names))
+              m=json.loads(z.read('BUILD-SHA256.json'))
+              assert set(names)==set(m)|{'BUILD-SHA256.json'} and len(m)==1430
+              assert all(hashlib.sha256(z.read(n)).hexdigest()==d for n,d in m.items())
+              selected={}
+              for n,d in m.items():
+                  parts=n.split('/')
+                  if parts[0] not in ('review','witness'):continue
+                  if len(parts)==2 and n.endswith('.py') or len(parts)>2 and parts[1]=='python_modules' and parts[-1] not in {'.synced','pyvenv.cfg'} and not n.endswith(('.pyi','/py.typed')):
+                      assert not PurePosixPath(n).is_absolute() and '..' not in parts
+                      assert not any(x.startswith('test_') or x in {'tests','.venv','.venv-workers','gateway_probe.py','runtime_probe.py'} for x in parts)
+                      selected[n]=d
+              assert len(selected)==79
+              encoded=(json.dumps(selected,sort_keys=True,separators=(',',':'))+'\n').encode()
+              assert hashlib.sha256(encoded).hexdigest()=='f029aece6974607a2f58c96d39411be7be4623ae70f27bdf70a7bda404a87b7c'
+              for n in selected:
+                  p=root/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(n))
+              (root/'manifest.json').write_bytes(encoded)
+          print('EXACT_FILTERED_BUILD_VERIFIED=79_FILES')
+          print('RUNTIME_SDK=1.9.7')
+          PY
+      - name: Upload verified modules only; leave routes disabled
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,re,secrets,urllib.error,urllib.request
+          from pathlib import Path
+          token,account=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',token) and re.fullmatch(r'[a-fA-F0-9]{32}',account)
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-upload'
+          raw=(root/'manifest.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='f029aece6974607a2f58c96d39411be7be4623ae70f27bdf70a7bda404a87b7c'
+          m=json.loads(raw)
+          assert len(m)==79 and all(hashlib.sha256((root/n).read_bytes()).hexdigest()==d for n,d in m.items())
+          run,attempt=os.environ['GITHUB_RUN_ID'],os.environ['GITHUB_RUN_ATTEMPT']
+          assert run.isdigit() and attempt.isdigit()
+          prefix='https://api.cloudflare.com/client/v4/accounts/'+account
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def api(path,method='GET',body=None,ctype='application/json'):
+              req=urllib.request.Request(prefix+path,data=body,method=method,headers={'Authorization':'Bearer '+token,'Content-Type':ctype})
+              try:
+                  with op.open(req,timeout=40) as r:status=r.status;raw=r.read(2_000_001)
+              except urllib.error.HTTPError as e:status=e.code;raw=e.read(2_000_001)
+              except Exception:raise RuntimeError('NETWORK_OUTCOME_UNKNOWN') from None
+              try:o=json.loads(raw)
+              except Exception:o={}
+              if not isinstance(o,dict):o={}
+              if status//100!=2 or o.get('success') is not True:
+                  codes=[e.get('code') for e in o.get('errors',[]) if isinstance(e,dict) and type(e.get('code')) is int]
+                  print('API_STATUS='+str(status)+' ERROR_CODES='+str(codes))
+                  msg=' '.join(str(e.get('message','')) for e in o.get('errors',[]) if isinstance(e,dict))
+                  for marker,pattern in {'PYTHON_IMPORT':r'(ModuleNotFoundError|ImportError)','PYTHON_SYNTAX':r'SyntaxError','COMPATIBILITY':r'compatibility (date|flag)','DURABLE_MIGRATION':r'(migration|Durable Object)','CPU_LIMIT':r'(CPU time|startup time|exceeded resource)','MODULE_TYPE':r'(module type|content.type|text/x-python)'}.items():
+                      if re.search(pattern,msg,re.I):print('PROVIDER_DIAGNOSTIC='+marker)
+                  missing=re.search(r"No module named ['\"]([a-zA-Z_][a-zA-Z0-9_.]{0,80})['\"]",msg)
+                  if missing:print('MISSING_MODULE='+missing.group(1))
+                  return status,None
+              return status,o.get('result')
+          _,scripts=api('/workers/scripts')
+          assert isinstance(scripts,list),'WORKER_LIST_NOT_VERIFIED'
+          for variant,main,cls,binding in [('review','cloudflare_entry.py','ReviewState','REVIEW_STATE'),('witness','cloudflare_witness.py','WitnessState','WITNESS_STATE')]:
+              name='musitu-revenue-v2-'+variant+'-'+run+'-'+attempt
+              p='/workers/scripts/'+name
+              assert not any(s.get('id')==name for s in scripts if isinstance(s,dict))
+              status,existing=api(p+'/settings')
+              assert status==404 and existing is None,'NAME_ABSENCE_NOT_VERIFIED'
+              # No real signer, no enrolled state, no real witness and no live ingress.
+              values={'REVIEW_STREAM':'isolated-unenrolled','MCP_HOST':name+'.invalid','WITNESS_HOST':name+'.invalid'}
+              metadata={'main_module':main,'compatibility_date':'2026-09-04','compatibility_flags':['python_workers'],'migrations':{'new_tag':'v1','new_sqlite_classes':[cls]},'bindings':[{'type':'durable_object_namespace','name':binding,'class_name':cls},*({'type':'plain_text','name':k,'text':v} for k,v in values.items())],'logpush':False}
+              boundary='musitu-'+secrets.token_hex(20)
+              parts=[]
+              def part(n,v,typ,filename=None):
+                  h='--'+boundary+'\r\nContent-Disposition: form-data; name="'+n+'"'
+                  if filename:h+='; filename="'+filename+'"'
+                  parts.append((h+'\r\nContent-Type: '+typ+'\r\n\r\n').encode()+v+b'\r\n')
+              part('metadata',json.dumps(metadata).encode(),'application/json')
+              for n in sorted(m):
+                  if not n.startswith(variant+'/'):continue
+                  mod=n.split('/',1)[1]
+                  typ=('application/javascript+module' if mod.endswith('.js') else 'application/octet-stream') if mod.startswith('python_modules/') else 'text/x-python'
+                  part(mod,(root/n).read_bytes(),typ,mod)
+              body=b''.join(parts)+('--'+boundary+'--\r\n').encode()
+              print('ISOLATED_SCRIPT='+name)
+              _,uploaded=api(p,'PUT',body,'multipart/form-data; boundary='+boundary)
+              assert isinstance(uploaded,dict),'UPLOAD_NOT_VERIFIED'
+              print('CANDIDATE_UPLOAD_VERIFIED='+variant)
+              # Never enable a subdomain or add a route. Explicitly disable this script.
+              status,disabled=api(p+'/subdomain','POST',b'{"enabled":false,"previews_enabled":false}')
+              if isinstance(disabled,dict) and disabled.get('enabled') is False:print('INGRESS_DISABLED_VERIFIED='+variant)
+              elif status==404:print('INGRESS_SUBDOMAIN_UNAVAILABLE='+variant)
+              else:raise RuntimeError('INGRESS_CLOSURE_NOT_VERIFIED')
+              _,settings=api(p+'/settings')
+              assert isinstance(settings,dict),'SETTINGS_READBACK_FAILED'
+              print('SETTINGS_READBACK_VERIFIED='+variant)
+              _,deploys=api(p+'/deployments')
+              if isinstance(deploys,dict):
+                  rows=deploys.get('deployments',[])
+                  if rows and isinstance(rows[0].get('id'),str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,100}',rows[0]['id']):print('DEPLOYMENT_ID='+rows[0]['id'])
+          print('ISOLATED_ROUTE_DISABLED_UPLOAD_PASS')
+          print('LIVE_REQUESTS=NOT_VERIFIED')
+          print('INDEPENDENT_WITNESS=NOT_ESTABLISHED')
+          PY
