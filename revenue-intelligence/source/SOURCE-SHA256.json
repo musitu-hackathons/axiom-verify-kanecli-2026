@@ -8,6 +8,7 @@
   "README.md": "a24bf5bcad70ce8bb4baa7d07581046b6fa7fe068d46abf48fa2bdf48311622c",
   "docs/ARCHITECTURE.md": "2b00fb86b64f962f7b677e0f6759d26c6a137add2a15056e7b19afb222732dc9",
   "docs/LOCAL-MCP-GATEWAY.md": "5fd4874ac1633532f88fddc9407017172c1bec6fc65f7230862a476939dff7f8",
+  "docs/MONOTONIC-WITNESS.md": "a41a477e09f577ebb8a8fc27931fa9cc76ca297f01a05f53f6800640365564bb",
   "docs/RECOVERY-ANCHOR.md": "681f290da3b9261462bd8d4c7d63469cfa3bffbb2acd2bd686c92bbcdfd58d5b",
   "docs/RELEASE-REVIEW.md": "cc093757c4ebf7f2572664e34404d488f9596277e73a4325974bdca14f9609ad",
   "docs/REVIEW-CONTINUITY.md": "fda12f07c72f6fdc6defa5b19e750f87031db0b0ffc6800b4b34f17f8f35bc14",
@@ -85,10 +86,10 @@
   "verification/green-trust.txt": "d28929e599cbfd843ccf9d98537b9c52ac8788b3cada64c93254ee85ae18fc89",
   "verification/ledger.py": "8f7a4ab69f371a5b9d2de00603d2ec1f64e65f08ad18e3bbd50afce23fcd4c27",
   "verification/live-evidence.md": "5c6d63bc684bcb71852b3fdc3b8586a872cd82480cce0514f098a0093500a658",
-  "verification/mcp_gateway.py": "de1f36cd4a1d414339e83cdc91b61262a41b26ce2752738dcbe37c6f31eb3fc6",
+  "verification/mcp_gateway.py": "785a86c69b96264aea8d7dcc9baa05fd2c019250c8b148f4c80457c7ad2714bc",
   "verification/pipeline.py": "dce5df2bc13155ce6ffe600fd3e24a3b1b89e58725bcdd1b2e85f5af0986502e",
   "verification/procurement.py": "c98e9ce0e653ae1c17d9ae886135c4d62b1212e715b6cc0b1a8c5bdf746d9dad",
-  "verification/recovery_anchor.py": "cbaebb62e79f6d5c14949544eef915cc7e8a77aa08354245049360a1e47021f1",
+  "verification/recovery_anchor.py": "8523dc2c796867b751ee8dc545e61c06ab65ee816139a1f05926aaa738f41e4f",
   "verification/red-adversarial.txt": "57b5548e8eb06273596865c89cd0e593fa9395d4be0868cfcbc6b5ae044ba318",
   "verification/red-baseline.txt": "fe1059ade21fae9485876afd437f6c61a1654d4e0bdced83c95d47510d5e0973",
   "verification/red-expanded.txt": "4756c1077b3ae5d6dd5a1fee0725b568da31b50fd595c7411c2f8909b21296b7",
@@ -116,8 +117,10 @@
   "verification/test_trust_boundary.py": "a7cf155110978971388e872abccf2a071bc08523b4e0e58b232b7c0f1e51fa1d",
   "verification/test_v2.py": "3a773221f19aea1e9c771dde2cc414255e2d7d5d36532399a0f1f692819f0cf8",
   "verification/test_verify.py": "8e02076358dd6a6866a7b74a204a24431855bc6e9f9bfd8ecd3e7e4b3fea23f8",
+  "verification/test_witness_guard.py": "55e887b836e3b9251c7af6373486f875a20375342b231378403793959bb11c48",
   "verification/trust-regression.txt": "cd6391057abc3dec82164910b816c7c2736634a4600c50213df4bf433d277b0a",
-  "verification/trust_boundary.py": "b2a9ead2a7d1d5c0e198ae88b5853e0329d3e6d86205d0323850aa5c2eaea2a3",
+  "verification/trust_boundary.py": "3fea8207c6d011223c0b61668c9bdb7371fd9c25e6454a95580e447db225a09b",
   "verification/v2-test-results.txt": "c5aa57d68d7307417b45ab1635fcd90f3519744c950852960c97cbc75e63efd2",
-  "verification/verify.py": "eb059bcf2902e8042ab0a9b385ec685f45b86d579997c3b1ee1ccebe1a32f34b"
+  "verification/verify.py": "eb059bcf2902e8042ab0a9b385ec685f45b86d579997c3b1ee1ccebe1a32f34b",
+  "verification/witness.py": "56a80aa994feec784cf030b76fa04e3cdf8acebbcbc3db819f87133508e7c83c"
 }

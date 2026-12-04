@@ -66,9 +66,9 @@ def contact_snapshot(payload,now):
     finally:ledger.close()
 
 class TrustBoundary:
-    def __init__(self,public_key,state,*,stream,expected_key_sha256,minimum_sequence,clock=utc_now):
+    def __init__(self,public_key,state,*,stream,expected_key_sha256,minimum_sequence,clock=utc_now,witness=None):
         self.public_key=Path(public_key);self.state=Path(state);self.stream=stream;self.clock=clock
-        self.expected_key_sha256=expected_key_sha256;self.minimum_sequence=minimum_sequence
+        self.expected_key_sha256=expected_key_sha256;self.minimum_sequence=minimum_sequence;self.witness=witness
     def evaluate(self,envelope):
         def hold(reason):return {'status':'HOLD','reason':reason,'authority':'NONE'}
         try:
@@ -133,6 +133,9 @@ class TrustBoundary:
                 prev=db.execute('SELECT signer,seq,digest,checked_at FROM review_head WHERE stream=?',(self.stream,)).fetchone()
                 if not prev or prev[0]!=fingerprint or prev[1]<self.minimum_sequence-1 or now<stamp(prev[3]) or n<prev[1] or (n==prev[1] and digest!=prev[2]):
                     db.rollback();return hold('ROLLBACK_OR_EQUIVOCATION')
+                if self.witness is not None:
+                    from recovery_anchor import fingerprint_db
+                    before=fingerprint_db(db,stream=self.stream,signer=fingerprint)
                 if op in ('qualify','authorization_preview') and persisted_suppression(db,self.stream,s.get('buyer')):
                     db.rollback();return hold('PERSISTED_CONTACT_SUPPRESSION')
                 if not retain_history(db,self.stream,op,d['payload'],answer):
@@ -142,6 +145,10 @@ class TrustBoundary:
                 if op=='dedupe' and persisted_suppression(db,self.stream,s['buyer']) and answer.get('decision') not in ('OPT_OUT','ALREADY_CONTACTED_OR_UNCERTAIN'):
                     answer={'decision':'ALREADY_CONTACTED_OR_UNCERTAIN','execution_authority':'NONE','scope':'REVIEWED_SNAPSHOT_ONLY'}
                 db.execute('UPDATE review_head SET seq=?,digest=?,checked_at=? WHERE stream=?',(n,digest,as_of,self.stream))
+                if self.witness is not None:
+                    after=fingerprint_db(db,stream=self.stream,signer=fingerprint)
+                    if self.witness.advance(before,after) is not True:
+                        db.rollback();return hold('WITNESS_NOT_COMMITTED')
                 db.commit()
             return {'status':'REVIEW_SIGNATURE_VALID','authority':'READ_ONLY','document_sha256':digest,'signer_key_sha256':fingerprint,'sequence':n,'result':answer}
         except (ValueError,TypeError,KeyError,OverflowError,AttributeError,RecursionError,OSError,sqlite3.Error,subprocess.SubprocessError,binascii.Error):return hold('VALIDATOR_UNAVAILABLE_OR_INVALID')

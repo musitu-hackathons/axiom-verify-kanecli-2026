@@ -34,35 +34,42 @@ def fingerprint(path, *, stream, signer):
         db.execute('PRAGMA query_only=ON')
         db.execute('PRAGMA trusted_schema=OFF')
         db.execute('BEGIN')
-        if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
-            raise ValueError('state integrity failed')
-        if db.execute('PRAGMA user_version').fetchone() != (SCHEMA_VERSION,):
-            raise ValueError('unqualified state schema')
-        schema = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name").fetchall()
-        if {r[1] for r in schema if r[0] == 'table'} != set(TABLES):
-            raise ValueError('unexpected state tables')
-        if any(r[0] not in ('table', 'index') for r in schema):
-            raise ValueError('unexpected schema object')
-        rows = {}
-        for table, cols in TABLES.items():
-            if tuple(r[1] for r in db.execute('PRAGMA table_info(' + table + ')')) != cols:
-                raise ValueError('unexpected state columns')
-            rows[table] = db.execute('SELECT ' + ','.join(cols) + ' FROM ' + table +
-                                     ' ORDER BY ' + ','.join(cols)).fetchall()
-            if any(r[0] != stream for r in rows[table]):
-                raise ValueError('foreign stream state')
-        heads = rows['review_head']
-        if len(heads) != 1 or heads[0][1] != signer:
-            raise ValueError('unqualified state identity')
-        _, _, seq, digest, checked_at = heads[0]
-        if type(seq) is not int or seq < 0 or (digest != '' and not HEX.fullmatch(digest)):
-            raise ValueError('invalid review head')
-        stamp(checked_at)
-        state = {'format': 'musitu-recovery-anchor-v1', 'version': SCHEMA_VERSION,
-                 'schema': schema, 'rows': rows}
-        data = json.dumps(state, sort_keys=True, separators=(',', ':'),
-                          ensure_ascii=True, allow_nan=False).encode('ascii')
-        return hashlib.sha256(data).hexdigest(), seq
+        return fingerprint_db(db, stream=stream, signer=signer)
+
+
+def fingerprint_db(db, *, stream, signer):
+    """Commit to the caller's existing transaction; never opens another connection."""
+    if not key(stream) or not isinstance(signer, str) or not HEX.fullmatch(signer):
+        raise ValueError('invalid operator identity')
+    if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+        raise ValueError('state integrity failed')
+    if db.execute('PRAGMA user_version').fetchone() != (SCHEMA_VERSION,):
+        raise ValueError('unqualified state schema')
+    schema = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name").fetchall()
+    if {r[1] for r in schema if r[0] == 'table'} != set(TABLES):
+        raise ValueError('unexpected state tables')
+    if any(r[0] not in ('table', 'index') for r in schema):
+        raise ValueError('unexpected schema object')
+    rows = {}
+    for table, cols in TABLES.items():
+        if tuple(r[1] for r in db.execute('PRAGMA table_info(' + table + ')')) != cols:
+            raise ValueError('unexpected state columns')
+        rows[table] = db.execute('SELECT ' + ','.join(cols) + ' FROM ' + table +
+                                 ' ORDER BY ' + ','.join(cols)).fetchall()
+        if any(r[0] != stream for r in rows[table]):
+            raise ValueError('foreign stream state')
+    heads = rows['review_head']
+    if len(heads) != 1 or heads[0][1] != signer:
+        raise ValueError('unqualified state identity')
+    _, _, seq, digest, checked_at = heads[0]
+    if type(seq) is not int or seq < 0 or (digest != '' and not HEX.fullmatch(digest)):
+        raise ValueError('invalid review head')
+    stamp(checked_at)
+    state = {'format': 'musitu-recovery-anchor-v1', 'version': SCHEMA_VERSION,
+             'schema': schema, 'rows': rows}
+    data = json.dumps(state, sort_keys=True, separators=(',', ':'),
+                      ensure_ascii=True, allow_nan=False).encode('ascii')
+    return hashlib.sha256(data).hexdigest(), seq
 
 
 def verify(path, *, stream, signer, expected):
