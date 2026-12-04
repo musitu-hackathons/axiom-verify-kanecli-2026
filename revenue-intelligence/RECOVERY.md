@@ -1,3 +1,7 @@
+## Latest verified checkpoint (supersedes the 611-test checkpoint)
+
+Source commit `06d9bfa8cefe0ebca1e80278e6e23aa954d7b604`; 613 passing deterministic regression tests, 114 files, manifest-verified candidate archive. See [continuation review](qualification/2026-12-04/CONTINUATION-REVIEW.md), [reservation repair evidence](RESERVATION-REPLAY-EVIDENCE.md) and [CI run 47326895930](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47326895930). Release remains withheld. Recover the latest engineering branch source rather than restoring an older archive. Previous recovery records preserved below.
+
 # V2.0.0 engineering candidate — recovery entry point
 
 **RELEASE WITHHELD.** Current private plugin remains v1.0.0 (provider metadata read back 2026-12-04; release pluginrel_6b115305ef18819187aa564bafd729c8). No update, publish, or rollback occurred.
