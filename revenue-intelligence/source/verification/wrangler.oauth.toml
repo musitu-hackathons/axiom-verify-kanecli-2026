@@ -1,0 +1,12 @@
+name = "musitu-revenue-oauth-staging"
+main = "cloudflare_oauth_gateway.py"
+compatibility_date = "2026-09-04"
+compatibility_flags = ["python_workers"]
+workers_dev = false
+preview_urls = false
+[[durable_objects.bindings]]
+name = "REVIEW_STATE"
+class_name = "TenantReviewState"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TenantReviewState"]
