@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "psf/requests",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "67db8588217f266eb561f75fae738656325deac9",
+          "bytes": 10142,
+          "lines": 176,
+          "header": "                                  Apache License                            Version 2.0, January 2004"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "e7a1e015e09765802f6ac8d98b5ca5f0daabefb7",
+          "bytes": 3404,
+          "lines": 126,
+          "sections": [
+            "license = {text = \"Apache-2.0\"}",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "    \"License :: OSI Approved :: Apache Software License\",",
+            "    \"Operating System :: OS Independent\",",
+            "[project.optional-dependencies]",
+            "[dependency-groups]",
+            "license-files = [\"LICENSE\", \"NOTICE\"]"
+          ]
+        },
+        "source": {
+          "path": "src/requests/adapters.py",
+          "sha": "79ed426566a482698dce24aac3fbfa4211a80d76",
+          "bytes": 27992,
+          "lines": 749,
+          "symbols": [
+            "SOCKSProxyManager",
+            "_urllib3_request_context",
+            "BaseAdapter",
+            "__init__",
+            "send",
+            "close",
+            "HTTPAdapter",
+            "__init__",
+            "__getstate__",
+            "__setstate__",
+            "init_poolmanager",
+            "proxy_manager_for"
+          ],
+          "assertion_markers": 4
+        },
+        "test": {
+          "path": "tests/test_adapters.py",
+          "sha": "303e4cc30036bcb19eb47ebefa209a7b7a111e03",
+          "bytes": 314,
+          "lines": 9,
+          "symbols": [
+            "test_request_url_handles_leading_path_separators"
+          ],
+          "assertion_markers": 1
+        }
+      },
+      "errors": [],
+      "revision": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+      "maintenance_date": "2026-12-03T22:56:05Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "microsoft/playwright",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+          "bytes": 11601,
+          "lines": 203,
+          "header": "                                 Apache License\r                            Version 2.0, January 2004\r                         http://www.apache.org/licenses/\r"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "9c0691a8e400b9eaa5e225a69140da59ab750669",
+          "bytes": 7461,
+          "lines": 170,
+          "sections": [
+            "  \"license\": \"Apache-2.0\",",
+            "    \"lint\": \"npm run eslint && npm run tsc && npm run doc && npm run check-deps && node utils/generate_channels.js && node utils/generate_types/ && npm run lint-tests && npm run test-types && npm run lint-packages && npm run check-dependency-age\",",
+            "    \"flint\": \"node utils/concurrently.js \\\"npm run eslint\\\" \\\"npm run tsc\\\" \\\"npm run doc\\\" \\\"npm run check-deps\\\" \\\"node utils/generate_channels.js\\\" \\\"npm run lint-tests\\\" \\\"npm run test-types\\\" \\\"npm run lint-packages\\\" \\\"node utils/doclint/linting-code-snippets/cli.js --js-only\\\" \\\"npm run check-dependency-age\\\"\",",
+            "    \"check-dependency-age\": \"node utils/check_dependency_age.js\",",
+            "  \"devDependencies\": {"
+          ]
+        },
+        "source": {
+          "path": "utils/roll_browser.js",
+          "sha": "2faa68af3df6bfbaf429fd2d59e7c63a518d797e",
+          "bytes": 6479,
+          "lines": 161,
+          "symbols": [
+            "usage"
+          ],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "tests/mcp/network.spec.ts",
+          "sha": "251d294be0f8502b66b478a9130277be5e095225",
+          "bytes": 13126,
+          "lines": 359,
+          "symbols": [
+            "escapeRegExp"
+          ],
+          "assertion_markers": 63
+        }
+      },
+      "errors": [],
+      "revision": "2b9f878491699cbf85272fa8a36959174c2b4911",
+      "maintenance_date": "2026-12-04T02:34:02Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-policy-agent/opa",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "8f71f43fee3f78649d238238cbde51e6d7055c82",
+          "bytes": 11358,
+          "lines": 203,
+          "header": "                                 Apache License                            Version 2.0, January 2004                         http://www.apache.org/licenses/"
+        },
+        "manifest": {
+          "path": "go.mod",
+          "sha": "d9025ddac0206d872e542855f66b433c6b79b54b",
+          "bytes": 5319,
+          "lines": 120,
+          "sections": [
+            "require (",
+            "require ("
+          ]
+        },
+        "source": {
+          "path": "rego/rego.go",
+          "sha": "76cfc572b80931fb7bfb9f81d39900974ec15491",
+          "bytes": 23498,
+          "lines": 682,
+          "symbols": [
+            "NewHaltError",
+            "RegisterPlugin",
+            "EvalInput",
+            "EvalParsedInput",
+            "EvalMetrics",
+            "EvalTransaction",
+            "EvalInstrument",
+            "EvalTracer",
+            "EvalQueryTracer",
+            "EvalPartialNamespace",
+            "EvalUnknowns",
+            "EvalDisableInlining"
+          ],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "rego/rego_test.go",
+          "sha": "0e892527a3d452a0d850b503e47211fd474bc362",
+          "bytes": 2516,
+          "lines": 126,
+          "symbols": [
+            "TestRegoEval_DefaultRegoVersion"
+          ],
+          "assertion_markers": 11
+        }
+      },
+      "errors": [],
+      "revision": "9849c20d07523a136137e014cad10fabc39a4c94",
+      "maintenance_date": "2026-12-03T22:28:53Z",
+      "tree_truncated": false
+    }
+  ]
+}
