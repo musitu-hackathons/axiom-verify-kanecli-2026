@@ -53,10 +53,23 @@ jobs:
           keys={k:secrets.token_urlsafe(48) for k in names}
           originals={}
           active=[]
+          original_versions={}
+          def version_rows(p):
+              v=api(p+'/versions');return v['items'] if isinstance(v,dict) else v
+          def deploy_version(p,vid):
+              assert re.fullmatch(r'[0-9a-f-]{36}',vid)
+              d=api(p+'/deployments','POST',{'strategy':'percentage','versions':[{'version_id':vid,'percentage':100}]})
+              assert isinstance(d,dict)
+              current=api(p+'/deployments')['deployments'][0]
+              assert len(current['versions'])==1 and current['versions'][0]['version_id']==vid and current['versions'][0]['percentage']==100
+              print('DEPLOYED_VERSION_VERIFIED='+vid)
           try:
               for k,p in paths.items():
                   ds=api(p+'/deployments')
-                  assert any(x.get('id')==expected[k] for x in ds['deployments']),'ORIGINAL_DEPLOYMENT_NOT_FOUND'
+                  original=next(x for x in ds['deployments'] if x.get('id')==expected[k])
+                  assert len(original['versions'])==1 and original['versions'][0]['percentage']==100
+                  original_versions[k]=original['versions'][0]['version_id']
+                  before=version_rows(p);assert isinstance(before,list) and before
                   s=api(p+'/settings')
                   b=s['bindings']
                   assert isinstance(b,list) and len(b)==4
@@ -73,6 +86,14 @@ jobs:
                   api(p+'/settings','PATCH',{'bindings':bs},True)
                   rd=api(p+'/settings')['bindings']
                   assert {x['name'] for x in rd}=={x['name'] for x in bs}
+                  assert {x['name']:x['text'] for x in rd if x.get('type')=='plain_text'}==d
+                  after=version_rows(p);assert after
+                  current=api(p+'/deployments')['deployments'][0]
+                  # Settings changes can create an uploaded version without routing traffic to it.
+                  if after[0]['id']!=before[0]['id']:
+                      deploy_version(p,after[0]['id'])
+                  else:
+                      print('SETTINGS_PATCH_DID_NOT_CREATE_VERSION='+k)
                   active.append(k)
                   api(p+'/subdomain','POST',{'enabled':True,'previews_enabled':False})
               def req(k,body,auth=None,extra=None):
@@ -87,7 +108,7 @@ jobs:
                   try:
                       socket.getaddrinfo(hosts['review'],443,type=socket.SOCK_STREAM)
                       st,raw=req('review',q)
-                      print('HTTPS_PROBE_STATUS='+str(st))
+                      print('HTTPS_PROBE_STATUS='+str(st)+' BODY_BYTES='+str(len(raw)))
                   except urllib.error.URLError as e:
                       st=0; print('HTTPS_NETWORK_ERROR='+type(e.reason).__name__)
                   except OSError as e:
@@ -127,7 +148,8 @@ jobs:
               for k,b in originals.items():
                   try:
                       api(paths[k]+'/settings','PATCH',{'bindings':b},True)
-                      print('SYNTHETIC_AUTH_REMOVED='+k)
+                      deploy_version(paths[k],original_versions[k])
+                      print('SYNTHETIC_AUTH_REMOVED_AND_ROLLBACK_VERIFIED='+k)
                   except Exception:failed.append(k+'-settings')
               assert not failed,'CLEANUP_NOT_VERIFIED:'+','.join(failed)
           PY
