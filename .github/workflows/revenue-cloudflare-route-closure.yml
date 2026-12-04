@@ -1,0 +1,70 @@
+name: Revenue isolated route closure and custom-domain inventory
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-route-closure.yml'
+permissions: {}
+concurrency:
+  group: revenue-live-probe
+  cancel-in-progress: false
+jobs:
+  close-and-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Close only exact isolated route and inspect custom-domain availability
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,time,urllib.request,urllib.error,urllib.parse
+          t,a=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',t) and re.fullmatch(r'[a-fA-F0-9]{32}',a)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          base='https://api.cloudflare.com/client/v4'
+          def api(p,method='GET',data=None):
+              req=urllib.request.Request(base+p,data=None if data is None else json.dumps(data).encode(),method=method,headers={'Authorization':'Bearer '+t,'Content-Type':'application/json'})
+              try:
+                  with op.open(req,timeout=15) as r:st=r.status;raw=r.read(2000001)
+              except urllib.error.HTTPError as e:st=e.code;raw=e.read(2000001)
+              try:o=json.loads(raw)
+              except Exception:o={}
+              return st,o.get('result') if isinstance(o,dict) and o.get('success') is True else None
+          root='/accounts/'+a
+          for role,version in [('review','6338c923-9181-4855-897c-1a3438be7025'),('witness','76af6511-7c9c-4096-bb24-540ac83552c6')]:
+              p=root+'/workers/scripts/musitu-revenue-v2-'+role+'-47355295209-2'
+              st,d=api(p+'/deployments')
+              assert st==200 and d['deployments'][0]['versions'][0]['version_id']==version
+              st,r=api(p+'/subdomain')
+              assert st==200 and isinstance(r,dict)
+              print('INITIAL_ENABLED_'+role+'='+str(r.get('enabled')).upper())
+              if r.get('enabled') is not False or r.get('previews_enabled') is not False:
+                  st,r=api(p+'/subdomain','POST',{'enabled':False,'previews_enabled':False})
+                  assert st==200 and isinstance(r,dict) and r.get('enabled') is False
+              for i in range(8):
+                  st,r=api(p+'/subdomain')
+                  if st==200 and isinstance(r,dict) and r.get('enabled') is False and r.get('previews_enabled') is False:break
+                  time.sleep(3)
+              else:raise SystemExit('CLOSURE_READBACK_FAILED_'+role)
+              print('ROUTE_AND_PREVIEWS_DISABLED_VERIFIED='+role)
+          st,z=api('/zones?'+urllib.parse.urlencode({'name':'mftintelligence.com','account.id':a,'status':'active'}))
+          print('TARGET_ZONE_READ_HTTP='+str(st))
+          if isinstance(z,list):
+              matches=[v for v in z if v.get('name')=='mftintelligence.com' and v.get('account',{}).get('id')==a and v.get('status')=='active']
+              print('TARGET_ZONE_MATCH_COUNT='+str(len(matches)))
+              if len(matches)==1:
+                  zid=matches[0]['id']
+                  assert re.fullmatch('[a-fA-F0-9]{32}',zid)
+                  st,d=api('/zones/'+zid+'/dns_records?'+urllib.parse.urlencode({'name':'revenue-v2-stage.mftintelligence.com'}))
+                  print('TARGET_DNS_READ_HTTP='+str(st))
+                  if isinstance(d,list):print('TARGET_DNS_MATCH_COUNT='+str(len(d)))
+          else:print('TARGET_ZONE_ACCESS_NOT_ESTABLISHED')
+          st,d=api(root+'/workers/domains')
+          print('CUSTOM_DOMAIN_READ_HTTP='+str(st))
+          if isinstance(d,list):print('TARGET_CUSTOM_DOMAIN_EXISTS='+str(any(v.get('hostname')=='revenue-v2-stage.mftintelligence.com' for v in d)).upper())
+          print('CLOSURE_AND_READONLY_INVENTORY_COMPLETE')
+          PY
