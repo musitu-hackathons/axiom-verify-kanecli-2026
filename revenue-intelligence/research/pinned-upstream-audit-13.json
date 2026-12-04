@@ -1,0 +1,209 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "agentskills/agentskills",
+      "focus": "skill|validate",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "a20f4476df158a57a68409015ea607c738856f57",
+          "bytes": 11344,
+          "lines": 202,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "2fb658f681bcdcb550dd755ad74ca1386cb8acd8",
+          "bytes": 104,
+          "lines": 8,
+          "dependencies": [],
+          "dev_dependency_count": 0
+        },
+        "source": {
+          "path": "skills-ref/src/skills_ref/cli.py",
+          "sha": "9af9fc3068a6420d8d0715616b11d2628e10a86a",
+          "bytes": 2697,
+          "lines": 106,
+          "symbols": [
+            "_is_skill_md_file",
+            "main",
+            "validate_cmd",
+            "read_properties_cmd",
+            "to_prompt_cmd"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "skills-ref/tests/test_parser.py",
+          "sha": "c1b9c4a1c7c14f55cffcdccfa5028eefb5f9ffd3",
+          "bytes": 4765,
+          "lines": 189,
+          "symbols": [
+            "test_valid_frontmatter",
+            "test_missing_frontmatter",
+            "test_unclosed_frontmatter",
+            "test_invalid_yaml",
+            "test_non_dict_frontmatter",
+            "test_read_valid_skill",
+            "test_read_with_metadata",
+            "test_missing_skill_md",
+            "test_missing_name",
+            "test_missing_description",
+            "test_find_skill_md_prefers_uppercase",
+            "test_find_skill_md_accepts_lowercase"
+          ],
+          "test_signals": 34
+        }
+      },
+      "errors": [],
+      "revision": "83021e2be457a9b6679148719c1f6074f0ad975e",
+      "maintenance_date": "2026-11-04T19:47:24Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "unionai-oss/pandera",
+      "focus": "schema|check",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.txt",
+          "sha": "77d3743720e5d45f8867207178e8155dd562e71d",
+          "bytes": 1071,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "95c4ab87f87f78c4b29e5413f81565eae0c0bd6f",
+          "bytes": 5340,
+          "lines": 268,
+          "sections": [
+            "license = {file = \"LICENSE.txt\"}",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "asv_bench/benchmarks/dataframe_schema.py",
+          "sha": "3827f10d49017bdd67e254dd0407ee18cdce0fa3",
+          "bytes": 3001,
+          "lines": 112,
+          "symbols": [
+            "Validate",
+            "setup",
+            "time_df_schema",
+            "mem_df_schema",
+            "peakmem_df_schema",
+            "Decorators",
+            "transformer",
+            "setup",
+            "time_check_input",
+            "transform_first_arg",
+            "mem_check_input",
+            "transform_first_arg"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/common/test_builtin_checks.py",
+          "sha": "dae71c9f8d3011ee05b0fcaa4bbc9e537721f8f2",
+          "bytes": 54536,
+          "lines": 1469,
+          "symbols": [
+            "BaseClass",
+            "pytest_generate_tests",
+            "check_function",
+            "TestEqualToCheck",
+            "get_data_param",
+            "test_equal_to_check",
+            "TestNotEqualToCheck",
+            "get_data_param",
+            "test_not_equal_to_check",
+            "TestGreaterThanCheck",
+            "get_data_param",
+            "test_greater_than_check"
+          ],
+          "test_signals": 26
+        }
+      },
+      "errors": [],
+      "revision": "9059fb5614e46c9cc2854788c2ef262a7ca8869f",
+      "maintenance_date": "2026-12-03T19:48:40Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "encode/httpx",
+      "focus": "client|transport",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.md",
+          "sha": "ab79d16a3f4c6c894c028d1f7431811e8711b42b",
+          "bytes": 1508,
+          "lines": 13,
+          "family": "BSD-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "f2c19ab095eb1e4a942ab5d73abb7d4c4901dbd7",
+          "bytes": 3801,
+          "lines": 135,
+          "sections": [
+            "license = \"BSD-3-Clause\"",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "httpx/_transports/asgi.py",
+          "sha": "2bc4efae0e1b14620f75f712eb15ecf500d14eef",
+          "bytes": 5501,
+          "lines": 188,
+          "symbols": [
+            "is_running_trio",
+            "create_event",
+            "ASGIResponseStream",
+            "__init__",
+            "__aiter__",
+            "ASGITransport",
+            "__init__",
+            "handle_async_request",
+            "receive",
+            "send"
+          ],
+          "test_signals": 6
+        },
+        "test": {
+          "path": "tests/client/test_async_client.py",
+          "sha": "8d7eaa3c58ac4f4b334ebb1764d976f12bd8e6cc",
+          "bytes": 11670,
+          "lines": 376,
+          "symbols": [
+            "test_get",
+            "test_get_invalid_url",
+            "test_build_request",
+            "test_post",
+            "test_post_json",
+            "test_stream_response",
+            "test_access_content_stream_response",
+            "test_stream_request",
+            "hello_world",
+            "test_cannot_stream_sync_request",
+            "hello_world",
+            "test_raise_for_status"
+          ],
+          "test_signals": 82
+        }
+      },
+      "errors": [],
+      "revision": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "maintenance_date": "2026-11-26T15:49:11Z",
+      "tree_truncated": false
+    }
+  ]
+}
