@@ -1,0 +1,107 @@
+name: Revenue Cloudflare runtime qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-runtime.yml'
+      - 'revenue-intelligence/qualification/runtime/**'
+permissions:
+  contents: read
+jobs:
+  subscription-readonly:
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read subscription status without exposing identifiers
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          token, account = os.environ['CF_TOKEN'], os.environ['CF_ACCOUNT']
+          if not re.fullmatch(r'[0-9a-fA-F]{32}',account) or not re.fullmatch(r'[A-Za-z0-9_-]{20,256}',token):
+              raise SystemExit('SUBSCRIPTION_READ_UNAVAILABLE')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          try:
+              with opener.open(urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+account+'/subscriptions',headers={'Authorization':'Bearer '+token},method='GET'),timeout=15) as response:
+                  raw=response.read(1000001)
+                  assert len(raw)<=1000000
+                  obj=json.loads(raw)
+                  assert obj.get('success') is True and isinstance(obj.get('result'),list)
+                  plans=[str(x.get('rate_plan',{}).get('id','')).upper() for x in obj['result'] if isinstance(x,dict)]
+                  print('SUBSCRIPTION_READ=VERIFIED')
+                  print('WORKERS_PAID_PRESENT='+str('WORKERS_PAID' in plans).upper())
+                  print('WORKERS_BASIC_PRESENT='+str('WORKERS_BASIC' in plans).upper())
+          except Exception:
+              raise SystemExit('SUBSCRIPTION_READ_UNAVAILABLE')
+          print('ZERO_COST_ENTITLEMENT=NOT_VERIFIED')
+          PY
+  local-workerd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Stage synthetic local probe (no credentials, no deploy)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/revenue-workerd"
+          cp revenue-intelligence/source/verification/*.py "$RUNNER_TEMP/revenue-workerd/"
+          cp revenue-intelligence/qualification/runtime/runtime_probe.py "$RUNNER_TEMP/revenue-workerd/"
+          cd "$RUNNER_TEMP/revenue-workerd"
+          cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-runtime-probe"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-local-probe"
+          main = "runtime_probe.py"
+          compatibility_date = "2026-09-29"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "PROBE"
+          class_name = "ProbeWitness"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["ProbeWitness"]
+          TOML
+      - name: Install pinned direct tooling and run local isolate
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/revenue-workerd"
+          if ! command -v uv >/dev/null; then python3 -m pip install --user uv==0.9.17; export PATH="$HOME/.local/bin:$PATH"; fi
+          uv --version
+          uv lock --python 3.13
+          uv sync --locked --python 3.13
+          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 > "$RUNNER_TEMP/workerd.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 60 "$RUNNER_TEMP/workerd.log"' EXIT
+          for i in $(seq 1 90); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_RUNTIME_START_FAILED'; exit 1; fi
+            if curl -s --max-time 10 http://127.0.0.1:8787/ -o "$RUNNER_TEMP/probe.json"; then break; fi
+            sleep 2
+          done
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])/'probe.json'
+          result=json.loads(p.read_text())
+          print(json.dumps(result))
+          assert result=={'status':'PASS','checks':['webcrypto','tamper','sqlite_state','durable_rpc','witness_cas','stale_cas','readback']}
+          print('LOCAL_WORKERD_RUNTIME_PROBE_PASS')
+          PY
