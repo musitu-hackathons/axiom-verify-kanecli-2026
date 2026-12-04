@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "espocrm/espocrm",
+      "focus": "opportunit|lead",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.txt",
+          "sha": "bae94e189e62df1b8d5bd11435d954b25bee9d7b",
+          "bytes": 34522,
+          "lines": 661,
+          "family": "Manual review"
+        },
+        "manifest": {
+          "path": "composer.json",
+          "sha": "16a32b358fea570bd0ca18991d4942d55bcd52ee",
+          "bytes": 4157,
+          "lines": 139,
+          "license": "AGPL-3.0-or-later",
+          "dependencies": [
+            "php",
+            "ext-openssl",
+            "ext-json",
+            "ext-zip",
+            "ext-gd",
+            "ext-mbstring",
+            "ext-xml",
+            "ext-dom",
+            "ext-curl",
+            "ext-exif",
+            "ext-pdo",
+            "ext-ctype",
+            "psr/log",
+            "psr/http-message",
+            "psr/container",
+            "slim/slim",
+            "slim/psr7",
+            "dragonmantank/cron-expression",
+            "laminas/laminas-ldap",
+            "monolog/monolog",
+            "composer/semver",
+            "spatie/async",
+            "symfony/process",
+            "symfony/http-foundation",
+            "symfony/routing",
+            "cboden/ratchet",
+            "react/zmq",
+            "guzzlehttp/psr7",
+            "michelf/php-markdown",
+            "robthree/twofactorauth",
+            "phpoffice/phpspreadsheet",
+            "doctrine/dbal",
+            "league/flysystem-async-aws-s3",
+            "johngrogg/ics-parser",
+            "phpseclib/phpseclib",
+            "openspout/openspout",
+            "dompdf/dompdf",
+            "brick/phonenumber",
+            "picqer/php-barcode-generator",
+            "chillerlan/php-qrcode",
+            "tholu/php-cidr-match",
+            "league/oauth2-client",
+            "symfony/mailer",
+            "league/html-to-markdown",
+            "psr/clock",
+            "react/child-process",
+            "lasserafn/php-initial-avatar-generator",
+            "directorytree/imapengine",
+            "zbateson/mail-mime-parser",
+            "guzzlehttp/guzzle",
+            "devtheorem/php-handlebars",
+            "php-amqplib/php-amqplib",
+            "predis/predis",
+            "psr/cache",
+            "league/oauth2-server"
+          ],
+          "dev_dependency_count": 2
+        },
+        "source": {
+          "path": "client/src/controllers/lead-capture-form.js",
+          "sha": "4c981d676fc80ebb7562c4505be7d5cfef6ac457",
+          "bytes": 2229,
+          "lines": 60,
+          "symbols": [],
+          "test_signals": 3
+        },
+        "test": {
+          "path": "tests/integration/Espo/LeadCapture/LeadCaptureTest.php",
+          "sha": "d376cb1c4ec0ccdc0fe641a97355b1296c16299c",
+          "bytes": 3399,
+          "lines": 87,
+          "symbols": [
+            "LeadCaptureTest",
+            "testCapture"
+          ],
+          "test_signals": 6
+        }
+      },
+      "errors": [],
+      "revision": "46605f229eeb9e7f49ae1d835ba6b47fb3560e31",
+      "maintenance_date": "2026-12-04T07:33:05Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "moj-analytical-services/splink",
+      "focus": "linker|blocking",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "0a538a9358d80699ae6016ffe4e5701afeffff21",
+          "bytes": 1076,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "28d5dc2f8850a0d0abd8f147ddf51c6c0fc39ac9",
+          "bytes": 4757,
+          "lines": 192,
+          "sections": [
+            "requires-python = \">=3.10.0,<4.0.0\"",
+            "license = \"MIT\"",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]",
+            "[tool.uv.dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "splink/internals/linker.py",
+          "sha": "4d744576439dd840cbc15c437cdfc5cea6c57efb",
+          "bytes": 22776,
+          "lines": 568,
+          "symbols": [
+            "Linker",
+            "__init__",
+            "_input_columns",
+            "_concat_table_column_names",
+            "_cache_uid",
+            "_cache_uid",
+            "_two_dataset_link_only",
+            "_debug_mode",
+            "_debug_mode",
+            "_sql_dialect_str",
+            "_sql_dialect",
+            "_proportion_sample_sql"
+          ],
+          "test_signals": 5
+        },
+        "test": {
+          "path": "tests/test_linker_variants.py",
+          "sha": "aeac777cf90ab7e21f4e5aee7d4c6eae37995de6",
+          "bytes": 5329,
+          "lines": 176,
+          "symbols": [
+            "dropkey",
+            "test_dedupe_only_join_condition",
+            "test_link_only_two_join_condition",
+            "test_link_only_three_join_condition",
+            "test_link_and_dedupe_two_join_condition",
+            "test_link_and_dedupe_three_join_condition"
+          ],
+          "test_signals": 10
+        }
+      },
+      "errors": [],
+      "revision": "4e6b99b5e1f4a227bb3156da5f7a315571c3f680",
+      "maintenance_date": "2026-11-30T15:09:32Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "dedupeio/dedupe",
+      "focus": "dedupe|clustering",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "afaf574642c6d8f7b34bb4bc5283def1c41457d4",
+          "bytes": 1118,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "fab99ec4ca3d90612c13113308443861cdccbf73",
+          "bytes": 2291,
+          "lines": 83,
+          "sections": [
+            "requires-python = \">=3.8\"",
+            "license = {file = \"LICENSE\"}",
+            "dependencies = ["
+          ]
+        },
+        "source": {
+          "path": "dedupe/_typing.py",
+          "sha": "2631829fdf664b0fd26bccae72ba6f3e5dbe305e",
+          "bytes": 3754,
+          "lines": 131,
+          "symbols": [
+            "TrainingData",
+            "Classifier",
+            "fit",
+            "predict_proba",
+            "ClosableJoinable",
+            "close",
+            "join",
+            "Variable",
+            "__len__",
+            "FieldVariable",
+            "InteractionVariable"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/test_dedupe.py",
+          "sha": "be49c39ed07698a703cbd4190086cfced59f9502",
+          "bytes": 7276,
+          "lines": 239,
+          "symbols": [
+            "DataModelTest",
+            "test_data_model",
+            "ConnectedComponentsTest",
+            "test_components",
+            "ClusteringTest",
+            "setUp",
+            "clusterEquals",
+            "test_hierarchical",
+            "test_greedy_matching",
+            "test_gazette_matching",
+            "to_numpy"
+          ],
+          "test_signals": 17
+        }
+      },
+      "errors": [],
+      "revision": "3f61e79102910bd355e920a2df7e44c14c9cb247",
+      "maintenance_date": "2025-07-29T00:18:20Z",
+      "tree_truncated": false
+    }
+  ]
+}
