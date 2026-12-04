@@ -4,7 +4,7 @@ on:
     branches: [engineering/revenue-intelligence-v2]
     paths:
       - '.github/workflows/revenue-workerd-gateway.yml'
-      - 'revenue-intelligence/qualification/runtime/gateway_*.py'
+      - 'revenue-intelligence/qualification/gateway/gateway_*.py'
 permissions:
   contents: read
 jobs:
@@ -22,8 +22,8 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/revenue-gateway"
           mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
-          cp revenue-intelligence/source/verification/*.py "$root/"
-          cp revenue-intelligence/qualification/runtime/gateway_probe.py "$root/"
+          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
+          cp revenue-intelligence/qualification/gateway/gateway_probe.py "$root/"
           cd "$root"
           openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
           openssl pkey -in "$RUNNER_TEMP/revenue-synthetic-keys/private.pem" -pubout -out "$RUNNER_TEMP/revenue-synthetic-keys/public.pem"
@@ -75,16 +75,17 @@ jobs:
         run: |
           set -euo pipefail
           src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
-          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/runtime/gateway_cases.py"
+          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/gateway/gateway_cases.py"
           cd "$RUNNER_TEMP/revenue-gateway"
           export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
           uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/gateway.log" 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; tail -n 45 "$RUNNER_TEMP/gateway.log"' EXIT
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 100 "$RUNNER_TEMP/gateway.log"' EXIT
           for i in $(seq 1 90); do
             if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_GATEWAY_START_FAILED'; exit 1; fi
             if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
             sleep 2
           done
+          PYTHONPATH="$src" python3 "$cases" GatewayRoutes.test_gateway_auth_and_discovery
           PYTHONPATH="$src" python3 "$cases"
           echo 'SIGNED_WORKERD_GATEWAY_CASES_PASS'

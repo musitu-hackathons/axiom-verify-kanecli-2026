@@ -1,5 +1,5 @@
 """Host signer/test driver for local workerd HTTPS. Never deployed."""
-import base64, hashlib, http.client, json, os, ssl, sqlite3, subprocess, unittest
+import base64, hashlib, http.client, json, os, ssl, sqlite3, subprocess, unittest, time
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
@@ -11,13 +11,13 @@ TOKEN='x'*43
 
 def request(path,body,auth=TOKEN,extra=None):
     c=http.client.HTTPSConnection('127.0.0.1',8787,timeout=30,context=ssl._create_unverified_context())
-    h={'Content-Type':'application/json'}
+    h={'Content-Type':'application/json','Connection':'close'}
     if auth is not None:h['Authorization']='Bearer '+auth
     h.update(extra or {})
     try:
         c.request('POST',path,body if isinstance(body,bytes) else canonical(body),h)
         r=c.getresponse();return r.status,r.read()
-    finally:c.close()
+    finally:c.close();time.sleep(0.05)
 
 class GatewayRoutes(cli.RuntimeCLI):
     @classmethod
