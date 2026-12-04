@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "gtm-skills/gtm",
+      "focus": "qualif|prospect|sales",
+      "scope": "Selected pinned source sample; no code vendored",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "1761e024242efa281f5307fdd6b2155968cc483b",
+          "bytes": 1065,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "c0002006424d430d0defca9c4287f01bfe638229",
+          "bytes": 1294,
+          "lines": 51,
+          "dependencies": [
+            "@modelcontextprotocol/sdk",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-slot",
+            "@radix-ui/react-tabs",
+            "@supabase/ssr",
+            "@supabase/supabase-js",
+            "@vercel/analytics",
+            "@vercel/og",
+            "@vercel/speed-insights",
+            "class-variance-authority",
+            "clsx",
+            "geist",
+            "lucide-react",
+            "next",
+            "next-themes",
+            "react",
+            "react-dom",
+            "react-markdown",
+            "remark-gfm",
+            "resend",
+            "server-only",
+            "sonner",
+            "stripe",
+            "tailwind-merge",
+            "zod"
+          ],
+          "dev_dependency_count": 10,
+          "test_scripts": [
+            "lint"
+          ]
+        },
+        "source": {
+          "path": "next-env.d.ts",
+          "sha": "c4b7818fbb2c2c34c24feb1b627ee824507c5600",
+          "bytes": 251,
+          "lines": 7,
+          "symbols": [],
+          "test_signals": 0
+        }
+      },
+      "errors": [
+        "test: no matching file"
+      ],
+      "revision": "dba0f5124ef7013ee24b81a468cb0a108f5f7d6f",
+      "maintenance_date": "2026-10-14T11:24:46Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "zarif3624/gtm-skills",
+      "focus": "evidence|qualif|research",
+      "scope": "Selected pinned source sample; no code vendored",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "c7bdac367d0e492a621816ea6cc63bb0183d3971",
+          "bytes": 1062,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "source": {
+          "path": "skills/qualify-opportunity/SKILL.md",
+          "sha": "fcc80c792ea017961cdf1445cb1be422ed1dea8c",
+          "bytes": 3224,
+          "lines": 52,
+          "symbols": [],
+          "test_signals": 2,
+          "headings": [
+            "# Qualify Opportunity",
+            "## Workflow",
+            "## Framework-Neutral Dimensions",
+            "## Source Safety",
+            "## Output"
+          ]
+        },
+        "test": {
+          "path": "evals/cases/qualify-opportunity-crm-confidence.json",
+          "sha": "fefda2a8a4ee9eaa5526fd46c14920f73a1af2bd",
+          "bytes": 1126,
+          "lines": 17,
+          "symbols": [],
+          "test_signals": 1
+        }
+      },
+      "errors": [
+        "manifest: no matching file"
+      ],
+      "revision": "920c5ac06ac58b49d40b81eede960b2cb5635c7f",
+      "maintenance_date": "2026-09-11T16:28:08Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "RobertIonutF/open-leadflow",
+      "focus": "lead|qualif",
+      "scope": "Selected pinned source sample; no code vendored",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "d3a7ad455e10f494bae925fa39e863fd7b9e37d3",
+          "bytes": 1083,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "8e9bbbf40b6ded603a58dee3d53b1f18256b46a8",
+          "bytes": 1636,
+          "lines": 59,
+          "license": "MIT",
+          "dependencies": [
+            "cors",
+            "dotenv",
+            "express",
+            "react",
+            "react-dom",
+            "uuid",
+            "zod"
+          ],
+          "dev_dependency_count": 14,
+          "test_scripts": [
+            "lint",
+            "test",
+            "test:watch"
+          ]
+        },
+        "source": {
+          "path": "vite.config.ts",
+          "sha": "f646c881947ff1261592e6dc297d0dc05827a42a",
+          "bytes": 296,
+          "lines": 16,
+          "symbols": [],
+          "test_signals": 2
+        },
+        "test": {
+          "path": "server/app.test.ts",
+          "sha": "e39c23cf4af0ede2e72a04c2030d1db979c2f7e5",
+          "bytes": 2014,
+          "lines": 54,
+          "symbols": [],
+          "test_signals": 19
+        }
+      },
+      "errors": [],
+      "revision": "05a150ed5709708368fcf612f59bd2e2e8d7d139",
+      "maintenance_date": "2026-06-27T21:31:30Z",
+      "tree_truncated": false
+    }
+  ]
+}
