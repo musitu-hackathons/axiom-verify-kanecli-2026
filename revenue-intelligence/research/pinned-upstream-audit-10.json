@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "confident-ai/deepeval",
+      "focus": "metric|evaluate",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE.md",
+          "sha": "a27de83203ab2f62f489794d0996e9c8704c5aa1",
+          "bytes": 11352,
+          "lines": 203,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "bb3dea5c1d77e12806136be5ab654c2fb5bbed9a",
+          "bytes": 3987,
+          "lines": 140,
+          "sections": [
+            "license = \"Apache-2.0\"",
+            "[tool.poetry.dependencies]",
+            "[tool.poetry.group.dev.dependencies]",
+            "[tool.poetry.group.integrations.dependencies]",
+            "[tool.poetry.group.langchain.dependencies]"
+          ]
+        },
+        "source": {
+          "path": "typescript/src/evaluate/compare.ts",
+          "sha": "48dff0902db86f5ae9aee9b317c29ffc5d6cc53f",
+          "bytes": 6533,
+          "lines": 219,
+          "symbols": [
+            "compare",
+            "runComparison",
+            "printArenaCompleted",
+            "printArenaFooter"
+          ],
+          "test_signals": 3
+        },
+        "test": {
+          "path": ".github/workflows/test_metrics.yml",
+          "sha": "f1f9ded333c755dde1996c93b95e1b245b1ac066",
+          "bytes": 2737,
+          "lines": 78,
+          "symbols": [],
+          "test_signals": 3
+        }
+      },
+      "errors": [],
+      "revision": "31626a20f27c806b736a2c94c9b97cf3a194c1bd",
+      "maintenance_date": "2026-12-04T10:56:49Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "vibrantlabsai/ragas",
+      "focus": "metric|evaluate",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "8bcca742ae3458aa4e74d0133d51a248df16f23b",
+          "bytes": 11346,
+          "lines": 202,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "e140fd221a126a43970617bb01e2a648f0306986",
+          "bytes": 5254,
+          "lines": 204,
+          "sections": [
+            "requires-python = \">=3.9\"",
+            "license = {file = \"LICENSE\"}",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "src/ragas/metrics/_answer_correctness.py",
+          "sha": "bd5f1539e6f1b688674bd24f8666a7dfb953d65f",
+          "bytes": 11292,
+          "lines": 273,
+          "symbols": [
+            "QuestionAnswerGroundTruth",
+            "StatementsWithReason",
+            "ClassificationWithReason",
+            "CorrectnessClassifier",
+            "AnswerCorrectness",
+            "__post_init__",
+            "init",
+            "_compute_statement_presence",
+            "_create_simplified_statements",
+            "_single_turn_ascore",
+            "_ascore"
+          ],
+          "test_signals": 4
+        },
+        "test": {
+          "path": "tests/unit/test_metric.py",
+          "sha": "c555d9a878335b3ddd0383b1265e9d0ae9ba1b72",
+          "bytes": 11527,
+          "lines": 341,
+          "symbols": [
+            "test_single_turn_metric",
+            "FakeMetric",
+            "init",
+            "_ascore",
+            "_single_turn_ascore",
+            "test_required_columns",
+            "FakeMetric",
+            "init",
+            "_ascore",
+            "_single_turn_ascore",
+            "test_metrics_with_definition",
+            "test_ignored_columns"
+          ],
+          "test_signals": 39
+        }
+      },
+      "errors": [],
+      "revision": "8c63f10d500c44efbf24fdb9e2920de2104c321c",
+      "maintenance_date": "2026-11-14T02:30:59Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "NVIDIA/garak",
+      "focus": "probe|detector",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "95a30a74add17ce9befd719761ef4837ded45b23",
+          "bytes": 11403,
+          "lines": 203,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "ffcc649e764b22ef6d59f53c3f679923143ff02e",
+          "bytes": 7841,
+          "lines": 302,
+          "sections": [
+            "license = \"Apache-2.0\"",
+            "requires-python = \">=3.11\"",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "garak-report/src/hooks/useDetectorChartOptions.ts",
+          "sha": "d0c09fc9c284042eafcfea9e90b09eb49ce60066",
+          "bytes": 10882,
+          "lines": 311,
+          "symbols": [
+            "useDetectorChartOptions"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "garak-report/src/hooks/__tests__/useDetectorChartOptions.test.ts",
+          "sha": "f8dda74a8302d8557f71fe4bbec70e13645c8430",
+          "bytes": 4093,
+          "lines": 124,
+          "symbols": [],
+          "test_signals": 24
+        }
+      },
+      "errors": [],
+      "revision": "698b6249186ddee053202c92ef3492af0d95a013",
+      "maintenance_date": "2026-12-04T02:58:30Z",
+      "tree_truncated": false
+    }
+  ]
+}
