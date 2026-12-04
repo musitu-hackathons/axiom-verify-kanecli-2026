@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "open-contracting/cardinal-rs",
+      "focus": "indicator|risk|flag",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "cb284ac948739a904a2577f82d3287ef29561965",
+          "bytes": 1095,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "Cargo.toml",
+          "sha": "355dcde08de82c4334e084c1d59bc821e65a482c",
+          "bytes": 1591,
+          "lines": 57,
+          "sections": [
+            "license = \"MIT\"",
+            "[dependencies]",
+            "[build-dependencies]",
+            "[dev-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "src/indicators/mod.rs",
+          "sha": "7b76a4a69278ad21de9cd7af7e4b2e88ba8e6946",
+          "bytes": 10403,
+          "lines": 364,
+          "symbols": [
+            "round",
+            "new",
+            "fold",
+            "reduce",
+            "finalize",
+            "add_assign",
+            "from",
+            "from"
+          ],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "docs/contributing/indicators/test.md",
+          "sha": "08ff84979579c9b8107810759884cc83cd9d0f32",
+          "bytes": 3182,
+          "lines": 103,
+          "symbols": [],
+          "test_signals": 16,
+          "headings": [
+            "# Write the tests",
+            "## Advanced tests"
+          ]
+        }
+      },
+      "errors": [],
+      "revision": "ee3d7ee5944aa08a5f28f8a047a14ff744d2a1fd",
+      "maintenance_date": "2026-11-20T18:56:07Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "open-contracting/infrastructure",
+      "focus": "schema|profile",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "15b5284f4ec83f751a81bbe13cc2f74d56c41b94",
+          "bytes": 11574,
+          "lines": 213,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "5d13afcaa14bde66b2328f9d065a6b828d15da5b",
+          "bytes": 792,
+          "lines": 38,
+          "sections": []
+        },
+        "source": {
+          "path": "docs/_static/json-example-format.js",
+          "sha": "2b06b9889bf788d3dc7c5fa996d349daeb54e7cd",
+          "bytes": 2085,
+          "lines": 59,
+          "symbols": [],
+          "test_signals": 0
+        },
+        "test": {
+          "path": "tests/__init__.py",
+          "sha": "e158903f707299da9d22f22164f8d56960070a19",
+          "bytes": 437,
+          "lines": 23,
+          "symbols": [],
+          "test_signals": 0
+        }
+      },
+      "errors": [],
+      "revision": "e9c2501141ca26e9dadf6cd267caf5cd653aace8",
+      "maintenance_date": "2026-11-02T03:29:11Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "twentyhq/twenty",
+      "focus": "workflow|opportunit|lead",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "7f79939e3b656404b49a480db698955b93c7cf37",
+          "bytes": 39965,
+          "lines": 763,
+          "family": "AGPL"
+        },
+        "manifest": {
+          "path": "package.json",
+          "sha": "414448c648b1c99b0ec0af70e00468457c802a0a",
+          "bytes": 7713,
+          "lines": 81,
+          "license": "AGPL-3.0",
+          "dependencies": [],
+          "dev_dependency_count": 13
+        },
+        "source": {
+          "path": "packages/twenty-cli/src/app/pull/extract-workflow-code-step-files.ts",
+          "sha": "648a848e69f2f21dd0f557bef32573bb44cad91d",
+          "bytes": 5636,
+          "lines": 193,
+          "symbols": [],
+          "test_signals": 1
+        },
+        "test": {
+          "path": "packages/twenty-apps/public/last-contact/src/logic-functions/__tests__/on-opportunity-created.test.ts",
+          "sha": "213d6ae84013e9b41f14c0b7bb1c539e8664f10c",
+          "bytes": 2112,
+          "lines": 79,
+          "symbols": [],
+          "test_signals": 7
+        }
+      },
+      "errors": [],
+      "revision": "271ab15aa1dc0f46873e8abee343c82846a6a46b",
+      "maintenance_date": "2026-12-04T10:53:39Z",
+      "tree_truncated": true
+    }
+  ]
+}
