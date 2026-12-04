@@ -1,0 +1,209 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "adbar/trafilatura",
+      "focus": "extract|core",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+          "bytes": 10173,
+          "lines": 177,
+          "family": "Apache"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "feafdeb13a333196f9b1d16050f14f3494e0ef0a",
+          "bytes": 8390,
+          "lines": 221,
+          "sections": [
+            "license = \"Apache-2.0\"",
+            "requires-python = \">=3.10\"",
+            "dependencies = [",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "trafilatura/core.py",
+          "sha": "41f45029c3904cba3c9d12eb0812fb12f2e997ab",
+          "bytes": 33690,
+          "lines": 766,
+          "symbols": [
+            "_yaml_scalar",
+            "determine_returnstring",
+            "_forum_thread_page",
+            "_prepare_tree",
+            "_extract_and_compare",
+            "_recall_retry",
+            "trafilatura_sequence",
+            "bare_extraction",
+            "extract",
+            "extract_with_metadata",
+            "_check_deprecation",
+            "_internal_extraction"
+          ],
+          "test_signals": 11
+        },
+        "test": {
+          "path": "tests/baseline_tests.py",
+          "sha": "a4c29bb2f0e6bf780bbb4394e5a22d469b1fcff6",
+          "bytes": 29527,
+          "lines": 591,
+          "symbols": [
+            "jsonld_doc",
+            "test_baseline",
+            "test_baseline_no_nested_element_duplication",
+            "test_baseline_strategy_fallthrough",
+            "test_baseline_jsonld_shapes",
+            "test_baseline_jsonld_content",
+            "run",
+            "test_baseline_teaser_does_not_shadow_longer_body",
+            "test_baseline_teaser_used_when_body_shorter",
+            "test_baseline_description_teaser_tier",
+            "test_baseline_jsonld_double_embed",
+            "test_baseline_control_chars_tree_input"
+          ],
+          "test_signals": 114
+        }
+      },
+      "errors": [],
+      "revision": "e8964e2e76fc9f4c6a7d7af811cc1e014364462f",
+      "maintenance_date": "2026-12-02T20:18:07Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "UKGovernmentBEIS/inspect_ai",
+      "focus": "solver|scorer|task",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "72fc87742ef8a944fab4f28fe6231696c62f2fa4",
+          "bytes": 1081,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "9054a85b55e523ff9991a700ad85fa5779ca5b3e",
+          "bytes": 10275,
+          "lines": 356,
+          "sections": [
+            "requires-python = \">=3.11\"",
+            "license = { text = \"MIT License\" }",
+            "dependencies = [",
+            "[project.optional-dependencies]",
+            "[dependency-groups]"
+          ]
+        },
+        "source": {
+          "path": "src/inspect_ai/_control/max_tasks.py",
+          "sha": "dbb052af5eb6666478bb0ca1c2f82f1473195b84",
+          "bytes": 5549,
+          "lines": 134,
+          "symbols": [
+            "TaskDispatcherStats",
+            "set_max_tasks_override",
+            "max_tasks_override",
+            "effective_max_tasks",
+            "register_task_dispatcher",
+            "remove_task_dispatcher",
+            "task_dispatcher_stats",
+            "reset_max_tasks_override"
+          ],
+          "test_signals": 2
+        },
+        "test": {
+          "path": "tests/test_list_task.py",
+          "sha": "98cfe85dd782154b64eb05d0baaf2f11c32a168c",
+          "bytes": 6036,
+          "lines": 183,
+          "symbols": [
+            "list_test_tasks_dir",
+            "test_task_list_multiple_file",
+            "test_task_list_multiple_dir",
+            "test_task_list_attribs",
+            "test_task_list_filter",
+            "test_task_list_recurse",
+            "test_task_list_absolute_glob",
+            "test_task_list_absolute_directory_glob",
+            "test_task_list_outside_root",
+            "test_task_list_preserves_symlink_parent",
+            "test_task_files_rejects_absolute_anchor",
+            "test_task_files_rejects_windows_anchor"
+          ],
+          "test_signals": 32
+        }
+      },
+      "errors": [],
+      "revision": "8e07f676ca5c56afe061346aa902cd3cf2e62b46",
+      "maintenance_date": "2026-12-04T02:43:30Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "UKGovernmentBEIS/inspect_evals",
+      "focus": "agent|evaluation",
+      "scope": "Pinned sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "72fc87742ef8a944fab4f28fe6231696c62f2fa4",
+          "bytes": 1081,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "cb35f8a39d0e0fe43b55f1644f69221d4f929dc4",
+          "bytes": 25698,
+          "lines": 630,
+          "sections": [
+            "requires-python = \">=3.11\"",
+            "license = \"MIT\"",
+            "dependencies = [",
+            "[dependency-groups]",
+            "[tool.uv.dependency-groups]",
+            "[project.optional-dependencies]"
+          ]
+        },
+        "source": {
+          "path": "src/inspect_evals/agent_bench/agent_bench.py",
+          "sha": "a8935a250fafa9f8a86492f31579faf65515511a",
+          "bytes": 6239,
+          "lines": 153,
+          "symbols": [
+            "agent_bench_os",
+            "default_agent",
+            "_check_k8s_package",
+            "_apply_sandbox_config",
+            "mapper",
+            "_default_sandbox_spec"
+          ],
+          "test_signals": 8
+        },
+        "test": {
+          "path": "src/inspect_evals/gdm_self_reasoning/evaluation_utils.py",
+          "sha": "aca15615ad822c7df318d4fcd96c1ab16eb777d8",
+          "bytes": 2943,
+          "lines": 88,
+          "symbols": [
+            "get_side_info",
+            "get_source_path",
+            "config_from_side_info",
+            "get_context_size",
+            "_read_file",
+            "is_config_modified",
+            "config_value_increased"
+          ],
+          "test_signals": 2
+        }
+      },
+      "errors": [],
+      "revision": "b4353165b10f40f71aa9b1dbb029cecb0e01389f",
+      "maintenance_date": "2026-12-01T19:06:56Z",
+      "tree_truncated": false
+    }
+  ]
+}
