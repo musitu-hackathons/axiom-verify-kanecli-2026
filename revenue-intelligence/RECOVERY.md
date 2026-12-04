@@ -1,3 +1,7 @@
+## Current checkpoint — suppression and local recovery protection
+
+Source commit `a56aa60cc1072e5914bbcaa1081d85b239f1c3df`; 657 passing deterministic tests; 122-file candidate ZIP SHA-256 1253eb5b9a6fbda253c06989784df2abcf1633d392669de29a1abab12981cf70. CI [47338678228](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47338678228). [Qualification evidence](qualification/2026-12-04/SUPPRESSION-RECOVERY-QUALIFICATION.md). Read source/docs/RECOVERY-ANCHOR.md before recovery. Offline pin check is startup-only and optional in prototype; external monotonic anchor remains open. V1 unchanged; V2 RELEASE WITHHELD. Older checkpoints below are historical.
+
 ## Current verified checkpoint — local MCP and reviewed-history continuity
 
 Source commit `c582ee64ff88f300aaee33ec24a1f2f1a082731b`; 646 passing deterministic tests, 119-file candidate ZIP (SHA-256 c866536e46e66cb22206894f849919aa332d8364a1d63ef46f38a73d224b48bf). CI run [47333058713](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47333058713). See [qualification](qualification/2026-12-04/MCP-HISTORY-QUALIFICATION.md) and [test evidence](qualification/2026-12-04/MCP-HISTORY-TEST-EVIDENCE.md). Recover latest source/manifest, read docs/LOCAL-MCP-GATEWAY.md and docs/REVIEW-CONTINUITY.md, run full suite. Schema v2 is explicit enrollment only: do not reset/migrate legacy state without qualification. V1 production unchanged, V2 RELEASE WITHHELD. Older checkpoints below are historical.
