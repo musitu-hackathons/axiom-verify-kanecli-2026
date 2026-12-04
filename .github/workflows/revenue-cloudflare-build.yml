@@ -1,0 +1,85 @@
+name: Revenue Cloudflare production-module build
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-build.yml'
+permissions:
+  contents: read
+jobs:
+  build-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 9e6ac1f6351978c4b6f6f7a223ce940f1dec8b81
+      - name: Build exact allowlisted source, without Cloudflare credentials
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          base="$RUNNER_TEMP/revenue-build"
+          mkdir -p "$base/review" "$base/witness" "$RUNNER_TEMP/revenue-bundle"
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source"
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('revenue-intelligence/source')
+          m=json.loads((root/'SOURCE-SHA256.json').read_text())
+          for n,d in m.items():assert hashlib.sha256((root/n).read_bytes()).hexdigest()==d,n
+          print('SOURCE_MANIFEST_VERIFIED')
+          PY
+          for variant in review witness; do
+            for module in cloudflare_port trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger verify; do cp "$src/verification/$module.py" "$base/$variant/"; done
+            if [ "$variant" = review ]; then cp "$src/verification/cloudflare_entry.py" "$base/$variant/"; main=cloudflare_entry.py; cls=ReviewState; binding=REVIEW_STATE; else cp "$src/verification/cloudflare_witness.py" "$src/verification/witness.py" "$base/$variant/"; main=cloudflare_witness.py; cls=WitnessState; binding=WITNESS_STATE; fi
+            cd "$base/$variant"
+            cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-deployable"
+          version = "2.0.0"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+            printf 'name = "musitu-revenue-build-%s"\nmain = "%s"\ncompatibility_date = "2026-09-04"\ncompatibility_flags = ["python_workers"]\nworkers_dev = false\npreview_urls = false\n[[durable_objects.bindings]]\nname = "%s"\nclass_name = "%s"\n[[migrations]]\ntag = "v1"\nnew_sqlite_classes = ["%s"]\n' "$variant" "$main" "$binding" "$cls" "$cls" > wrangler.toml
+          done
+          python3 -m pip install --user --upgrade uv==0.12.3
+          cd "$base"
+          npm install --no-audit --no-fund --save-exact wrangler@4.127.1
+          export PATH="$HOME/.local/bin:$base/node_modules/.bin:$PATH"
+          for variant in review witness; do
+            cd "$base/$variant"
+            uv lock --python 3.13
+            uv sync --locked --python 3.13
+            uv run --locked pywrangler deploy --dry-run --outdir "$RUNNER_TEMP/revenue-bundle/$variant" > "$RUNNER_TEMP/$variant-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/$variant-build.log"; exit 1; }
+            tail -n 12 "$RUNNER_TEMP/$variant-build.log"
+            mkdir -p "$RUNNER_TEMP/revenue-bundle/locks/$variant"
+            cp uv.lock pyproject.toml wrangler.toml "$RUNNER_TEMP/revenue-bundle/locks/$variant/"
+            test ! -e pylock.toml || cp pylock.toml "$RUNNER_TEMP/revenue-bundle/locks/$variant/"
+          done
+          cp "$base/package-lock.json" "$RUNNER_TEMP/revenue-bundle/locks/"
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-bundle'
+          m={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          assert m and any('workers' in n for n in m),'SDK not present in output'
+          assert not any('/test_' in n or 'gateway_probe.py' in n or 'runtime_probe.py' in n for n in m),'test code in output'
+          (root/'BUILD-SHA256.json').write_text(json.dumps(m,sort_keys=True,indent=2)+'\n')
+          print('BUILD_FILE_COUNT='+str(len(m)))
+          print('BUILD_BYTES='+str(sum((root/n).stat().st_size for n in m)))
+          print('BUILD_SDK_MODULES='+str(sum('workers' in n for n in m)))
+          print('DEPLOYMENT_BUILD_ONLY_PASS')
+          print('\n'.join(sorted(m)[:20]))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: musitu-cloudflare-build
+          path: ${{ runner.temp }}/revenue-bundle
+          if-no-files-found: error
+          retention-days: 1
+          include-hidden-files: true
