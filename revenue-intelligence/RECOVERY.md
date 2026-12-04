@@ -1,3 +1,18 @@
+# V2.0.0 engineering candidate — recovery entry point
+
+**RELEASE WITHHELD.** Current private plugin remains v1.0.0 (provider metadata read back 2026-12-04; release pluginrel_6b115305ef18819187aa564bafd729c8). No update, publish, or rollback occurred.
+
+Use [FINAL-RECOVERY.md](FINAL-RECOVERY.md) for the superseding 113-file checkpoint, archive overlays, verified CI and unresolved release gates. Source is directly inspectable at [immutable source tree](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/tree/2c810264fcefa8a837227b0bb2c7b633bc4d0411/revenue-intelligence/source). The original 543-test checkpoint below is historical, not the latest candidate.
+
+## Continuation verification, 2026-12-04
+
+- GitHub Actions run 47324546122, job 145012221442: provider reported completed/success and log readback reported 611 tests in 2.748s, OK. No fresh installed-plugin or independent model execution was available.
+- Official OpenAI migration FAQ (https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq) explicitly states Standard Chat including Instant does not currently run bundled installed-plugin scripts. Desktop-only plugin docs (https://developers.openai.com/plugins/deploy/desktop-only) describe local executor flags; this does not prove mandatory enforcement or mobile compatibility. Keep production unchanged.
+- Maritime official skills README, SKILL.md and MIT LICENSE were inspected through GitHub. The skill and older pricing page advertise a no-card free 3-agent plan, but fresher current docs (https://maritime.sh/docs/how-it-works and https://maritime.sh/docs/computers) describe a seven-day capped trial requiring a card and legacy seat-plan retention. The persistent agent box docs (https://maritime.sh/docs/persistent-sandboxes) describe /data storage, Firecracker isolation, 2 GB RAM, 5 GB disk, attached execution up to 60s and detached execution up to 3600s. These are provider descriptions, not tested entitlements. Local CLI/credential checks found neither a CLI nor environment credentials; plugin discovery returned no Maritime result. No instance provisioned; zero payment commitments. Actual account entitlement is unverified.
+- Direct git clone in the available local execution environment failed with DNS resolution error. GitHub connector reads succeeded. No new behavioral pass or real commercial outcome claimed.
+
+## Original historical checkpoint (preserved)
+
 # V2.0.0 engineering candidate — verified recovery
 
 Status: NOT DEPLOYED. Original private plugin v1.0.0 preserved. Do not modify unrelated main.
