@@ -1,0 +1,59 @@
+name: Revenue independent witness credential preflight
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-independent-witness-preflight.yml'
+permissions: {}
+concurrency:
+  group: revenue-independent-witness-preflight
+  cancel-in-progress: false
+jobs:
+  scope-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify distinct authorized account access and cross-account denial
+        env:
+          REVIEW_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REVIEW_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WITNESS_TOKEN: ${{ secrets.WITNESS_CLOUDFLARE_API_TOKEN }}
+          WITNESS_ACCOUNT: ${{ secrets.WITNESS_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,urllib.request,urllib.error
+          names=('REVIEW_TOKEN','REVIEW_ACCOUNT','WITNESS_TOKEN','WITNESS_ACCOUNT')
+          v={k:os.environ.get(k,'') for k in names}
+          for k in names:print(k+'_AVAILABLE='+str(bool(v[k])).upper())
+          if not all(v.values()):raise SystemExit('SEPARATE_WITNESS_CREDENTIALS_UNAVAILABLE')
+          for k in ('REVIEW_TOKEN','WITNESS_TOKEN'):
+              assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',v[k]),'INVALID_TOKEN_FORMAT'
+          for k in ('REVIEW_ACCOUNT','WITNESS_ACCOUNT'):
+              assert re.fullmatch(r'[a-fA-F0-9]{32}',v[k]),'INVALID_ACCOUNT_FORMAT'
+          assert v['REVIEW_ACCOUNT'].lower()!=v['WITNESS_ACCOUNT'].lower() and v['REVIEW_TOKEN']!=v['WITNESS_TOKEN'],'SHARED_ACCOUNT_OR_CREDENTIAL'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def check(t,a):
+              url='https://api.cloudflare.com/client/v4/accounts/'+a+'/workers/scripts'
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+t,'Accept':'application/json'},method='GET')
+              try:
+                  with op.open(req,timeout=15) as r:status=r.status;raw=r.read(2000001)
+              except urllib.error.HTTPError as e:status=e.code;raw=e.read(2000001)
+              except Exception:return 0,False
+              if len(raw)>2000000:return status,False
+              try:o=json.loads(raw)
+              except Exception:return status,False
+              return status,isinstance(o,dict) and o.get('success') is True and isinstance(o.get('result'),list)
+          for label,t,a,expected in [
+              ('REVIEW_OWN',v['REVIEW_TOKEN'],v['REVIEW_ACCOUNT'],True),
+              ('WITNESS_OWN',v['WITNESS_TOKEN'],v['WITNESS_ACCOUNT'],True),
+              ('REVIEW_CROSS',v['REVIEW_TOKEN'],v['WITNESS_ACCOUNT'],False),
+              ('WITNESS_CROSS',v['WITNESS_TOKEN'],v['REVIEW_ACCOUNT'],False)]:
+              status,ok=check(t,a)
+              print(label+'_HTTP='+str(status))
+              assert (status==200 and ok) if expected else (status in (401,403,404) and not ok),'ACCOUNT_SCOPE_NOT_VERIFIED'
+          print('DISTINCT_ACCOUNT_READ_SCOPE_PASS')
+          print('INDEPENDENT_ADMINISTRATION=NOT_VERIFIED')
+          print('WRITE_DENIAL_AND_RECOVERY_CUSTODY=NOT_VERIFIED')
+          PY
