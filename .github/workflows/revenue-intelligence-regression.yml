@@ -1,0 +1,36 @@
+name: Revenue Intelligence candidate regression
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/source/**'
+      - '.github/workflows/revenue-intelligence-regression.yml'
+permissions:
+  contents: read
+jobs:
+  candidate-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source manifest
+        working-directory: revenue-intelligence/source
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          manifest = json.loads(Path("SOURCE-SHA256.json").read_text())
+          actual = {p.as_posix() for p in Path(".").rglob("*") if p.is_file()}
+          assert actual == set(manifest) | {"SOURCE-SHA256.json"}
+          for name, digest in manifest.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest() == digest, name
+          print("Verified", len(manifest), "manifest entries and exact file set")
+          PY
+      - name: Local deterministic regression (not installed plugin evaluation)
+        working-directory: revenue-intelligence/source
+        run: |
+          python3 --version
+          openssl version
+          python3 -m unittest discover -s verification -p 'test_*.py' -v
