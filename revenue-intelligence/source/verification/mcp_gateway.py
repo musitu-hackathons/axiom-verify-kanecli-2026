@@ -6,6 +6,7 @@ import argparse,hashlib,hmac,json,re
 from http.server import HTTPServer,BaseHTTPRequestHandler
 from pathlib import Path
 from review_cli import unique
+from recovery_anchor import verify as verify_recovery
 from trust_boundary import TrustBoundary,MAX_BYTES,valid_config
 
 PROTOCOL='2025-11-25'
@@ -88,9 +89,10 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=0)
     for x in ('public-key','state','stream','expected-key-sha256','token-sha256'):p.add_argument('--'+x,required=True)
-    p.add_argument('--minimum-sequence',type=int,required=True);a=p.parse_args()
+    p.add_argument('--minimum-sequence',type=int,required=True);p.add_argument('--recovery-anchor-sha256');a=p.parse_args()
     if not valid_config(a.stream,a.expected_key_sha256,a.minimum_sequence) or not re.fullmatch(r'[0-9a-f]{64}',a.token_sha256):p.error('invalid operator configuration')
     if not Path(a.state).is_file() or not Path(a.public_key).is_file():p.error('operator state or pin missing')
+    if a.recovery_anchor_sha256 is not None and not verify_recovery(a.state,stream=a.stream,signer=a.expected_key_sha256,expected=a.recovery_anchor_sha256):p.error('recovery anchor mismatch or invalid state')
     with HTTPServer(('127.0.0.1',a.port),Handler) as server:
         server.boundary=TrustBoundary(a.public_key,a.state,stream=a.stream,expected_key_sha256=a.expected_key_sha256,minimum_sequence=a.minimum_sequence)
         server.token_hash=a.token_sha256;print(server.server_port,flush=True);server.serve_forever()
