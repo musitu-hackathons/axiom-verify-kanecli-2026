@@ -1,0 +1,13 @@
+# Targeted upstream inspection follow-up — 2026-12-04
+
+The 47 repository records and three reference inspections are retained. These additional samples remedy shallow source selections in the initial pass. This is not full transitive licensing, full source review, or an executed upstream test suite.
+
+| Repository / pinned revision | Inspected file and blob | Findings and disposition |
+|---|---|---|
+| gtm-skills/gtm @ dba0f5124ef7013ee24b81a468cb0a108f5f7d6f | skills/meddic-discovery-lite/SKILL.md @ 940128699fed0f3281d5d651ed4b288c46da6ded | MIT declaration; evidence-ranked discovery with critical criteria overriding numeric score. Adopt abstract critical-gate pattern, already implemented more strictly. No text copied. |
+| RobertIonutF/open-leadflow @ 05a150ed5709708368fcf612f59bd2e2e8d7d139 | server/scoring.ts @ 9e41e0656b76638cc6eb177c22c6b881b878c43b; server/compliance.test.ts @ 42617508d44d779fa4144cf55a2b55840820b7eb | Heuristic ranking uses company-size/budget string matches and weighted urgency; unsuitable as proof of actual buying demand or approved budget. Suppression and consent tests are relevant, but MUSITU retains stricter durable no-dispatch gate. No vendoring. |
+| open-contracting/ocds-merge @ a75d1f6d5d2dc413c4ca6c83646af41d9e839e9c | ocdsmerge/merge.py @ 0816cab10fdf83e4987c86f6b0fc13ebb2b0912c | Schema-driven chronological merging with compiled and versioned releases, change provenance. Useful for future multi-release ingestion; defer dependency; current read-only parser does not assert it performs full OCDS merge. |
+| Azure/PyRIT @ bec7cb5d6089481d75fb8df143793de3da6905f5 | README.md @ dd941a879bfdd049a3f310efcd848e4637489bf1 | Original repository moved to microsoft/PyRIT; old tree only redirect/documentation. Do not mistake old repository for current source. |
+| microsoft/PyRIT @ d7d0be9f58aafc6f337c15147f738f07e029ae94 (2026-12-03) | LICENSE @ b2f52a2bad4e27e2d9c68a755abb74cb8943f2fa; pyproject.toml @ 5bfaaf28bb7dbcd07d23377e5e0fc889de241438; pyrit/executor/attack/core/attack_scoring.py @ 9a190b3845be11b56f27705c8e6f52f15e8744af | MIT main license, separately listed third-party notices; Python 3.11–3.15, substantial dependencies including provider SDKs and databases. Objective scorer controls outcomes separately from auxiliary scores, and explicitly handles missing required conditions. Concept useful to behavioral rubric; no vendor integration or code copied. Upstream tests not executed; full transitive review not complete. |
+
+No additional upstream executable code or dependency was included in the candidate. No upstream performance claims were adopted. Relevant original code is linked by pinned revision and path; inspect the originals rather than treating this summary as redistribution.
