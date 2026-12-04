@@ -19,7 +19,7 @@ jobs:
           import json,re,os,urllib.request
           with urllib.request.urlopen('https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct',timeout=30) as r:o=json.load(r)
           sha=o['sha']
-          assert re.fullmatch('[0-9a-f]{40}',sha)
+          assert sha=='a10cc1512eabd3dde888204e902eca88bddb4951'
           assert not o.get('gated') and not o.get('private')
           print('MODEL_REVISION='+sha)
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('revision='+sha+'\n')
@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/model-env"
           source "$RUNNER_TEMP/model-env/bin/activate"
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
           python -m pip install transformers==4.51.3 huggingface-hub==0.30.2 safetensors==0.5.3
           python revenue-intelligence/qualification/model/run_exploratory.py --shard "$SHARD" --revision "$MODEL_REVISION" --output "$RUNNER_TEMP/trace-$SHARD.jsonl"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
