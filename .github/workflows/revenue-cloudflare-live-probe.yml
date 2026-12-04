@@ -11,7 +11,7 @@ concurrency:
 jobs:
   live-probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - name: Exercise exact isolated deployments with ephemeral credentials
         env:
@@ -67,6 +67,9 @@ jobs:
               for k,p in paths.items():
                   ds=api(p+'/deployments')
                   original=next(x for x in ds['deployments'] if x.get('id')==expected[k])
+                  assert ds['deployments'][0]['versions']==original['versions'],'CURRENT_VERSION_CHANGED'
+                  route=api(p+'/subdomain')
+                  assert route.get('enabled') is False and route.get('previews_enabled') is False,'ROUTE_NOT_CLOSED'
                   assert len(original['versions'])==1 and original['versions'][0]['percentage']==100
                   original_versions[k]=original['versions'][0]['version_id']
                   before=version_rows(p);assert isinstance(before,list) and before
@@ -97,7 +100,7 @@ jobs:
                   active.append(k)
                   api(p+'/subdomain','POST',{'enabled':True,'previews_enabled':False})
               def req(k,body,auth=None,extra=None):
-                  h={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}
+                  h={'Content-Type':'application/json','Accept':'application/json, text/event-stream','User-Agent':'MUSITU-Revenue-V2-Qualification/2.0'}
                   if auth:h['Authorization']='Bearer '+auth
                   h.update(extra or {})
                   return call('https://'+hosts[k]+('/mcp' if k=='review' else '/advance'),'POST',json.dumps(body).encode(),h)
@@ -142,7 +145,11 @@ jobs:
               for k in reversed(active):
                   try:
                       r=api(paths[k]+'/subdomain','POST',{'enabled':False,'previews_enabled':False})
-                      assert r['enabled'] is False
+                      for i in range(8):
+                          r=api(paths[k]+'/subdomain')
+                          if r.get('enabled') is False and r.get('previews_enabled') is False:break
+                          time.sleep(3)
+                      else:raise RuntimeError('ROUTE_CLOSURE_NOT_VERIFIED')
                       print('INGRESS_CLOSED='+k)
                   except Exception:failed.append(k+'-ingress')
               for k,b in originals.items():
@@ -152,4 +159,33 @@ jobs:
                       print('SYNTHETIC_AUTH_REMOVED_AND_ROLLBACK_VERIFIED='+k)
                   except Exception:failed.append(k+'-settings')
               assert not failed,'CLEANUP_NOT_VERIFIED:'+','.join(failed)
+          PY
+  issuer-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read exact public issuer metadata without any credentials
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error,urllib.parse
+          issuer='https://auth.mftintelligence.com'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request(issuer+'/.well-known/oauth-authorization-server',headers={'User-Agent':'MUSITU-Revenue-V2-Qualification/2.0','Accept':'application/json'})
+          try:
+              with op.open(req,timeout=20) as r:
+                  assert r.status==200
+                  raw=r.read(65537)
+                  assert len(raw)<=65536
+                  o=json.loads(raw)
+          except urllib.error.HTTPError as e:raise SystemExit('ISSUER_HTTP_'+str(e.code))
+          assert o.get('issuer')==issuer,'ISSUER_MISMATCH'
+          print('ISSUER_DISCOVERY_VERIFIED')
+          print('PKCE_S256_ADVERTISED='+str('S256' in (o.get('code_challenge_methods_supported') or [])).upper())
+          u=o.get('introspection_endpoint')
+          valid=isinstance(u,str) and urllib.parse.urlsplit(u).scheme=='https' and urllib.parse.urlsplit(u).hostname=='auth.mftintelligence.com'
+          print('INTROSPECTION_ENDPOINT_ADVERTISED='+str(valid).upper())
+          if not valid:raise SystemExit('RFC7662_INTEGRATION_NOT_ESTABLISHED')
+          print('REVENUE_RESOURCE_CLIENT_ADMISSION_NOT_TESTED')
           PY
