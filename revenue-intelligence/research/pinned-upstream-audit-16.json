@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "temporalio/temporal",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "3349f76795f4409cba6ae18ea56adf9fbd8346f3",
+          "bytes": 1152,
+          "lines": 23,
+          "header": "The MIT License  Copyright (c) 2025 Temporal Technologies Inc.  All rights reserved."
+        },
+        "manifest": {
+          "path": "go.mod",
+          "sha": "8ac22911bb0514f03cf9ec6585c32f7634fae0e4",
+          "bytes": 11138,
+          "lines": 236,
+          "sections": [
+            "require (",
+            "require (",
+            "// Declare tools here when they must share this module's dependency versions."
+          ]
+        },
+        "source": {
+          "path": "chasm/workflow.go",
+          "sha": "7b6a1e2be721660047305ece12a7fe8fec530e23",
+          "bytes": 249,
+          "lines": 12,
+          "symbols": [],
+          "headings": [],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "tests/workflow_utils.go",
+          "sha": "2f8f351540e0f4f78ec8d3d11d92bb0350d5f183",
+          "bytes": 811,
+          "lines": 27,
+          "symbols": [
+            "mustStartWorkflow",
+            "startWorkflowRequest"
+          ],
+          "headings": [],
+          "assertion_markers": 0
+        }
+      },
+      "errors": [],
+      "revision": "d5554bc2e52067199eea34995df29ba44149aff1",
+      "maintenance_date": "2026-12-04T00:58:48Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "stanfordnlp/dspy",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "be3f5c0e3fc7e6b0e7c9dddd9db313ab15bfa62b",
+          "bytes": 1085,
+          "lines": 22,
+          "header": "MIT License  Copyright (c) 2023 Stanford Future Data Systems"
+        },
+        "manifest": {
+          "path": "pyproject.toml",
+          "sha": "13f09fa36fc0f1bdef7b999c16b66cbeb1decdd0",
+          "bytes": 6349,
+          "lines": 223,
+          "sections": [
+            "license = {file = \"LICENSE\"}",
+            "requires-python = \">=3.10, <3.16\"",
+            "dependencies = [",
+            "    # gepa declares requires-python <3.15.",
+            "[project.optional-dependencies]",
+            "    \"tenacity>=8.2.3\",  # LiteLLM's retry helpers use this undeclared dependency.",
+            "[dependency-groups]",
+            "\"dspy.clients.model_metadata\" = [\"snapshot.json.gz\", \"LICENSE\", \"provenance.json\"]",
+            "\"dspy._vendor\" = [\"lm15-LICENSE\", \"lm15-provenance.txt\", \"UPDATING.md\"]"
+          ]
+        },
+        "source": {
+          "path": "dspy/predict/knn.py",
+          "sha": "68f07b3a63826683d089419d8eeebfff95c14052",
+          "bytes": 1975,
+          "lines": 54,
+          "symbols": [
+            "KNN",
+            "__init__",
+            "__call__"
+          ],
+          "headings": [],
+          "assertion_markers": 0
+        },
+        "test": {
+          "path": "tests/predict/test_knn.py",
+          "sha": "902ecc4f47a30a7226d69f2d7fa157a4556d2306",
+          "bytes": 2051,
+          "lines": 52,
+          "symbols": [
+            "mock_example",
+            "setup_knn",
+            "test_knn_initialization",
+            "test_knn_query",
+            "test_knn_query_specificity"
+          ],
+          "headings": [],
+          "assertion_markers": 10
+        }
+      },
+      "errors": [],
+      "revision": "e014d6766b38919b7c1c8717d8d6e7dd0b2c0840",
+      "maintenance_date": "2026-12-03T14:10:40Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "co-cddo/open-standards",
+      "scope": "Pinned source sample; no imported code",
+      "files": {
+        "source": {
+          "path": "docs/_profiles/open-contracting-data-standard-profile.md",
+          "sha": "d42d56069063d3bbc1faf08261d331f5ab4c328d",
+          "bytes": 3968,
+          "lines": 66,
+          "symbols": [],
+          "headings": [
+            "## User need approach",
+            "## Achieving the expected benefits ",
+            "## Functional needs",
+            "## Other steps to achieving interoperability ",
+            "## Standards to be used",
+            "## Incorporates"
+          ],
+          "assertion_markers": 0
+        }
+      },
+      "errors": [
+        "license: no sample",
+        "manifest: no sample",
+        "test: no sample"
+      ],
+      "revision": "2c58d53256cf4a40bc32e194dd3d41e6e2892205",
+      "maintenance_date": "2020-02-28T14:13:55Z",
+      "tree_truncated": false
+    }
+  ]
+}
