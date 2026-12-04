@@ -1,0 +1,100 @@
+name: Revenue ingress and OAuth admission preflight
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-ingress-and-oauth-preflight.yml'
+permissions: {}
+concurrency:
+  group: revenue-live-probe
+  cancel-in-progress: false
+jobs:
+  edge-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Classify HTTPS response on isolated unenrolled review worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,re,time,urllib.request,urllib.error
+          t,a=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',t) and re.fullmatch(r'[a-fA-F0-9]{32}',a)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          base='https://api.cloudflare.com/client/v4/accounts/'+a+'/workers'
+          name='musitu-revenue-v2-review-47355295209-2'
+          path='/scripts/'+name
+          def http(url,method='GET',body=None,headers=None):
+              try:
+                  with op.open(urllib.request.Request(url,data=body,method=method,headers=headers or {}),timeout=15) as r:return r.status,r.headers,r.read(2000001)
+              except urllib.error.HTTPError as e:return e.code,e.headers,e.read(2000001)
+          def api(p,method='GET',data=None):
+              st,h,raw=http(base+p,method,None if data is None else json.dumps(data).encode(),{'Authorization':'Bearer '+t,'Content-Type':'application/json'})
+              o=json.loads(raw)
+              print('PROVIDER_'+method+' '+p+' STATUS='+str(st))
+              assert st//100==2 and o.get('success') is True
+              return o.get('result')
+          sub=api('/subdomain')['subdomain']
+          assert sub=='musitu-revenue-intelligence'
+          d=api(path+'/deployments')['deployments'][0]
+          assert len(d['versions'])==1 and d['versions'][0]['version_id']=='6338c923-9181-4855-897c-1a3438be7025'
+          assert api(path+'/subdomain')['enabled'] is False
+          b=api(path+'/settings')['bindings']
+          assert len(b)==4 and {x['name'] for x in b}=={'REVIEW_STATE','REVIEW_STREAM','MCP_HOST','WITNESS_HOST'}
+          assert all(x.get('text')==name+'.invalid' for x in b if x['name'] in ('MCP_HOST','WITNESS_HOST'))
+          host=name+'.'+sub+'.workers.dev'
+          observed=[]
+          try:
+              api(path+'/subdomain','POST',{'enabled':True,'previews_enabled':False})
+              assert api(path+'/subdomain')['enabled'] is True
+              for i in range(3):
+                  try:
+                      st,h,raw=http('https://'+host+'/mcp','POST',b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}',{'Content-Type':'application/json','Accept':'application/json'})
+                  except urllib.error.URLError as e:
+                      print('NETWORK_ERROR='+type(e.reason).__name__);time.sleep(3);continue
+                  s=raw.decode('utf-8','replace').lower()
+                  known={'BROWSER_INTEGRITY':r'error[\s:<]*1010|browser integrity|browser.s signature','ACCESS_POLICY':r'cloudflare access|access denied.*policy','WAF_1020':r'error[\s:<]*1020','WORKER_EXCEPTION':r'error[\s:<]*1101','HOST_NOT_FOUND':r'error[\s:<]*10007','CHALLENGE':r'just a moment|cf-chl-|challenge-platform','NETWORK_POLICY':r'network policy|egress policy|proxy policy|blocked by policy','GENERIC_FORBIDDEN':r'403 forbidden|access denied|forbidden'}
+                  marks=[k for k,v in known.items() if re.search(v,s,re.S)]
+                  print('HTTPS_STATUS='+str(st)+' BYTES='+str(len(raw))+' SHA256='+hashlib.sha256(raw).hexdigest())
+                  print('SERVER_CLOUDFLARE='+str(h.get('Server','').lower()=='cloudflare').upper()+' CF_RAY_PRESENT='+str(bool(h.get('CF-Ray'))).upper()+' CF_MITIGATED_CHALLENGE='+str(h.get('cf-mitigated','').lower()=='challenge').upper())
+                  print('KNOWN_RESPONSE_MARKERS='+','.join(marks))
+                  observed.append((st,len(raw)))
+                  if st==403 and not raw:break
+                  time.sleep(3)
+          finally:
+              api(path+'/subdomain','POST',{'enabled':False,'previews_enabled':False})
+              assert api(path+'/subdomain')['enabled'] is False
+              print('ISOLATED_ROUTE_CLOSED_VERIFIED')
+          if (403,0) in observed:print('EXPECTED_WORKER_HOST_DENIAL_OBSERVED')
+          else:raise SystemExit('EDGE_RESPONSE_NOT_PROVEN_TO_REACH_GATEWAY')
+          PY
+  admission-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check dedicated issuer and independent witness inputs without disclosure
+        env:
+          OAUTH_ISSUER: ${{ secrets.REVENUE_OAUTH_ISSUER }}
+          OAUTH_INTROSPECTION_URL: ${{ secrets.REVENUE_OAUTH_INTROSPECTION_URL }}
+          OAUTH_CLIENT_ID: ${{ secrets.REVENUE_OAUTH_RESOURCE_CLIENT_ID }}
+          OAUTH_CLIENT_SECRET: ${{ secrets.REVENUE_OAUTH_RESOURCE_CLIENT_SECRET }}
+          OAUTH_POLICY: ${{ secrets.REVENUE_OAUTH_POLICY_JSON }}
+          TENANT_CONFIG: ${{ secrets.REVENUE_TENANT_REVIEW_CONFIG_JSON }}
+          WITNESS_TOKEN: ${{ secrets.WITNESS_CLOUDFLARE_API_TOKEN }}
+          WITNESS_ACCOUNT: ${{ secrets.WITNESS_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          names=['OAUTH_ISSUER','OAUTH_INTROSPECTION_URL','OAUTH_CLIENT_ID','OAUTH_CLIENT_SECRET','OAUTH_POLICY','TENANT_CONFIG','WITNESS_TOKEN','WITNESS_ACCOUNT']
+          missing=[]
+          for n in names:
+              ok=bool(os.environ.get(n,'').strip())
+              print(n+'_AVAILABLE='+str(ok).upper())
+              if not ok:missing.append(n)
+          if missing:raise SystemExit('ADMISSION_INPUTS_MISSING')
+          print('INPUT_PRESENCE_ONLY_NOT_ADMISSION')
+          PY
