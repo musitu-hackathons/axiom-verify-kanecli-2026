@@ -1,3 +1,7 @@
+## Current checkpoint — Cloudflare-only staging port
+
+Railway prohibited. Cloudflare preferred; Neon permitted only with approved cost and independent custody. Source commit `898390aa6e430464076891380838235c93b87fbe`; 690 passing host-side deterministic tests, 133-file candidate SHA-256 61fb7127fc4bfe00e6d512d3d84a7d2dd9fcc142d2630928b36a81c56bfd0c89. CI [47344756792](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47344756792). [Qualification](qualification/2026-12-04/CLOUDFLARE-PORT-QUALIFICATION.md). Read source/docs/CLOUDFLARE-PORT.md. Actual Cloudflare runtime, separately controlled witness, OAuth and installed ChatGPT execution unqualified. V1 unchanged; V2 RELEASE WITHHELD. Older checkpoints below are historical.
+
 ## Current checkpoint — per-request monotonic witness
 
 Source commit `d0be92686db837b725a9898056b036bf34c81b53`; 664 passing deterministic tests; 125-file candidate SHA-256 83dd21f6835a8ec0c7ff3aee5bcf5208ec87b6fb155b4e0b9b3879c35e5c9062. CI [47340991272](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47340991272). [Qualification](qualification/2026-12-04/MONOTONIC-WITNESS-QUALIFICATION.md). Read source/docs/MONOTONIC-WITNESS.md. Separate process CAS tested; hosted independent witness and qualified recovery remain open. Never reset an uncertain witness or local state. V1 unchanged, V2 RELEASE WITHHELD. Older checkpoints below are historical.
