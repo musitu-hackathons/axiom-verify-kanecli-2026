@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-04",
+  "records": [
+    {
+      "repo": "coreyhaines31/marketingskills",
+      "focus": "sales-enablement|cold-email|pricing",
+      "scope": "Selected pinned source sample; no code vendored",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+          "bytes": 1069,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "source": {
+          "path": "skills/cold-email/SKILL.md",
+          "sha": "d664c0038a9e9012d7e313efcb65fa1f228af4be",
+          "bytes": 12574,
+          "lines": 216,
+          "symbols": [],
+          "test_signals": 23,
+          "headings": [
+            "# Cold Email Writing",
+            "## Before Writing",
+            "## Writing Principles",
+            "### Write like a peer, not a vendor",
+            "### Every sentence must earn its place",
+            "### Personalization must connect to the problem",
+            "### Lead with their world, not yours",
+            "### One ask, low friction"
+          ]
+        },
+        "test": {
+          "path": "skills/cold-email/evals/evals.json",
+          "sha": "42bc5007230da423254c455c35a7e66250e4b9cc",
+          "bytes": 10441,
+          "lines": 138,
+          "symbols": [],
+          "test_signals": 4
+        }
+      },
+      "errors": [
+        "manifest: no matching file"
+      ],
+      "revision": "68882ca594fc09dccb6385118df4b06ded66a26e",
+      "maintenance_date": "2026-12-01T17:56:48Z",
+      "tree_truncated": false
+    },
+    {
+      "repo": "Autter-dev/agentic-sales-skills",
+      "focus": "qualif|prospect|closing",
+      "scope": "Selected pinned source sample; no code vendored",
+      "files": {
+        "license": {
+          "path": "LICENSE",
+          "sha": "593d62d3cfc489ad1d9a054a4678e807303b4d3d",
+          "bytes": 1067,
+          "lines": 22,
+          "family": "MIT-like"
+        },
+        "source": {
+          "path": "02-prospecting-and-outreach/agents/lead-researcher/SKILL.md",
+          "sha": "0e013f166d9aafe92efe6dc8fcfd66fd14e71c8c",
+          "bytes": 8329,
+          "lines": 172,
+          "symbols": [],
+          "test_signals": 1,
+          "headings": [
+            "# Lead Researcher",
+            "## Your Capabilities",
+            "## How You Work",
+            "### Research Process",
+            "### Output Format: Account Brief",
+            "## [Company Name] -- Account Brief",
+            "### Snapshot",
+            "### Key Stats"
+          ]
+        }
+      },
+      "errors": [
+        "manifest: no matching file",
+        "test: no matching file"
+      ],
+      "revision": "ed5191cb340be3100c9c7f33ed54584eea1f7823",
+      "maintenance_date": "2026-04-27T10:32:52Z",
+      "tree_truncated": false
+    }
+  ]
+}
