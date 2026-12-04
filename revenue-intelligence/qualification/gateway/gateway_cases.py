@@ -56,11 +56,12 @@ class GatewayRoutes(cli.RuntimeCLI):
         self.assertEqual(self.invoke('dedupe',{'buyer':'b','project':'p'},self.contact(),1)[1]['reason'],'ROLLBACK_OR_EQUIVOCATION')
     def test_gateway_auth_and_discovery(self):
         q={'jsonrpc':'2.0','id':1,'method':'tools/list'}
+        st,raw=request('/mcp',q);self.assertEqual(st,200,raw)
+        self.assertEqual(len(json.loads(raw)['result']['tools']),7)
         self.assertEqual(request('/mcp',q,auth=None)[0],401)
         self.assertEqual(request('/mcp',q,auth='y'*43)[0],401)
         self.assertEqual(request('/mcp',q,extra={'Origin':'https://evil.invalid'})[0],403)
-        st,raw=request('/mcp',q);self.assertEqual(st,200,raw)
-        self.assertEqual(len(json.loads(raw)['result']['tools']),7)
+        st,raw=request('/mcp',{'jsonrpc':'2.0','id':2,'method':'ping'});self.assertEqual(st,200,raw)
     def test_tool_mismatch(self):
         e=self.envelope('dedupe',{'buyer':'b','project':'p'},self.contact())
         self.assertEqual(self.call(e,'offer')['reason'],'TOOL_OR_ENVELOPE_MISMATCH')

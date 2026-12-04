@@ -54,10 +54,11 @@ jobs:
           p='/workers/scripts/'+name
           # Read only the intended account and exact new name. Never overwrite.
           _,sub=api('/workers/subdomain')
-          assert isinstance(sub,dict) and re.fullmatch(r'[a-z0-9-]{1,63}',sub.get('subdomain','')), 'ACCOUNT_SUBDOMAIN_UNAVAILABLE'
+          has_sub=isinstance(sub,dict) and bool(re.fullmatch(r'[a-z0-9-]{1,63}',sub.get('subdomain','')))
+          print('ACCOUNT_SUBDOMAIN_AVAILABLE='+str(has_sub).upper())
           status,existing=api(p+'/settings')
           assert status==404 and existing is None,'NAME_ABSENCE_NOT_VERIFIED'
-          host=name+'.'+sub['subdomain']+'.workers.dev'
+          host=name+'.'+sub['subdomain']+'.workers.dev' if has_sub else name+'.invalid'
           root=Path('revenue-intelligence/source/verification')
           hashes={
               'cloudflare_entry.py':'fedbb6da8833612087e353964cedd35f20b4c81b9c6c1916ed37be4701d05451',
@@ -101,6 +102,9 @@ jobs:
               _,settings=api(p+'/settings')
               assert isinstance(settings,dict),'SETTINGS_READBACK_FAILED'
               print('SCRIPT_SETTINGS_READBACK=VERIFIED')
+              if not has_sub:
+                  print('LIVE_INGRESS=UNAVAILABLE_NO_ACCOUNT_SUBDOMAIN')
+                  raise SystemExit('CANDIDATE_UPLOADED_BUT_LIVE_REQUEST_NOT_VERIFIED')
               _,enabled=api(p+'/subdomain','POST',b'{"enabled":true,"previews_enabled":false}')
               assert isinstance(enabled,dict) and enabled.get('enabled') is True,'STAGING_INGRESS_NOT_VERIFIED'
               def mcp(method,params,auth):
@@ -127,7 +131,8 @@ jobs:
           finally:
               # Only this unique staging script may be changed. No account-wide subdomain changes.
               if created:
-                  _,disabled=api(p+'/subdomain','POST',b'{"enabled":false,"previews_enabled":false}')
-                  assert isinstance(disabled,dict) and disabled.get('enabled') is False,'STAGING_INGRESS_CLOSURE_NOT_VERIFIED'
-                  print('ISOLATED_STAGING_INGRESS_CLOSED=VERIFIED')
+                  status,disabled=api(p+'/subdomain','POST',b'{"enabled":false,"previews_enabled":false}')
+                  if isinstance(disabled,dict) and disabled.get('enabled') is False:print('ISOLATED_STAGING_INGRESS_CLOSED=VERIFIED')
+                  elif not has_sub and status==404:print('ISOLATED_STAGING_SUBDOMAIN_UNAVAILABLE')
+                  else:raise RuntimeError('STAGING_INGRESS_CLOSURE_NOT_VERIFIED')
           PY
