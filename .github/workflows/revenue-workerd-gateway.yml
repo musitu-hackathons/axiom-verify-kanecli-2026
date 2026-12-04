@@ -79,14 +79,35 @@ jobs:
           cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/gateway/gateway_cases.py"
           cd "$RUNNER_TEMP/revenue-gateway"
           export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
-          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/gateway.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; tail -n 100 "$RUNNER_TEMP/gateway.log"' EXIT
-          for i in $(seq 1 90); do
-            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_GATEWAY_START_FAILED'; exit 1; fi
-            if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
-            sleep 2
-          done
+          start_gateway() {
+            setsid uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https --persist-to "$RUNNER_TEMP/revenue-persist" >> "$RUNNER_TEMP/gateway.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 90); do
+              if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_GATEWAY_START_FAILED'; exit 1; fi
+              if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then return; fi
+              sleep 2
+            done
+            echo 'LOCAL_GATEWAY_READINESS_TIMEOUT'; exit 1
+          }
+          stop_gateway() {
+            kill -TERM -- "-$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            for i in $(seq 1 20); do
+              if ! curl -ks --max-time 1 https://127.0.0.1:8787/ -o /dev/null; then return; fi
+              sleep 1
+            done
+            echo 'OLD_GATEWAY_STILL_LISTENING'; exit 1
+          }
+          trap 'kill -TERM -- "-$pid" 2>/dev/null || true; tail -n 100 "$RUNNER_TEMP/gateway.log"' EXIT
+          start_gateway
           PYTHONPATH="$src" python3 "$cases" GatewayRoutes.test_gateway_auth_and_discovery
           PYTHONPATH="$src" python3 "$cases"
           echo 'SIGNED_WORKERD_GATEWAY_CASES_PASS'
+          restart="$(dirname "$cases")/gateway_restart.py"
+          PYTHONPATH="$src" python3 "$restart" write
+          oldpid=$pid
+          stop_gateway
+          start_gateway
+          test "$oldpid" != "$pid"
+          PYTHONPATH="$src" python3 "$restart" read
+          echo 'WORKERD_PROCESS_RESTART_CONTINUITY_PASS'
