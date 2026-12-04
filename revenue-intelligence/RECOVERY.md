@@ -1,3 +1,7 @@
+## Cloudflare access policy — GitHub Actions secrets only
+
+Owner requires GitHub secrets, no browser authentication for Cloudflare. Read-only preflight [run 47346346061](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47346346061) failed because both standard secret names were unavailable to the job. See [preflight qualification](qualification/2026-12-04/CLOUDFLARE-GITHUB-PREFLIGHT.md). Do not deploy, bypass secret scoping or transfer unrelated credentials. The 690-test Cloudflare candidate below remains unchanged.
+
 ## Current checkpoint — Cloudflare-only staging port
 
 Railway prohibited. Cloudflare preferred; Neon permitted only with approved cost and independent custody. Source commit `898390aa6e430464076891380838235c93b87fbe`; 690 passing host-side deterministic tests, 133-file candidate SHA-256 61fb7127fc4bfe00e6d512d3d84a7d2dd9fcc142d2630928b36a81c56bfd0c89. CI [47344756792](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/actions/runs/47344756792). [Qualification](qualification/2026-12-04/CLOUDFLARE-PORT-QUALIFICATION.md). Read source/docs/CLOUDFLARE-PORT.md. Actual Cloudflare runtime, separately controlled witness, OAuth and installed ChatGPT execution unqualified. V1 unchanged; V2 RELEASE WITHHELD. Older checkpoints below are historical.
