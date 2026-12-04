@@ -1,0 +1,65 @@
+name: Revenue Cloudflare ingress inventory
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-ingress-inventory.yml'
+permissions: {}
+jobs:
+  ingress-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify exact staging route state and intended custom domain availability
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json,os,re,urllib.request,urllib.error,urllib.parse
+          token,account=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',token) and re.fullmatch(r'[a-fA-F0-9]{32}',account)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          base='https://api.cloudflare.com/client/v4'
+          def get(p):
+              req=urllib.request.Request(base+p,headers={'Authorization':'Bearer '+token,'Accept':'application/json'},method='GET')
+              try:
+                  with op.open(req,timeout=20) as r:status=r.status;data=r.read(2000001)
+              except urllib.error.HTTPError as e:status=e.code;data=e.read(2000001)
+              try:o=json.loads(data)
+              except Exception:o={}
+              if not isinstance(o,dict):o={}
+              return status,o.get('result') if o.get('success') is True else None
+          root='/accounts/'+account
+          for role in ('review','witness'):
+              name='musitu-revenue-v2-'+role+'-47355295209-2'
+              status,r=get(root+'/workers/scripts/'+name+'/subdomain')
+              print('STAGING_ROUTE_READ='+role+':'+str(status))
+              assert isinstance(r,dict) and r.get('enabled') is False
+              print('STAGING_ROUTE_DISABLED='+role)
+          status,r=get(root+'/workers/domains')
+          print('CUSTOM_DOMAIN_LIST_STATUS='+str(status))
+          if isinstance(r,list):
+              print('EXACT_PROPOSED_HOST_OCCUPIED='+str(any(x.get('hostname')=='revenue-v2-stage.mftintelligence.com' for x in r if isinstance(x,dict))).upper())
+          status,r=get('/zones?'+urllib.parse.urlencode({'name':'mftintelligence.com','account.id':account,'status':'active'}))
+          print('TARGET_ZONE_READ_STATUS='+str(status))
+          if not isinstance(r,list):
+              print('TARGET_ZONE_ACCESS=UNVERIFIED')
+              raise SystemExit(0)
+          zones=[z for z in r if z.get('name')=='mftintelligence.com' and z.get('status')=='active' and z.get('account',{}).get('id')==account]
+          if len(zones)!=1:
+              print('TARGET_ZONE_IN_CONFIGURED_ACCOUNT=NOT_ESTABLISHED')
+              raise SystemExit(0)
+          print('TARGET_ZONE_IN_CONFIGURED_ACCOUNT=VERIFIED')
+          z=zones[0]['id']
+          assert re.fullmatch('[0-9a-fA-F]{32}',z)
+          status,dns=get('/zones/'+z+'/dns_records?'+urllib.parse.urlencode({'name':'revenue-v2-stage.mftintelligence.com'}))
+          print('EXACT_DNS_READ_STATUS='+str(status))
+          if isinstance(dns,list):print('EXACT_DNS_RECORD_COUNT='+str(len(dns)))
+          status,routes=get('/zones/'+z+'/workers/routes')
+          print('ZONE_ROUTES_READ_STATUS='+str(status))
+          # No writes or creation. Scope and wildcard route conflicts need separate review.
+          print('READONLY_INGRESS_INVENTORY_COMPLETE')
+          PY
