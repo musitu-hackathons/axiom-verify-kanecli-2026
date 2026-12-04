@@ -1,0 +1,125 @@
+name: Revenue deployed HTTPS fail-closed qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-cloudflare-live-probe.yml'
+permissions: {}
+concurrency:
+  group: revenue-live-probe
+  cancel-in-progress: false
+jobs:
+  live-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exercise exact isolated deployments with ephemeral credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,re,secrets,time,urllib.error,urllib.request
+          token,account=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',token) and re.fullmatch(r'[a-fA-F0-9]{32}',account)
+          prefix='https://api.cloudflare.com/client/v4/accounts/'+account+'/workers'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def call(url,method='GET',body=None,headers=None):
+              try:
+                  with op.open(urllib.request.Request(url,data=body,method=method,headers=headers or {}),timeout=20) as r:return r.status,r.read(2000001)
+              except urllib.error.HTTPError as e:return e.code,e.read(2000001)
+          def api(p,method='GET',data=None,multipart=False):
+              headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'}
+              body=None if data is None else json.dumps(data).encode()
+              if multipart:
+                  boundary='probe-'+secrets.token_hex(16)
+                  body=('--'+boundary+'\r\nContent-Disposition: form-data; name="settings"\r\nContent-Type: application/json\r\n\r\n').encode()+body+('\r\n--'+boundary+'--\r\n').encode()
+                  headers['Content-Type']='multipart/form-data; boundary='+boundary
+              st,raw=call(prefix+p,method,body,headers)
+              try:o=json.loads(raw)
+              except Exception:o={}
+              codes=[x.get('code') for x in o.get('errors',[]) if isinstance(x,dict)]
+              print('API '+method+' '+p+' STATUS='+str(st)+' CODES='+str(codes))
+              assert st//100==2 and o.get('success') is True, 'API_OPERATION_FAILED'
+              return o.get('result')
+          sub=api('/subdomain')['subdomain']
+          assert sub=='musitu-revenue-intelligence'
+          names={'review':'musitu-revenue-v2-review-47355295209-2','witness':'musitu-revenue-v2-witness-47355295209-2'}
+          expected={'review':'1588888a-0fd6-4e0f-b165-2f4c17ae2433','witness':'11c6c5cc-9611-459f-b70d-62b11130fab9'}
+          paths={k:'/scripts/'+v for k,v in names.items()}
+          hosts={k:v+'.'+sub+'.workers.dev' for k,v in names.items()}
+          keys={k:secrets.token_urlsafe(48) for k in names}
+          originals={}
+          active=[]
+          try:
+              for k,p in paths.items():
+                  ds=api(p+'/deployments')
+                  assert ds['deployments'][0]['id']==expected[k],'UNEXPECTED_DEPLOYMENT_CHANGE'
+                  s=api(p+'/settings')
+                  b=s['bindings']
+                  assert isinstance(b,list) and len(b)==4
+                  do=[x for x in b if x.get('type')=='durable_object_namespace']
+                  assert len(do)==1 and do[0]['name']==('REVIEW_STATE' if k=='review' else 'WITNESS_STATE')
+                  assert all(x.get('type') in ('plain_text','durable_object_namespace') for x in b)
+                  originals[k]=b
+                  d={x['name']:x['text'] for x in b if x['type']=='plain_text'}
+                  d['MCP_HOST' if k=='review' else 'WITNESS_HOST']=hosts[k]
+                  d['MCP_TOKEN_SHA256' if k=='review' else 'WITNESS_TOKEN_SHA256']=hashlib.sha256(keys[k].encode()).hexdigest()
+                  bs=do+[{'type':'plain_text','name':n,'text':v} for n,v in d.items()]
+                  api(p+'/settings','PATCH',{'bindings':bs},True)
+                  rd=api(p+'/settings')['bindings']
+                  assert {x['name'] for x in rd}=={x['name'] for x in bs}
+                  active.append(k)
+                  api(p+'/subdomain','POST',{'enabled':True,'previews_enabled':False})
+              def req(k,body,auth=None,extra=None):
+                  h={'Content-Type':'application/json','Accept':'application/json, text/event-stream'}
+                  if auth:h['Authorization']='Bearer '+auth
+                  h.update(extra or {})
+                  return call('https://'+hosts[k]+('/mcp' if k=='review' else '/advance'),'POST',json.dumps(body).encode(),h)
+              def rpc(method,params=None):
+                  return {'jsonrpc':'2.0','id':1,'method':method,'params':params or {}}
+              q=rpc('tools/list')
+              for i in range(8):
+                  try:st,raw=req('review',q)
+                  except OSError:st=0
+                  if st==401:break
+                  time.sleep(3)
+              print('LIVE_UNAUTHENTICATED_STATUS='+str(st))
+              assert st==401
+              assert req('review',q,'y'*43)[0]==401
+              assert req('review',q,keys['review'],{'Origin':'https://invalid.example'})[0]==403
+              st,raw=req('review',rpc('initialize',{'protocolVersion':'2025-03-26'}),keys['review'])
+              assert st==200 and json.loads(raw)['result']['protocolVersion']=='2025-03-26'
+              st,raw=req('review',q,keys['review'])
+              print('LIVE_DISCOVERY_STATUS='+str(st))
+              assert st==200
+              assert {t['name'] for t in json.loads(raw)['result']['tools']}=={'qualify','procurement','dedupe','offer','authorization_preview','replay','settlement'}
+              st,raw=req('review',rpc('tools/call',{'name':'qualify','arguments':{'envelope':{'document':{'operation':'qualify'},'signature':'invalid'}}}),keys['review'])
+              print('LIVE_TOOL_CALL_STATUS='+str(st))
+              assert st==200
+              r=json.loads(raw)['result']['structuredContent']
+              assert r['status']=='HOLD' and r['authority']=='NONE'
+              print('LIVE_UNENROLLED_REVIEW_DENIED')
+              w={'before':['a'*64,0],'after':['b'*64,1]}
+              assert req('witness',w)[0]==401
+              st,raw=req('witness',w,keys['witness'])
+              print('LIVE_UNENROLLED_WITNESS_STATUS='+str(st))
+              assert st==409
+              print('LIVE_HTTPS_FAIL_CLOSED_PROBE_PASS')
+          finally:
+              failed=[]
+              for k in reversed(active):
+                  try:
+                      r=api(paths[k]+'/subdomain','POST',{'enabled':False,'previews_enabled':False})
+                      assert r['enabled'] is False
+                      print('INGRESS_CLOSED='+k)
+                  except Exception:failed.append(k+'-ingress')
+              for k,b in originals.items():
+                  try:
+                      api(paths[k]+'/settings','PATCH',{'bindings':b},True)
+                      print('SYNTHETIC_AUTH_REMOVED='+k)
+                  except Exception:failed.append(k+'-settings')
+              assert not failed,'CLEANUP_NOT_VERIFIED:'+','.join(failed)
+          PY
