@@ -84,7 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/revenue-workerd"
-          if ! command -v uv >/dev/null; then python3 -m pip install --user uv==0.9.17; export PATH="$HOME/.local/bin:$PATH"; fi
+          python3 -m pip install --user --upgrade uv==0.12.3; export PATH="$HOME/.local/bin:$PATH"
           uv --version
           uv lock --python 3.13
           uv sync --locked --python 3.13
