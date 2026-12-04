@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/revenue-gateway"
           mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
-          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
+          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness verify; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
           cp revenue-intelligence/qualification/gateway/gateway_probe.py "$root/"
           cd "$root"
           openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
