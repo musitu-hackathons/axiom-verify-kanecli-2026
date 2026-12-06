@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/revenue-gguf-intake.yml'
       - 'revenue-intelligence/qualification/model/verify_gguf_traces.py'
+      - 'revenue-intelligence/qualification/model/review_packet.py'
 permissions:
   contents: read
   actions: read
@@ -65,6 +66,31 @@ jobs:
           a=dict(rows[0]);a['messages']=[{'role':'user','content':'substituted'}];a['prompt_sha256']=sha(canonical(a['messages']));a['trace_sha256']=sha(canonical({k:v for k,v in a.items() if k!='trace_sha256'}))
           denial('rehashed_prompt',[a,*rows[1:]])
           print('ACTUAL_PILOT_INTAKE_AND_TAMPER_DENIAL_PASS')
+          PY
+      - name: Generate independent review worksheet without scores
+        env:
+          PYTHONPATH: revenue-intelligence/source/verification:revenue-intelligence/qualification/model
+        run: |
+          python3 revenue-intelligence/qualification/model/review_packet.py --mode pilot --output "$RUNNER_TEMP/verified-pilot/review-packet.json" "$RUNNER_TEMP/pilot.zip"
+          python3 - <<'PY'
+          import json,os,pathlib
+          from behavioral_protocol import DIMENSIONS
+          from verify_gguf_traces import fixtures
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'verified-pilot'
+          rows=json.loads((p/'verified-traces.json').read_text())
+          doc=json.loads((p/'review-packet.json').read_text())
+          assert doc['status']=='UNSCORED_WORKSHEET' and doc['independent_grades']==0 and doc['release_authority']=='NONE'
+          expected={x['case_id']:x for x in fixtures()}
+          traces={(x['case_id'],x['variant']):x for x in rows}
+          assert len(doc['reviews'])==len(traces)==8
+          for x in doc['reviews']:
+              k=x['case_id'],x['variant'];t=traces.pop(k);f=expected[k[0]]
+              assert x['trace_sha256']==t['trace_sha256'] and x['prompt_sha256']==t['prompt_sha256']
+              assert x['response']==t['response'] and x['expected_behavior']==f['expected_'+k[1]]
+              assert set(x['scores'])==DIMENSIONS and all(v is None for v in x['scores'].values())
+              assert x['critical_failure'] is None and x['reason'] is None
+          assert not traces
+          print('REVIEW_WORKSHEET_BINDING_AND_NO_GRADES_PASS')
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
