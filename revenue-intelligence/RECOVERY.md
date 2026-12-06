@@ -1,5 +1,9 @@
 ## Latest verified continuation — 2026-12-06
 
+Owner OAuth retry 47680907368 passed read-only preflight but D1 create rejected 403/7406 database-count limit. Do not delete/reuse databases or upgrade. PR #277 merged into signed protected main 4db95cae3f16fa9e58ce0195592fa4e360e9acb3. Exact issuer SQLite DO alternative passed actual local workerd 47682020522 (including fixture retirement/cutover; local unread-stream warning remains). Protected live alternative PR #281 head f75f70dfa9e183561fdb5f2cbfa954002d4c2ac4 package tests 4/4, all G1 passed; remaining CI/review and owner dispatch required. Uploaded 400-case worksheet unchanged/ungraded, no signed independent report. No live customer/admission. [Full continuation record](qualification/2026-12-06/CONTINUATION-04.md). V2 RELEASE WITHHELD.
+
+## Latest verified continuation — 2026-12-06
+
 PR #279 merged into signed protected main 1c22bee7cda8a1f413609d3cf08385de9f199951, provider response repair 4/4; fresh owner live OAuth dispatch required. PR #277 synchronized to new main, head 49a432bb903852d23bae27b943cd69122c9ecb07, fresh CI/reviewer required. All 400 quantized fictional model outputs produced in 20/20 successful shards (47678310185); aggregate integrity PASS 47679229801, verified archive 16000586201 SHA256 4c17f0c9c96a971e8e9afb605a34d7dff2ae32b39d800970714d3c95ea25a535. 0 independently graded, 27 length-limited, pilot semantic defects recorded. Exact host schema discrepancy confirmed; OAuth retained. Existing V1 unchanged. [Full continuation record](qualification/2026-12-06/CONTINUATION-03.md). V2 RELEASE WITHHELD.
 
 ## Latest verified continuation — 2026-12-06
