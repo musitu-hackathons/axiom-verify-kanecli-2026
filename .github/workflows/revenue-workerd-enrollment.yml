@@ -1,0 +1,129 @@
+name: Revenue actual workerd enrollment cutover
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-workerd-enrollment.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-workerd-enrollment
+  cancel-in-progress: false
+jobs:
+  locked-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact qualified dependency evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,urllib.error,urllib.request,zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15995918297/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2_000_001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2_000_001)
+          assert hashlib.sha256(raw).hexdigest()=='b51610335a645c86ac2a9e3a05a150b3b71f3f2c46b981c668bec28d3134f291'
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-locks';root.mkdir()
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              results=json.loads(z.read('osv-results.json'));assert results['complete'] and results['queried']==102 and not any(x['advisories'] for x in results['results'])
+              for n,d in {'package-lock.json':'53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419','uv.lock':'30aca41976a4c0867deffaf1dba876f6eda25559ed0f7c75ec91586b083bfb81'}.items():
+                  assert hashlib.sha256(z.read(n)).hexdigest()==d
+              for n in ['package.json','package-lock.json','pyproject.toml','uv.lock','osv-results.json','resolved-dependency-inventory.json']:(root/n).write_bytes(z.read(n))
+          print('EXACT_PATCHED_LOCK_ARTIFACT_VERIFIED')
+          PY
+      - name: Actual local Durable Object bootstrap then final code restart
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/bootstrap-runtime"
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
+          qual="$GITHUB_WORKSPACE/revenue-intelligence/qualification/enrollment"
+          mkdir -p "$root"
+          cp "$RUNNER_TEMP/revenue-locks/"{package.json,package-lock.json,pyproject.toml,uv.lock} "$root/"
+          for m in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness verify cloudflare_oauth_gateway oauth_resource; do cp "$src/$m.py" "$root/"; done
+          cp "$qual/"{bootstrap_enrollment,bootstrap_http,witness_bootstrap,gateway_bootstrap,bootstrap_runtime_probe,bootstrap_final_probe}.py "$root/"
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/bootstrap-key.pem"
+          openssl pkey -in "$RUNNER_TEMP/bootstrap-key.pem" -pubout -out "$RUNNER_TEMP/bootstrap-public.pem"
+          cd "$root"
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-bootstrap-cutover"
+          main = "bootstrap_runtime_probe.py"
+          compatibility_date = "2026-09-04"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "REVIEW_STATE"
+          class_name = "TenantReviewState"
+          [[durable_objects.bindings]]
+          name = "WITNESS_STATE"
+          class_name = "WitnessState"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["TenantReviewState","WitnessState"]
+          TOML
+          PYTHONPATH="$src" python3 - <<'PY'
+          import hashlib,json,os,sqlite3
+          from pathlib import Path
+          from contextlib import closing
+          from trust_boundary import initialize_state
+          from cloudflare_port import export_state
+          from recovery_anchor import fingerprint_db
+          root=Path(os.environ['RUNNER_TEMP']);pem=(root/'bootstrap-public.pem').read_bytes();pin=hashlib.sha256(pem).hexdigest()
+          db=root/'bootstrap-genesis.db'
+          initialize_state(db,stream='stream-a',expected_key_sha256=pin,minimum_sequence=1)
+          with closing(sqlite3.connect(db)) as conn:
+              body=export_state(conn,'stream-a',pin);anchor=list(fingerprint_db(conn,stream='stream-a',signer=pin))
+          assert anchor[1]==0
+          (root/'bootstrap-fixture.json').write_text(json.dumps({'body':body,'genesis':anchor}))
+          policy={'issuer':'https://issuer.invalid','resource':'https://127.0.0.1/mcp','clients':['test-client'],'subjects':{'alice':'tenant-a'},'tenants':{'tenant-a':'stream-a'}}
+          config={'tenant-a':{'stream':'stream-a','pem':pem.decode('ascii'),'pin':pin,'minimum_sequence':1,'witness_url':'https://witness.invalid/advance','witness_token':'a'*48}}
+          sha=lambda s:hashlib.sha256(s.encode()).hexdigest()
+          vals={'OAUTH_POLICY_JSON':json.dumps(policy),'TENANT_REVIEW_CONFIG_JSON':json.dumps(config),'OAUTH_INTROSPECTION_URL':'https://issuer.invalid/introspect','OAUTH_RESOURCE_CLIENT_ID':'probe-client','OAUTH_RESOURCE_CLIENT_SECRET':'probe-secret','REVIEW_STREAM':'stream-a','WITNESS_HOST':'127.0.0.1','WITNESS_TOKEN_SHA256':sha('a'*48),'WITNESS_ENROLL_PIN_SHA256':sha('e'*48),'WITNESS_GENESIS_JSON':json.dumps(anchor),'TENANT_ENROLL_PIN_SHA256':sha('f'*48),'TENANT_GENESIS_JSON':json.dumps({'tenant-a':anchor})}
+          with open('wrangler.toml','a') as f:
+              print('[vars]',file=f)
+              for k,v in vals.items():print(k+' = '+json.dumps(v),file=f)
+          PY
+          python3 -m pip install --user uv==0.12.3
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          npm ci --no-audit --no-fund
+          uv sync --locked --python 3.13
+          start() {
+            setsid uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https --persist-to "$RUNNER_TEMP/bootstrap-persist" >> "$RUNNER_TEMP/bootstrap.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do
+              if ! kill -0 "$pid" 2>/dev/null; then echo LOCAL_START_FAILED; return 1; fi
+              if curl -ks --max-time 3 https://127.0.0.1:8787/ -o /dev/null; then return 0; fi
+              sleep 2
+            done
+            return 1
+          }
+          stop() { kill -TERM -- "-$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+          trap 'stop; tail -n 100 "$RUNNER_TEMP/bootstrap.log"' EXIT
+          start
+          PYTHONPATH="$src" python3 "$qual/bootstrap_cases.py" bootstrap
+          stop
+          sed -i 's/main = "bootstrap_runtime_probe.py"/main = "bootstrap_final_probe.py"/' wrangler.toml
+          sed -i '/^WITNESS_ENROLL_PIN_SHA256 = /d; /^WITNESS_GENESIS_JSON = /d; /^TENANT_ENROLL_PIN_SHA256 = /d; /^TENANT_GENESIS_JSON = /d' wrangler.toml
+          rm bootstrap_runtime_probe.py bootstrap_enrollment.py bootstrap_http.py witness_bootstrap.py gateway_bootstrap.py
+          start
+          PYTHONPATH="$src" python3 "$qual/bootstrap_cases.py" final
+          echo 'BOOTSTRAP_CODE_AND_CREDENTIALS_REMOVED_BEFORE_FINAL_RUNTIME_PASS'
