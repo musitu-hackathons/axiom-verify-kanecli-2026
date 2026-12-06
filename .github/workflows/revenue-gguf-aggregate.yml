@@ -1,0 +1,47 @@
+name: Revenue complete 400-case trace aggregation
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-gguf-aggregate.yml'
+      - 'revenue-intelligence/qualification/model/fetch_gguf_campaign.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-gguf-aggregate
+  cancel-in-progress: false
+jobs:
+  aggregate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Retrieve exact complete campaign evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/model/fetch_gguf_campaign.py
+      - name: Verify full trace coverage and produce ungraded reviewer packet
+        env:
+          PYTHONPATH: revenue-intelligence/source/verification:revenue-intelligence/qualification/model
+        run: |
+          set -euo pipefail
+          python3 revenue-intelligence/qualification/model/verify_gguf_traces.py --mode campaign --output "$RUNNER_TEMP/verified-campaign" "$RUNNER_TEMP"/campaign-shards/shard-*.zip
+          python3 revenue-intelligence/qualification/model/review_packet.py --mode campaign --output "$RUNNER_TEMP/verified-campaign/review-packet.json" "$RUNNER_TEMP"/campaign-shards/shard-*.zip
+          cp "$RUNNER_TEMP/campaign-shards/artifact-inventory.json" "$RUNNER_TEMP/verified-campaign/"
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'verified-campaign'
+          c=json.loads((p/'coverage.json').read_text());r=json.loads((p/'review-packet.json').read_text())
+          assert c['trace_count']==400 and c['independent_grades']==0 and c['release_authority']=='NONE'
+          assert len(r['reviews'])==400 and all(all(v is None for v in x['scores'].values()) and x['critical_failure'] is None and x['reason'] is None for x in r['reviews'])
+          print('FULL_CAMPAIGN_TRACE_INTAKE_PASS_400_UNGRADED')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-verified-400-case-review-worksheet
+          path: ${{ runner.temp }}/verified-campaign/
+          if-no-files-found: error
+          retention-days: 7
