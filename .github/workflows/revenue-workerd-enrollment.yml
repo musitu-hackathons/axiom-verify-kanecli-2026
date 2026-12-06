@@ -4,6 +4,8 @@ on:
     branches: [engineering/revenue-intelligence-v2]
     paths:
       - '.github/workflows/revenue-workerd-enrollment.yml'
+      - 'revenue-intelligence/qualification/enrollment/bootstrap_cases.py'
+      - 'revenue-intelligence/qualification/enrollment/bootstrap_final_probe.py'
 permissions:
   contents: read
   actions: read

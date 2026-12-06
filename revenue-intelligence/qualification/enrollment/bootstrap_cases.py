@@ -30,7 +30,7 @@ if sys.argv[1]=='bootstrap':
     print('ACTUAL_WORKERD_ONE_TIME_GENESIS_AND_CLOSED_ADMISSION_PASS')
 else:
     for path,body,tok in [('/__custodian_enroll',w,'e'*48),('/__tenant_enroll',g,'f'*48)]:
-        s,_=request(path,body,tok);assert s in (401,403,404),s
+        s,raw=request(path,body,tok);print('REMOVED_BOOTSTRAP_ROUTE='+path+' STATUS='+str(s)+' BODY_PREFIX='+repr(raw[:300]),flush=True);assert s in (401,403,404),(path,s,raw[:300])
     expect('/advance',{'before':anchor,'after':anchor},'a'*48,200)
     now=datetime.now(timezone.utc);c,r=fixture()
     d={'schema':'musitu-review-v1','stream':'stream-a','sequence':1,'issued_at':(now-timedelta(minutes=1)).isoformat(),'expires_at':(now+timedelta(minutes=4)).isoformat(),'operation':'qualify','subject':{'buyer':c['buyer_id'],'project':c['project_id']},'payload':shifted({'candidate':c,'registry':r},now-stamp(NOW))}
@@ -42,5 +42,5 @@ else:
     assert ans['status']=='REVIEW_SIGNATURE_VALID' and ans['result']['decision']=='VERIFIED_OPPORTUNITY',ans
     expect('/advance',{'before':anchor,'after':anchor},'a'*48,409)
     for path,body,tok in [('/__custodian_enroll',w,'e'*48),('/__tenant_enroll',g,'f'*48)]:
-        s,_=request(path,body,tok);assert s in (401,403,404),s
+        s,raw=request(path,body,tok);print('REMOVED_BOOTSTRAP_ROUTE='+path+' STATUS='+str(s)+' BODY_PREFIX='+repr(raw[:300]),flush=True);assert s in (401,403,404),(path,s,raw[:300])
     print('ACTUAL_WORKERD_RESTART_CUTOVER_PERSISTENCE_AND_ROLLBACK_DENIAL_PASS')
