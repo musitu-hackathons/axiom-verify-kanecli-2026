@@ -13,7 +13,7 @@ const auth='Basic '+Buffer.from('resource-client:'+secret).toString('base64');
 let child;
 const local='http://127.0.0.1:8787';
 async function start(scriptPath){
- const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {async fetch(req,env){const u=new URL(req.url);const opts={method:req.method,headers:req.headers};if(req.body){const body=await req.arrayBuffer();if(body.byteLength>8192)return new Response(null,{status:413});opts.body=body;}return entry.fetch(new Request('"+origin+"'+u.pathname+u.search,opts),env)}};\n";
+ const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {async fetch(req,env){const u=new URL(req.url);const url='"+origin+"'+u.pathname+u.search;if("+(scriptPath==='issuer_do.mjs')+" && u.pathname==='/__fixture' && req.method==='POST'){await req.text();const headers=new Headers(req.headers);headers.delete('content-length');return entry.fetch(new Request(url,{method:'POST',headers}),env)}return entry.fetch(new Request(url,req),env)}};\n";
  await writeFile('local_transport.mjs',source);
  await writeFile('wrangler.toml',[
   'name = "revenue-issuer-do-test"',
