@@ -1,0 +1,45 @@
+name: Revenue frozen source and dependency audit
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-upstream-dependency-audit.yml'
+      - 'revenue-intelligence/qualification/audit/**'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-upstream-dependency-audit
+  cancel-in-progress: false
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve pinned build toolchain without runtime deployment
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/revenue-upstream-audit"
+          cd "$RUNNER_TEMP/revenue-upstream-audit"
+          cat > pyproject.toml <<'EOF'
+          [project]
+          name = "musitu-revenue-audit"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          EOF
+          python3 -m pip install --user uv==0.12.3
+          "$HOME/.local/bin/uv" lock --python 3.13
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-exact wrangler@4.127.1
+      - name: Verify source, inventories and public advisory lookup
+        run: python3 revenue-intelligence/qualification/audit/upstream_dependency_audit.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-upstream-dependency-audit-${{ github.sha }}
+          path: ${{ runner.temp }}/revenue-upstream-audit/
+          if-no-files-found: error
+          retention-days: 7
