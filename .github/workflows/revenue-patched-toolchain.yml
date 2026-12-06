@@ -1,0 +1,121 @@
+name: Revenue patched build toolchain and OAuth qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-patched-toolchain.yml'
+concurrency:
+  group: revenue-patched-toolchain
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  signed-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare isolated synthetic runtime
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/revenue-gateway"
+          mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
+          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness verify cloudflare_oauth_gateway oauth_resource; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
+          cp revenue-intelligence/qualification/oauth/oauth_probe.py "$root/"
+          cd "$root"
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
+          openssl pkey -in "$RUNNER_TEMP/revenue-synthetic-keys/private.pem" -pubout -out "$RUNNER_TEMP/revenue-synthetic-keys/public.pem"
+          cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-gateway-probe"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-local-oauth"
+          main = "oauth_probe.py"
+          compatibility_date = "2026-09-04"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "REVIEW_STATE"
+          class_name = "ProbeReview"
+          [[durable_objects.bindings]]
+          name = "PROBE"
+          class_name = "ProbeWitness"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["ProbeReview", "ProbeWitness"]
+          TOML
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          pem=(Path(os.environ['RUNNER_TEMP'])/'revenue-synthetic-keys/public.pem').read_bytes()
+          with open('wrangler.toml','a') as f:
+              print('[vars]',file=f)
+              policy={'issuer':'https://issuer.invalid','resource':'https://127.0.0.1/mcp','clients':['test-client'],'subjects':{'alice':'tenant-a','bob':'tenant-b'},'tenants':{'tenant-a':'stream-a','tenant-b':'stream-b'}}
+              configs={t:{'stream':s,'pem':pem.decode('ascii'),'pin':hashlib.sha256(pem).hexdigest(),'minimum_sequence':1,'witness_url':'https://'+t+'.invalid/advance','witness_token':k*48} for (t,s),k in zip(policy['tenants'].items(),['w','z'])}
+              for k,v in {'OAUTH_POLICY_JSON':json.dumps(policy),'TENANT_REVIEW_CONFIG_JSON':json.dumps(configs),'OAUTH_INTROSPECTION_URL':'https://issuer.invalid/introspect','OAUTH_RESOURCE_CLIENT_ID':'probe-client','OAUTH_RESOURCE_CLIENT_SECRET':'probe-secret'}.items():
+                  print(k+' = '+json.dumps(v),file=f)
+          PY
+          python3 -m pip install --user --upgrade uv==0.12.3
+          export PATH="$HOME/.local/bin:$PATH"
+          npm init -y >/dev/null
+          npm pkg set overrides.sharp=0.35.6 overrides.undici=7.30.5 overrides.ws=8.23.0
+          npm install --no-audit --no-fund --save-exact wrangler@4.127.1
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          uv lock --python 3.13
+          uv sync --locked --python 3.13
+          mkdir -p "$RUNNER_TEMP/revenue-upstream-audit"
+          cp uv.lock pyproject.toml package.json package-lock.json "$RUNNER_TEMP/revenue-upstream-audit/"
+      - name: Audit installed resolution before execution
+        run: |
+          python3 revenue-intelligence/qualification/audit/upstream_dependency_audit.py
+          python3 - <<'PY'
+          import json,os,pathlib
+          r=pathlib.Path(os.environ['RUNNER_TEMP'])/'revenue-upstream-audit'
+          x=json.loads((r/'osv-results.json').read_text())
+          inv=json.loads((r/'resolved-dependency-inventory.json').read_text())
+          for name,v in {'sharp':'0.35.6','undici':'7.30.5','ws':'8.23.0'}.items():
+              versions={p['version'] for p in inv['npm'] if p['name']==name}
+              assert versions=={v},(name,versions)
+          for a in x['results']:
+              if a['advisories']:print('ADVISORY_REMAINS='+json.dumps(a))
+          assert x['complete'] and not any(a['advisories'] for a in x['results']),'PATCHED_TOOLCHAIN_ADVISORY_GATE_FAILED'
+          print('PATCHED_TOOLCHAIN_OSV_GATE_PASS')
+          PY
+      - name: Local workerd OAuth and tenant isolation (no provider credentials)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
+          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/oauth/oauth_cases.py"
+          cd "$RUNNER_TEMP/revenue-gateway"
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/oauth.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/oauth.log"' EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_OAUTH_START_FAILED'; exit 1; fi
+            if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          PYTHONPATH="$src" python3 "$cases"
+          echo 'LOCAL_OAUTH_TWO_TENANT_GATEWAY_PASS'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: revenue-patched-toolchain-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/revenue-upstream-audit/
+          if-no-files-found: warn
+          retention-days: 7
