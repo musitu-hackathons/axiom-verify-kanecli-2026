@@ -10,7 +10,8 @@ const client='fixture_client',verifier='v'.repeat(64),challenge=createHash('sha2
 const auth='Basic '+Buffer.from('resource-client:'+secret).toString('base64');
 let mf;
 async function start(scriptPath){
- mf=new Miniflare({modules:true,scriptPath,compatibilityDate:'2026-09-04',durableObjects:{REVENUE_OAUTH_STATE:{className:'RevenueOAuthState',useSQLite:true}},durableObjectsPersist:p,bindings:{REVENUE_INTROSPECTION_CLIENT_ID:'resource-client',REVENUE_INTROSPECTION_SECRET_SHA256:createHash('sha256').update(secret).digest('hex')}});
+ const names=scriptPath==='issuer_do_harness.mjs'?[scriptPath,'issuer_do.mjs','fixture_schema.mjs','revenue_v2_oauth_worker.mjs']:[scriptPath,'revenue_v2_oauth_worker.mjs'];
+ mf=new Miniflare({resourcePersistencePath:p,workers:[{name:'revenue-issuer',modules:names.map(name=>({type:'ESModule',path:join(process.cwd(),name)})),modulesRoot:process.cwd(),compatibilityDate:'2026-09-04',durableObjects:{REVENUE_OAUTH_STATE:{className:'RevenueOAuthState',useSQLite:true}},bindings:{REVENUE_INTROSPECTION_CLIENT_ID:'resource-client',REVENUE_INTROSPECTION_SECRET_SHA256:createHash('sha256').update(secret).digest('hex')}}]});
  await mf.ready;
 }
 const req=(path,form,headers={})=>mf.dispatchFetch(origin+path,{method:form===undefined?'GET':'POST',headers:{...(form===undefined?{}:{'content-type':'application/x-www-form-urlencoded'}),...headers},body:form===undefined?undefined:new URLSearchParams(form).toString(),redirect:'manual'});
