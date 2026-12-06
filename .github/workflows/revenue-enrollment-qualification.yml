@@ -1,0 +1,23 @@
+name: Revenue one-time enrollment qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-enrollment-qualification.yml'
+      - 'revenue-intelligence/qualification/enrollment/**'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-enrollment-qualification
+  cancel-in-progress: false
+jobs:
+  enrollment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: One-time enrollment state contract
+        run: |
+          PYTHONPATH=revenue-intelligence/source/verification:revenue-intelligence/qualification/enrollment python3 -m unittest discover -s revenue-intelligence/qualification/enrollment -p 'test_*.py' -v
