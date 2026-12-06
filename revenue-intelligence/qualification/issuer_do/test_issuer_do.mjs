@@ -13,7 +13,7 @@ const auth='Basic '+Buffer.from('resource-client:'+secret).toString('base64');
 let child;
 const local='http://127.0.0.1:8787';
 async function start(scriptPath){
- const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {fetch(req,env){const u=new URL(req.url);return entry.fetch(new Request('"+origin+"'+u.pathname+u.search,req),env)}};\n";
+ const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {async fetch(req,env){const u=new URL(req.url);const opts={method:req.method,headers:req.headers};if(req.body){const body=await req.arrayBuffer();if(body.byteLength>8192)return new Response(null,{status:413});opts.body=body;}return entry.fetch(new Request('"+origin+"'+u.pathname+u.search,opts),env)}};\n";
  await writeFile('local_transport.mjs',source);
  await writeFile('wrangler.toml',[
   'name = "revenue-issuer-do-test"',
@@ -93,7 +93,8 @@ try{
  // Exact final module, same persisted namespace; fixture route is absent.
  await start('issuer_do.mjs');
  await active(e,'subject-a');await inactive(a);await inactive(d);
- const denied=await fixture('enroll');assert.equal(denied.status,404);
+ const denied=await fixture('enroll');assert.equal(denied.status,404);await denied.text();
+ const absent=await req('/__fixture');assert.equal(absent.status,404);await absent.text();
  await active(e,'subject-a');
  console.log('ACTUAL_WORKERD_DO_OAUTH_PERSISTENCE_REVOCATION_BOUNDS_CUTOVER_PASS');
 }finally{await stop();await rm(p,{recursive:true,force:true})}
