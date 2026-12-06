@@ -1,5 +1,9 @@
 ## Latest verified continuation — 2026-12-06
 
+PR #279 merged into signed protected main 1c22bee7cda8a1f413609d3cf08385de9f199951, provider response repair 4/4; fresh owner live OAuth dispatch required. PR #277 synchronized to new main, head 49a432bb903852d23bae27b943cd69122c9ecb07, fresh CI/reviewer required. All 400 quantized fictional model outputs produced in 20/20 successful shards (47678310185); aggregate integrity PASS 47679229801, verified archive 16000586201 SHA256 4c17f0c9c96a971e8e9afb605a34d7dff2ae32b39d800970714d3c95ea25a535. 0 independently graded, 27 length-limited, pilot semantic defects recorded. Exact host schema discrepancy confirmed; OAuth retained. Existing V1 unchanged. [Full continuation record](qualification/2026-12-06/CONTINUATION-03.md). V2 RELEASE WITHHELD.
+
+## Latest verified continuation — 2026-12-06
+
 Canonical PR #276 merged, signed main c045082e9085789403cc1dd10e575330d285a4ff, owner live OAuth dispatch absent. Exact issuer/resource contract 5/5 PASS 47673275070. PR #277 head 07189d1be97a51dc60874b5bed345325a6e69030, abuse bounds and migration 18/18 PASS 47674512629; fresh reviewer approval required. Portable config 4/4 tests pass but public schema mismatch HOLD run 47674252383. Full precision behavioral pilot cancelled after 16 outputs, artifact 15997283531 hash verified, 0 independent grades. Separate quantized CPU pilot prepared; not yet qualified. [Full evidence and blockers](qualification/2026-12-06/CONTINUATION-02.md). Existing V1 unchanged; V2 RELEASE WITHHELD.
 
 ## Latest verified checkpoint — multi-milestone continuation, 2026-12-06
