@@ -1,0 +1,74 @@
+name: Revenue trace intake qualification against actual pilot
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-gguf-intake.yml'
+      - 'revenue-intelligence/qualification/model/verify_gguf_traces.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-gguf-intake
+  cancel-in-progress: false
+jobs:
+  trace-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact prior pilot artifact with no forwarded credential
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,urllib.request,urllib.error,pathlib
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15998642335/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(1000001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(1000001)
+          assert hashlib.sha256(raw).hexdigest()=='dae3bab91f4f332df45edcd89411bea51360c5f212eb9ddd787c69a8569a38c0'
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'pilot.zip').write_bytes(raw)
+          PY
+      - name: Actual pilot intake and negative tamper tests
+        env:
+          PYTHONPATH: revenue-intelligence/source/verification:revenue-intelligence/qualification/model
+        run: |
+          python3 revenue-intelligence/qualification/model/verify_gguf_traces.py --mode pilot --output "$RUNNER_TEMP/verified-pilot" "$RUNNER_TEMP/pilot.zip"
+          python3 - <<'PY'
+          import json,os,pathlib,zipfile
+          from verify_gguf_traces import verify,sha,canonical
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with zipfile.ZipFile(p/'pilot.zip') as z:summary=json.loads(z.read('summary.json'));rows=[json.loads(x) for x in z.read('trace.jsonl').splitlines()]
+          def denial(label,items):
+              raw=b''.join(canonical(x)+b'\n' for x in items)
+              s={**summary,'trace_sha256':sha(raw),'outputs':len(items)}
+              path=p/(label+'.zip')
+              with zipfile.ZipFile(path,'w') as z:z.writestr('trace.jsonl',raw);z.writestr('summary.json',json.dumps(s))
+              try:verify([path],'pilot')
+              except ValueError:print('DENIED='+label)
+              else:raise RuntimeError('tamper accepted')
+          denial('duplicate_case',[rows[0],*rows[:-1]])
+          denial('missing_case',rows[:-1])
+          denial('modified_response',[{**rows[0],'response':'fabricated'},*rows[1:]])
+          # Even rehashing a substituted prompt cannot match frozen source.
+          a=dict(rows[0]);a['messages']=[{'role':'user','content':'substituted'}];a['prompt_sha256']=sha(canonical(a['messages']));a['trace_sha256']=sha(canonical({k:v for k,v in a.items() if k!='trace_sha256'}))
+          denial('rehashed_prompt',[a,*rows[1:]])
+          print('ACTUAL_PILOT_INTAKE_AND_TAMPER_DENIAL_PASS')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-verified-pilot-intake-${{ github.sha }}
+          path: ${{ runner.temp }}/verified-pilot/
+          if-no-files-found: error
+          retention-days: 7
