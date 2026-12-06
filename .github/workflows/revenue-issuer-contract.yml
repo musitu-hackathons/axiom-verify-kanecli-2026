@@ -1,0 +1,43 @@
+name: Revenue exact issuer and resource interoperability
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-issuer-contract.yml'
+      - 'revenue-intelligence/qualification/issuer_contract/**'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-issuer-contract
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: c045082e9085789403cc1dd10e575330d285a4ff
+          path: canonical-issuer
+          persist-credentials: false
+      - name: Verify exact issuer and resource source
+        run: |
+          set -euo pipefail
+          test "$(git -C canonical-issuer rev-parse HEAD)" = c045082e9085789403cc1dd10e575330d285a4ff
+          test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_worker.mjs)" = f2b7fe9d8bae342da163cc49d478f9a43b046afa
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          r=pathlib.Path('revenue-intelligence/source')
+          raw=(r/'SOURCE-SHA256.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='e9f9a82dd819bf5784b819c40947a72f762116d74e6de98acc80b7a301ca5c1f'
+          for n,d in json.loads(raw).items():assert hashlib.sha256((r/n).read_bytes()).hexdigest()==d,n
+          PY
+      - name: Actual issuer token exchange and resource policy with fresh introspection
+        env:
+          CANONICAL_ISSUER_ROOT: ${{ github.workspace }}/canonical-issuer
+          PYTHONPATH: revenue-intelligence/source/verification
+        run: python3 revenue-intelligence/qualification/issuer_contract/test_issuer_resource_contract.py
