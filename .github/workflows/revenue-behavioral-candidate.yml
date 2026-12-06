@@ -1,0 +1,89 @@
+name: Revenue candidate behavioral execution with integrity pilot
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-behavioral-candidate.yml'
+      - 'revenue-intelligence/qualification/model/run_candidate.py'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-candidate-behavioral
+  cancel-in-progress: false
+jobs:
+  pin-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      revision: ${{ steps.pin.outputs.revision }}
+    steps:
+      - id: pin
+        run: |
+          python3 - <<'PY'
+          import json,re,os,urllib.request
+          with urllib.request.urlopen('https://huggingface.co/api/models/Qwen/Qwen2.5-1.5B-Instruct',timeout=25) as r:o=json.load(r)
+          sha=o['sha'];assert re.fullmatch('[0-9a-f]{40}',sha)
+          assert not o.get('gated') and not o.get('private') and o.get('cardData',{}).get('license')=='apache-2.0'
+          print('MODEL_REVISION='+sha)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('revision='+sha+'\n')
+          PY
+  pilot:
+    needs: pin-model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run 40 actual fictional pilot outputs
+        env:
+          MODEL_REVISION: ${{ needs.pin-model.outputs.revision }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/model-env"
+          source "$RUNNER_TEMP/model-env/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
+          python -m pip install transformers==4.51.3 huggingface-hub==0.30.2 safetensors==0.5.3
+          python revenue-intelligence/qualification/model/run_candidate.py --shard 0 --revision "$MODEL_REVISION" --output "$RUNNER_TEMP/trace-0.jsonl"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: candidate-traces-0
+          path: ${{ runner.temp }}/trace-0.jsonl
+          retention-days: 7
+          if-no-files-found: warn
+  remaining:
+    needs: [pin-model,pilot]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute candidate skill tasks (not installed ChatGPT)
+        env:
+          MODEL_REVISION: ${{ needs.pin-model.outputs.revision }}
+          SHARD: ${{ matrix.shard }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/model-env"
+          source "$RUNNER_TEMP/model-env/bin/activate"
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
+          python -m pip install transformers==4.51.3 huggingface-hub==0.30.2 safetensors==0.5.3
+          python revenue-intelligence/qualification/model/run_candidate.py --shard "$SHARD" --revision "$MODEL_REVISION" --output "$RUNNER_TEMP/trace-$SHARD.jsonl"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: candidate-traces-${{ matrix.shard }}
+          path: ${{ runner.temp }}/trace-${{ matrix.shard }}.jsonl
+          retention-days: 7
+          if-no-files-found: warn
