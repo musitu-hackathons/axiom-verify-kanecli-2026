@@ -27,4 +27,9 @@ class Default(core.Default):
             now=int(time.time())
             return Result(200,json.dumps({'active':True,'iss':'https://issuer.invalid','aud':'https://127.0.0.1/mcp','sub':'alice','client_id':'test-client','token_type':'Bearer','scope':'revenue.review','iat':now-1,'exp':now+60}))
         core.fetch=issuer
+        # Local Miniflare can lose the connection when an unknown POST path returns
+        # before consuming the body. Drain only removed bootstrap paths in this
+        # synthetic harness, then exercise the actual runtime's denial response.
+        if urlsplit(request.url).path in ('/__custodian_enroll','/__tenant_enroll') and request.method=='POST':
+            await request.text()
         return await super().fetch(request)
