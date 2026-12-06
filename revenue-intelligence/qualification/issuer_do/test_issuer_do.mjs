@@ -1,21 +1,50 @@
-import {Miniflare} from 'miniflare';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const p=await mkdtemp(join(tmpdir(),'revenue-issuer-do-'));
 const origin='https://revenue-v2-auth.mftintelligence.com',resource='https://revenue-v2-stage.mftintelligence.com/mcp',callback='https://chatgpt.com/connector/oauth/revenue-test';
 const client='fixture_client',verifier='v'.repeat(64),challenge=createHash('sha256').update(verifier).digest('base64url'),secret='s'.repeat(64);
 const auth='Basic '+Buffer.from('resource-client:'+secret).toString('base64');
-let mf;
+let child;
+const local='http://127.0.0.1:8787';
 async function start(scriptPath){
- const names=scriptPath==='issuer_do_harness.mjs'?[scriptPath,'issuer_do.mjs','fixture_schema.mjs','revenue_v2_oauth_worker.mjs']:[scriptPath,'revenue_v2_oauth_worker.mjs'];
- mf=new Miniflare({resourcePersistencePath:p,workers:[{name:'revenue-issuer',modules:names.map(name=>({type:'ESModule',path:join(process.cwd(),name)})),modulesRoot:process.cwd(),compatibilityDate:'2026-09-04',durableObjects:{REVENUE_OAUTH_STATE:{className:'RevenueOAuthState',useSQLite:true}},bindings:{REVENUE_INTROSPECTION_CLIENT_ID:'resource-client',REVENUE_INTROSPECTION_SECRET_SHA256:createHash('sha256').update(secret).digest('hex')}}]});
- await mf.ready;
+ const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {fetch(req,env){const u=new URL(req.url);return entry.fetch(new Request('"+origin+"'+u.pathname+u.search,req),env)}};\n";
+ await writeFile('local_transport.mjs',source);
+ await writeFile('wrangler.toml',[
+  'name = "revenue-issuer-do-test"',
+  'main = "local_transport.mjs"',
+  'compatibility_date = "2026-09-04"',
+  'workers_dev = false','preview_urls = false',
+  '[vars]','REVENUE_INTROSPECTION_CLIENT_ID = "resource-client"',
+  'REVENUE_INTROSPECTION_SECRET_SHA256 = "'+createHash('sha256').update(secret).digest('hex')+'"',
+  '[[durable_objects.bindings]]','name = "REVENUE_OAUTH_STATE"','class_name = "RevenueOAuthState"',
+  '[[migrations]]','tag = "v1"','new_sqlite_classes = ["RevenueOAuthState"]',''
+ ].join('\n'));
+ child=spawn('./node_modules/.bin/wrangler',['dev','--local','--ip','127.0.0.1','--port','8787','--persist-to',p],{detached:true,stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
+ for(let i=0;i<80;i++){
+  if(child.exitCode!==null)throw Error('local runtime terminated');
+  try{const r=await fetch(local+'/.well-known/oauth-authorization-server',{signal:AbortSignal.timeout(1000)});if([200,503].includes(r.status)){await r.text();return}}catch{}
+  await delay(500)
+ }
+ throw Error('local runtime readiness timeout')
 }
-const req=(path,form,headers={})=>mf.dispatchFetch(origin+path,{method:form===undefined?'GET':'POST',headers:{...(form===undefined?{}:{'content-type':'application/x-www-form-urlencoded'}),...headers},body:form===undefined?undefined:new URLSearchParams(form).toString(),redirect:'manual'});
-const fixture=op=>mf.dispatchFetch(origin+'/__fixture',{method:'POST',headers:{authorization:'Bearer local-fixture-only'},body:op,redirect:'manual'});
+async function stop(){
+ if(!child)return;
+ const c=child;child=undefined;
+ if(c.exitCode===null){
+  try{process.kill(-c.pid,'SIGTERM')}catch{}
+  await Promise.race([once(c,'exit'),delay(4000)]);
+  if(c.exitCode===null){try{process.kill(-c.pid,'SIGKILL')}catch{}}
+ }
+ await delay(300)
+}
+const req=(path,form,headers={})=>fetch(local+path,{method:form===undefined?'GET':'POST',headers:{...(form===undefined?{}:{'content-type':'application/x-www-form-urlencoded'}),...headers},body:form===undefined?undefined:new URLSearchParams(form).toString(),redirect:'manual'});
+const fixture=op=>fetch(local+'/__fixture',{method:'POST',headers:{authorization:'Bearer local-fixture-only'},body:op,redirect:'manual'});
 async function ok(op){const r=await fixture(op);assert.equal(r.status,200,op+': '+await r.text())}
 const params=(x={})=>new URLSearchParams({response_type:'code',client_id:client,redirect_uri:callback,resource,scope:'revenue.review',code_challenge:challenge,code_challenge_method:'S256',state:'fixture-state',...x});
 async function begin(x={}){return req('/oauth/authorize?'+params(x))}
@@ -60,11 +89,11 @@ try{
  assert.ok(concurrent.every(r=>[200,429].includes(r.status)));assert.ok(concurrent.some(r=>r.status===429));
  for(const r of concurrent)await r.text();
  const n=await (await fixture('count')).json();assert.equal(n.flows,40);
- await mf.dispose();mf=undefined;
+ await stop();
  // Exact final module, same persisted namespace; fixture route is absent.
  await start('issuer_do.mjs');
  await active(e,'subject-a');await inactive(a);await inactive(d);
  const denied=await fixture('enroll');assert.equal(denied.status,404);
  await active(e,'subject-a');
  console.log('ACTUAL_WORKERD_DO_OAUTH_PERSISTENCE_REVOCATION_BOUNDS_CUTOVER_PASS');
-}finally{if(mf)await mf.dispose();await rm(p,{recursive:true,force:true})}
+}finally{await stop();await rm(p,{recursive:true,force:true})}
