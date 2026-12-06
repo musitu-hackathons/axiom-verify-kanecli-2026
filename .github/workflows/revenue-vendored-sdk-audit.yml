@@ -1,0 +1,88 @@
+name: Revenue vendored runtime SDK provenance
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-vendored-sdk-audit.yml'
+permissions:
+  actions: read
+concurrency:
+  group: revenue-vendored-sdk-audit
+  cancel-in-progress: false
+jobs:
+  sdk-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read exact built bundle and compare to registry wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,re,urllib.error,urllib.request,zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def get(url,headers={},limit=5_000_000):
+              with op.open(urllib.request.Request(url,headers=headers),timeout=25) as r:
+                  data=r.read(limit+1);assert len(data)<=limit
+                  return data
+          try:
+              raw=get('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15995738165/zip',{'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              raw=get(loc)
+          sha=lambda x:hashlib.sha256(x).hexdigest()
+          assert sha(raw)=='b66889f7a618f5df2cb0a38adbb9baa0be4e86fc34e077f1406d4272d6ad12d5'
+          p=json.loads(get('https://pypi.org/pypi/workers-runtime-sdk/1.9.7/json',{'Accept':'application/json'}))
+          assert p['info']['name']=='workers-runtime-sdk' and p['info']['version']=='1.9.7'
+          urls=[x for x in p['urls'] if x['packagetype']=='bdist_wheel' and x['filename'].endswith('-py3-none-any.whl') and not x.get('yanked')]
+          assert len(urls)==1
+          wheel=urls[0];u=urlsplit(wheel['url'])
+          assert u.scheme=='https' and u.hostname=='files.pythonhosted.org' and not u.username and not u.password
+          w=get(wheel['url']);assert sha(w)==wheel['digests']['sha256']
+          print('REGISTRY_WHEEL_SHA256='+sha(w))
+          print('REGISTRY_WHEEL_VERSION=1.9.7')
+          report={}
+          with zipfile.ZipFile(io.BytesIO(raw)) as z,zipfile.ZipFile(io.BytesIO(w)) as wheelzip:
+              assert z.testzip() is None and wheelzip.testzip() is None
+              m=json.loads(z.read('BUILD-SHA256.json'));assert len(m)==89 and sha(z.read('BUILD-SHA256.json'))=='429fff1a45c0bbe107ebba8e1b3f4cb4e30d9f95314f9df1cd1b7dc3f023efc1'
+              assert all(sha(z.read(n))==d for n,d in m.items())
+              wn=set(wheelzip.namelist())
+              for variant in ('oauth','witness'):
+                  prefix=variant+'/python_modules/'
+                  same=[];changed=[];generated=[]
+                  for n,d in m.items():
+                      if not n.startswith(prefix):continue
+                      relative=n[len(prefix):]
+                      if relative not in wn:generated.append(relative)
+                      elif sha(wheelzip.read(relative))==d:same.append(relative)
+                      else:changed.append(relative)
+                  report[variant]={'same':same,'changed':changed,'generated_or_not_in_wheel':generated}
+                  print('SDK_'+variant.upper()+'_MATCHED='+str(len(same)))
+                  print('SDK_'+variant.upper()+'_CHANGED='+str(len(changed)))
+                  print('SDK_'+variant.upper()+'_GENERATED='+str(len(generated)))
+                  print('SDK_'+variant.upper()+'_DIFFERENCES='+json.dumps({'changed':changed,'generated':generated},sort_keys=True))
+                  meta=z.read(prefix+'workers_runtime_sdk-1.9.7.dist-info/METADATA').decode()
+                  assert re.search(r'^License-Expression: MIT$',meta,re.M)
+                  license_name=prefix+'workers_runtime_sdk-1.9.7.dist-info/licenses/LICENSE'
+                  assert license_name in m
+                  print('SDK_'+variant.upper()+'_MIT_LICENSE_PRESENT=TRUE')
+          req=urllib.request.Request('https://api.osv.dev/v1/query',data=json.dumps({'package':{'name':'workers-runtime-sdk','ecosystem':'PyPI'},'version':'1.9.7'}).encode(),headers={'Content-Type':'application/json','User-Agent':'MUSITU-Revenue-SDK-Audit/2.0'},method='POST')
+          with op.open(req,timeout=20) as r:osv=json.loads(r.read(2_000_001))
+          ids=[v['id'] for v in osv.get('vulns',[])]
+          print('VENDORED_SDK_OSV_ADVISORIES='+json.dumps(ids))
+          out=Path(os.environ['RUNNER_TEMP'])/'sdk-audit';out.mkdir()
+          (out/'sdk-provenance.json').write_text(json.dumps({'bundle_sha256':sha(raw),'registry_wheel_sha256':sha(w),'registry_wheel_url':wheel['url'],'license_expression':'MIT','module_comparison':report,'osv_advisories':ids,'release_authority':'NONE'},sort_keys=True,indent=2)+'\n')
+          print('SDK_AUDIT_RECORDED_NO_RELEASE_AUTHORITY')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-vendored-sdk-provenance-${{ github.sha }}
+          path: ${{ runner.temp }}/sdk-audit/
+          if-no-files-found: error
+          retention-days: 7
