@@ -48,12 +48,15 @@ jobs:
           PY
       - name: Verify original provenance and all 400 exact frozen prompt and worksheet bindings
         env:
-          PYTHONPATH: frozen-behavior/revenue-intelligence/source/verification:frozen-behavior/revenue-intelligence/qualification/model
+          PYTHONPATH: frozen-behavior/revenue-intelligence/source/verification:revenue-intelligence/qualification/model
         run: |
           set -euo pipefail
           test "$(git -C frozen-behavior rev-parse HEAD)" = 455ed05ba1f4d514fd0a5723b2b5e634fafc981c
+          test "$(git hash-object revenue-intelligence/qualification/model/verify_gguf_traces.py)" = 770ec6dbc61bd33c90510c661beaa13ed76a77c6
           python3 - <<'PY'
           import json,os,pathlib,zipfile
+          import verify_gguf_traces
+          verify_gguf_traces.ROOT=pathlib.Path('frozen-behavior/revenue-intelligence/source').resolve()
           from verify_gguf_traces import fixtures,messages,sha,parse,canonical,PIN,echo
           from behavioral_protocol import DIMENSIONS,load_inventory
           out=pathlib.Path(os.environ['RUNNER_TEMP'])/'behavior-retention'
