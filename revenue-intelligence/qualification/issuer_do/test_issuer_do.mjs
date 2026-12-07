@@ -16,17 +16,20 @@ let child;
 const local='http://127.0.0.1:8787';
 async function start(scriptPath){
  // Local transport consumes the incoming socket-backed body before calling the
- // exact issuer, including early-denial paths. No auth or body rewriting.
+ // exact issuer for the fixture route, including early-denial paths. Preserve OAuth request transport.
  const source=`import entry,{RevenueOAuthState} from './${scriptPath}';
 export {RevenueOAuthState};
 export default {async fetch(req,env){
  const u=new URL(req.url);
  if(u.hostname!=='127.0.0.1'&&u.hostname!=='localhost')return new Response(null,{status:403});
  const url='${origin}'+u.pathname+u.search;
- const headers=new Headers(req.headers);headers.delete('content-length');
- const body=req.body?await req.arrayBuffer():undefined;
- if(body&&body.byteLength>65536)return new Response(null,{status:413});
- return entry.fetch(new Request(url,{method:req.method,headers,body}),env)
+ if(u.pathname==='/__revenue_qualification'&&req.method==='POST'){
+  const headers=new Headers(req.headers);headers.delete('content-length');
+  const body=req.body?await req.arrayBuffer():undefined;
+  if(body&&body.byteLength>65536)return new Response(null,{status:413});
+  return entry.fetch(new Request(url,{method:req.method,headers,body}),env);
+ }
+ return entry.fetch(new Request(url,req),env)
 }};
 `;
  await writeFile('local_transport.mjs',source);
