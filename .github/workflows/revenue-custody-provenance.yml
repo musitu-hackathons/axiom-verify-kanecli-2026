@@ -1,0 +1,27 @@
+name: Revenue custody artifact provenance qualification
+on:
+  push:
+    branches: [review/revenue-custody-provenance-20261207, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/origin_handoff/custody_provenance.py'
+      - 'revenue-intelligence/qualification/origin_handoff/test_custody_provenance.py'
+      - '.github/workflows/revenue-custody-provenance.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/origin_handoff/custody_provenance.py'
+      - 'revenue-intelligence/qualification/origin_handoff/test_custody_provenance.py'
+      - '.github/workflows/revenue-custody-provenance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-custody-provenance-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s revenue-intelligence/qualification/origin_handoff -p test_custody_provenance.py -v
