@@ -1,0 +1,11 @@
+{
+  "run_id": 47934146182,
+  "artifact_id": 16109584375,
+  "head_sha": "858b274c4a7dc668512b558ceaefa8d0494533f5",
+  "archive_sha256": "894751f74ea11bf6a53af8ca2943a494f791b2b4e9d654e5c3e7c5db6b6a0914",
+  "manifest_sha256": "4bb64fdfa180367a8ffaca8108304259c5794a5395e44876e8041d6750c33467",
+  "role_pins": {
+    "issuer": "bd457aa6f051259faa6091f7b0d7db7e2cf4a041be1092179f05425314599733",
+    "resource": "08d8b7e68ed2cebd26739ea661eb7e3145a18127464fbd3bece111f488b95d53"
+  }
+}
