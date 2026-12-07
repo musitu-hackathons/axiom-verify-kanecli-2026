@@ -4,8 +4,6 @@ Issuer, resource, SQLite DOs run real workerd; witness fixture is same-process s
 import json,re
 from urllib.parse import urlsplit
 from workers import Response
-from js import Object
-from pyodide.ffi import to_js
 import cloudflare_oauth_gateway as core
 from oauth_probe import ProbeWitness,ProbeReview,Result
 ISSUER='https://revenue-v2-auth.mftintelligence.com'
@@ -31,9 +29,9 @@ class Default(core.Default):
                 # Forward exact method, authorization, media type and body.
                 # AbortSignal is deliberately not serialized across the local service boundary.
                 headers={'Authorization':str(opts.headers.Authorization),'Content-Type':str(getattr(opts.headers,'Content-Type')),'Accept':str(opts.headers.Accept)}
-                forwarded=to_js({'method':str(opts.method),'redirect':'error','headers':headers,'body':str(opts.body)},dict_converter=Object.fromEntries)
                 print('LOCAL_ISSUER_REQUEST_READY')
-                response=await self.env.LOCAL_ISSUER.fetch(url,forwarded)
+                # workers-runtime-sdk 1.9.2 wraps fetcher.fetch(resource, **options).
+                response=await self.env.LOCAL_ISSUER.fetch(url,method=str(opts.method),redirect='error',headers=headers,body=str(opts.body))
                 print('LOCAL_ISSUER_INTROSPECTION_HTTP='+str(response.status))
                 return response
             except Exception as e:
