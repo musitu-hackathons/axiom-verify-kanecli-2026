@@ -4,7 +4,7 @@ Issuer, resource, SQLite DOs run real workerd; witness fixture is same-process s
 import json
 from urllib.parse import urlsplit
 from workers import Response
-from js import fetch as network_fetch
+from js import Request
 import cloudflare_oauth_gateway as core
 from oauth_probe import ProbeWitness,ProbeReview,Result
 ISSUER='https://revenue-v2-auth.mftintelligence.com'
@@ -25,6 +25,13 @@ class Default(core.Default):
             return Response('ok' if await stub.seed(d['tenant'],d['body']) else 'fail')
         async def issuer(url,opts):
             if url!=ISSUER+'/oauth/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='error':return Result(403,'')
-            return await network_fetch('http://127.0.0.1:8788/oauth/introspect',opts)
+            # Local service binding, not global fetch to a production hostname.
+            try:
+                response=await self.env.LOCAL_ISSUER.fetch(Request.new(url,opts))
+                print('LOCAL_ISSUER_INTROSPECTION_HTTP='+str(response.status))
+                return response
+            except Exception as e:
+                print('LOCAL_ISSUER_TRANSPORT_ERROR='+type(e).__name__)
+                raise
         core.fetch=issuer
         return await super().fetch(LocalRequest(request))

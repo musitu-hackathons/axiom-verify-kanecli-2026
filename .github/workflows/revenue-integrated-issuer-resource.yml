@@ -118,6 +118,9 @@ jobs:
           [[migrations]]
           tag = "v1"
           new_sqlite_classes = ["ProbeReview", "ProbeWitness"]
+          [[services]]
+          binding = "LOCAL_ISSUER"
+          service = "revenue-local-integrated-issuer"
           TOML
           python3 - <<'PY'
           import hashlib,json,os
