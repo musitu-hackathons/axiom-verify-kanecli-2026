@@ -1,0 +1,40 @@
+name: Revenue canonical scan metadata diagnostic
+on:
+  push:
+    branches: [review/revenue-cross-account-bridge-20261207]
+    paths: ['.github/workflows/revenue-cross-account-scan-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 8c23964e609c16e9cb5f5217be6a16c1d4b054c0
+          persist-credentials: false
+      - name: Report only rule and file metadata; never output matching material
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          set +e
+          "$RUNNER_TEMP/gitleaks" dir . --redact=100 --no-banner --report-format=json --report-path="$RUNNER_TEMP/scan.json" >"$RUNNER_TEMP/scan.log" 2>&1
+          status=$?
+          set -e
+          python3 - "$status" <<'PY'
+          import json,os,pathlib,sys
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'scan.json'
+          assert p.is_file(),'SCAN_REPORT_UNAVAILABLE'
+          rows=json.loads(p.read_text())
+          assert isinstance(rows,list),'SCAN_REPORT_INVALID'
+          print('SCAN_EXIT='+sys.argv[1])
+          for r in rows:
+              print(json.dumps({k:r.get(k) for k in ('RuleID','File','StartLine','EndLine')}))
+          p.unlink()
+          PY
+          rm -f "$RUNNER_TEMP/scan.log"
+          test "$status" -eq 0 || test "$status" -eq 1
