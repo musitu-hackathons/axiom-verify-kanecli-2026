@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-07 (topology PASS; edge absence guard repaired)
+
+Actual original-zone topology run 47918314167 job 146974185507 PASS; issuer unbound, resource exact existing deny-all canary with zero bindings and previews/workers.dev disabled. Preserve canary; no provider mutation. Draft canonical PR296 head `5b14571c70b2e940708ac2f40fcad72f0424ba17`: exact provider response red/green 3/3, missing/null success response no longer treated as name absence; tests/source blobs match local. Fresh CI 47919189489 pending at observation. Atomic create-only/collision and uncertain closure ownership remain open, independent review required. [Full evidence](qualification/2026-12-07/CONTINUATION-19.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-07 (owner Actions startup failure; edge custody preparation)
 
 Owner topology run 47900159421 on canonical protected main `5bdf58bb410f42a09fab22c08a855fd0db4a5366` completed `startup_failure`, zero jobs, no provider execution; diagnostic endpoint unavailable. Restore GitHub Actions startup and successful owner-only read-only topology. Canonical [draft PR #296](https://github.com/evansmusitu/mft-axiom-build/pull/296) head `7f6d834b4026ddf925b5b293ca7f86de07cb1ac5` implements disabled edge key custody and public-only handoff, exact local red/green 3/3; full CI, independent review and live provider qualification pending. No new provider mutations, D1 migration already PASS. [Full evidence](qualification/2026-12-07/CONTINUATION-18.md). V2 RELEASE WITHHELD.
