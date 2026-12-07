@@ -4,6 +4,15 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {once} from 'node:events';
 import {webcrypto,createHash,randomUUID} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {test} from 'node:test';
+// This runtime qualification needs the separately prepared exact-lock fixture directory.
+// The dedicated workflow executes it directly; generic Node discovery records the separation.
+if(process.env.NODE_TEST_CONTEXT){
+ test('standalone workerd qualification', {skip:'Run via the dedicated locked workerd workflow with prepared issuer/schema fixtures'},()=>{});
+}else{
+ await qualify();
+}
+async function qualify(){
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const pair=await webcrypto.subtle.generateKey('Ed25519',true,['sign','verify']);
 const pk=Buffer.from(await webcrypto.subtle.exportKey('spki',pair.publicKey)).toString('base64');
@@ -74,3 +83,5 @@ try{
  console.log('ACTUAL_WORKERD_D1_BRIDGE_PUBLIC_ISSUER_PKCE_REVOCATION_PASS');
  console.log('ACTUAL_D1_ATOMIC_CONCURRENT_REPLAY_1_ACCEPT_11_DENY');
 }finally{for(const p of procs.reverse()){if(p.exitCode===null){try{process.kill(-p.pid,'SIGTERM')}catch{}await Promise.race([once(p,'exit'),delay(4000)]);if(p.exitCode===null)try{process.kill(-p.pid,'SIGKILL')}catch{}}}}
+
+}
