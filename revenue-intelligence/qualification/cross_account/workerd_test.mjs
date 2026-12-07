@@ -21,9 +21,10 @@ const c={role:'issuer',publicOrigin:'https://revenue-v2-auth.mftintelligence.com
 const resource='https://revenue-v2-stage.mftintelligence.com/mcp';
 const callback='https://chatgpt.com/connector/oauth/revenue-qualification';
 const secret='synthetic-introspection-secret',client='qual_bridge',member='a'.repeat(64);
-const raw=await readFile('bridge.mjs','utf8'),issuer=await readFile('issuer.mjs','utf8');
-const frontSrc="import {front} from './bridge.mjs'; export default {async fetch(req,env){const key=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(env.SK),c=>c.charCodeAt(0)),'Ed25519',false,['sign']);return front(req,JSON.parse(env.CONFIG),key,r=>env.ORIGIN.fetch(r))}};";
-const originSrc="import {origin,claimD1} from './bridge.mjs';import issuer from './issuer.mjs';export default {async fetch(req,env){const key=await crypto.subtle.importKey('spki',Uint8Array.from(atob(env.PK),c=>c.charCodeAt(0)),'Ed25519',false,['verify']);return origin(req,JSON.parse(env.CONFIG),key,(n,e)=>claimD1(env.REVENUE_OAUTH_DB,n,e),r=>issuer.fetch(r,env))}};";
+const raw=await readFile('bridge.mjs','utf8'),entries=await readFile('entrypoints.mjs','utf8'),issuer=await readFile('issuer.mjs','utf8');
+const frontSrc="import {frontHandler} from './entrypoints.mjs'; export default {async fetch(req,env){return frontHandler(req,env,r=>env.ORIGIN.fetch(r))}};";
+const originSrc="import {originHandler} from './entrypoints.mjs';import issuer from './issuer.mjs';export default {async fetch(req,env){return originHandler(req,env,r=>issuer.fetch(r,env))}};";
+const common={BRIDGE_ENABLED:'true',BRIDGE_ROLE:c.role,BRIDGE_PUBLIC_ORIGIN:c.publicOrigin,BRIDGE_UPSTREAM_ORIGIN:c.upstreamOrigin};
 const wrangler=process.cwd()+'/node_modules/.bin/wrangler';
 const procs=[];
 const configText=(name,main,vars,extra='')=>['name = '+JSON.stringify(name),'main = '+JSON.stringify(main),'compatibility_date = "2026-09-04"','workers_dev = false','preview_urls = false','[vars]',...Object.entries(vars).map(([k,v])=>k+' = '+JSON.stringify(v)),extra,''].join('\n');
@@ -36,13 +37,13 @@ async function start(args,url){
 const translate=(origin,url,init={})=>fetch(origin+new URL(url).pathname+new URL(url).search,{...init,redirect:'manual'});
 try{
  await mkdir('front');await mkdir('origin');
- await writeFile('front/bridge.mjs',raw);await writeFile('origin/bridge.mjs',raw);await writeFile('origin/issuer.mjs',issuer);
+ await writeFile('front/bridge.mjs',raw);await writeFile('origin/bridge.mjs',raw);await writeFile('front/entrypoints.mjs',entries);await writeFile('origin/entrypoints.mjs',entries);await writeFile('origin/issuer.mjs',issuer);
  // Local ingress translation only; bridge reconstructs and authenticates the fixed public/upstream origins.
  const wrapper=(src,publicOrigin)=>src.replace('async fetch(req,env){','async fetch(req,env){const u=new URL(req.url);const bytes=req.body?await req.arrayBuffer():undefined;req=new Request('+JSON.stringify(publicOrigin)+'+u.pathname+u.search,{method:req.method,headers:req.headers,...(bytes===undefined?{}:{body:bytes}),redirect:"manual"});');
  await writeFile('front/entry.mjs',wrapper(frontSrc,c.publicOrigin));await writeFile('origin/entry.mjs',wrapper(originSrc,c.upstreamOrigin));
  const dbid=randomUUID();
- await writeFile('front/wrangler.toml',configText('revenue-bridge-local-front','entry.mjs',{CONFIG:JSON.stringify(c),SK:sk},'[[services]]\nbinding = "ORIGIN"\nservice = "revenue-bridge-local-origin"'));
- await writeFile('origin/wrangler.toml',configText('revenue-bridge-local-origin','entry.mjs',{CONFIG:JSON.stringify(c),PK:pk,REVENUE_INTROSPECTION_CLIENT_ID:'resource-client',REVENUE_INTROSPECTION_SECRET_SHA256:hash(secret)},'[[d1_databases]]\nbinding = "REVENUE_OAUTH_DB"\ndatabase_name = "bridge-local-db"\ndatabase_id = "'+dbid+'"'));
+ await writeFile('front/wrangler.toml',configText('revenue-bridge-local-front','entry.mjs',{...common,BRIDGE_SIGNING_PKCS8_B64:sk},'[[services]]\nbinding = "ORIGIN"\nservice = "revenue-bridge-local-origin"'));
+ await writeFile('origin/wrangler.toml',configText('revenue-bridge-local-origin','entry.mjs',{...common,BRIDGE_VERIFY_SPKI_B64:pk,BRIDGE_VERIFY_SPKI_SHA256:createHash('sha256').update(Buffer.from(pk,'base64')).digest('hex'),REVENUE_INTROSPECTION_CLIENT_ID:'resource-client',REVENUE_INTROSPECTION_SECRET_SHA256:hash(secret)},'[[d1_databases]]\nbinding = "REVENUE_OAUTH_DB"\ndatabase_name = "bridge-local-db"\ndatabase_id = "'+dbid+'"\n[[d1_databases]]\nbinding = "REVENUE_BRIDGE_DB"\ndatabase_name = "bridge-local-db"\ndatabase_id = "'+dbid+'"'));
  const schema=JSON.parse(await readFile('schema.json','utf8'));
  const now=Math.floor(Date.now()/1000);
  const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
