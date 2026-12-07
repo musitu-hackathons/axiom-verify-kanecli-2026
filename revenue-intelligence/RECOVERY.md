@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-08 (live edge custody PASS; PR12/13 merged)
+
+Actual owner probe 47933773518 and custody 47934146182 SUCCESS; provider 412 collision proof and both disabled edge Workers verified, public artifact 16109584375 authenticated download and exact hash checked. Independent live pin approval requested PR13 comment 7498556922; source approval alone insufficient. PR12/13 independently approved and normal squash merged `69f07538fa4efad1cf365a31df5a0ef8b51b7947` / `ca64054f448f834382006bdfed373d6dd60e7bed`; postmerge checks pending. No repeat probe/custody/migration. [Full evidence](qualification/2026-12-07/CONTINUATION-24.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-07 (custody provenance CI PASS; owner probe and independent reviews outstanding)
 
 Canonical PR296 merged `858b274c4a7dc668512b558ceaefa8d0494533f5`, three postmerge runs PASS, no owner probe dispatch observed. PR12 exact head `a01f7fca6a733211fdd77dcc039397ad07b1b9ff` actual locked local workerd/D1 and all three PR workflows PASS. New [PR13](https://github.com/musitu-hackathons/axiom-verify-kanecli-2026/pull/13) exact head `51047205d17234cdecd915e4dd564792a50670bf` custody receipt red 24 failures / green 6/6; three observed PR workflows PASS. PR12/13 independent approvals absent; no live custody artifact or authenticated acquisition proven. V1 provider metadata verified unchanged PRIVATE 1.0.0. [Full continuation](qualification/2026-12-07/CONTINUATION-23.md). V2 RELEASE WITHHELD.
