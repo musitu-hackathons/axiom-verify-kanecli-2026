@@ -81,3 +81,10 @@ test('D1 claim uses atomic insert and bounded expiry cleanup',async()=>{
  assert.ok(statements.some(s=>s.includes('ON CONFLICT')&&s.includes('DO NOTHING')));
  assert.ok(statements.some(s=>s.includes('LIMIT 128')));
 });
+
+test('canonical Accept default survives transport-added header normalization',async()=>{
+ const f=fixture();const r=await f.issue(new Request(pub+'/.well-known/oauth-authorization-server'),async req=>{
+  assert.equal(req.headers.get('accept'),'*/*');return f.send(req);
+ });
+ assert.equal(r.status,200);assert.equal(f.calls[0].headers.get('accept'),'*/*');
+});

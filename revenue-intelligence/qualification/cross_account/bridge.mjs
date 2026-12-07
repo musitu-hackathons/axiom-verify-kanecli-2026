@@ -26,6 +26,9 @@ function permitted(role,method,u){
 function clean(h){
  const out=new Headers();
  for(const k of requestHeaders){const v=h.get(k);if(v!==null){if(v.length>8192)throw Error('header bound');out.set(k,v)}}
+ // Fetch transports may synthesize Accept: */*. Canonicalize that standard
+ // default at both ends rather than signing an absent value.
+ if(!out.has('accept'))out.set('accept','*/*');
  return out;
 }
 async function body(req){
