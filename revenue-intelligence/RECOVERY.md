@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-07 (conditional create probe and initial-owner evidence gate)
+
+Canonical draft PR296 exact head `4dfe222934fe176a5c3af072ee7b8da649588098`, actual GitHub CI 47920708016 job 146982622772 18/18 PASS, other CI pending at observation. Strict not-found validation, per-attempt custody pin before closure, conditional upload and isolated owner-only live precondition probe now implemented; custody requires successful exact current-main probe and topology 47918314167. First owner attempt only, no reruns. No actual probe or new provider writes; independent review, protected merge and owner dispatch required. V1 private metadata freshly confirmed unchanged. [Full evidence](qualification/2026-12-07/CONTINUATION-20.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-07 (topology PASS; edge absence guard repaired)
 
 Actual original-zone topology run 47918314167 job 146974185507 PASS; issuer unbound, resource exact existing deny-all canary with zero bindings and previews/workers.dev disabled. Preserve canary; no provider mutation. Draft canonical PR296 head `5b14571c70b2e940708ac2f40fcad72f0424ba17`: exact provider response red/green 3/3, missing/null success response no longer treated as name absence; tests/source blobs match local. Fresh CI 47919189489 pending at observation. Atomic create-only/collision and uncertain closure ownership remain open, independent review required. [Full evidence](qualification/2026-12-07/CONTINUATION-19.md). V2 RELEASE WITHHELD.
