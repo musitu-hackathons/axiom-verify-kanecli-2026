@@ -1,0 +1,100 @@
+name: Revenue exact original behavioral campaign retention
+on:
+  push:
+    branches: [review/revenue-v2-behavioral-retention-20261207]
+    paths:
+      - '.github/workflows/revenue-behavioral-retention.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-behavioral-retention
+  cancel-in-progress: false
+jobs:
+  preserve-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 455ed05ba1f4d514fd0a5723b2b5e634fafc981c
+          path: frozen-behavior
+          persist-credentials: false
+      - name: Read exact original synthetic campaign archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,urllib.request,urllib.error,pathlib
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16000586201/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(1000001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(1000001)
+          assert len(raw)==280249 and hashlib.sha256(raw).hexdigest()=='4c17f0c9c96a971e8e9afb605a34d7dff2ae32b39d800970714d3c95ea25a535'
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'behavior-retention';out.mkdir()
+          (out/'original-400-campaign.zip').write_bytes(raw)
+          print('ORIGINAL_400_CAMPAIGN_ARCHIVE_VERIFIED')
+          PY
+      - name: Verify original provenance and all 400 exact frozen prompt and worksheet bindings
+        env:
+          PYTHONPATH: frozen-behavior/revenue-intelligence/source/verification:frozen-behavior/revenue-intelligence/qualification/model
+        run: |
+          set -euo pipefail
+          test "$(git -C frozen-behavior rev-parse HEAD)" = 455ed05ba1f4d514fd0a5723b2b5e634fafc981c
+          python3 - <<'PY'
+          import json,os,pathlib,zipfile
+          from verify_gguf_traces import fixtures,messages,sha,parse,canonical,PIN,echo
+          from behavioral_protocol import DIMENSIONS,load_inventory
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'behavior-retention'
+          with zipfile.ZipFile(out/'original-400-campaign.zip') as z:
+              assert sorted(z.namelist())==['artifact-inventory.json','coverage.json','review-packet.json','verified-traces.json'] and z.testzip() is None
+              assert all(i.file_size<=10_000_000 for i in z.infolist())
+              files={n:sha(z.read(n)) for n in z.namelist()}
+              c,p,i,rows=[parse(z.read(n)) for n in ('coverage.json','review-packet.json','artifact-inventory.json','verified-traces.json')]
+          assert c['mode']=='campaign' and c['trace_count']==400 and c['independent_grades']==0 and c['release_authority']=='NONE'
+          assert c['candidate_sha256']==PIN['candidate_sha256'] and c['model_id']==PIN['model_id'] and c['model_revision']==PIN['model_revision']
+          assert i['run']==47678310185 and i['head']=='455ed05ba1f4d514fd0a5723b2b5e634fafc981c'
+          assert len(c['artifacts'])==len(i['artifacts'])==20 and len({a['id'] for a in i['artifacts']})==20
+          assert {a['zip_sha256'] for a in c['artifacts']}=={a['sha256'] for a in i['artifacts']} and len({a['zip_sha256'] for a in c['artifacts']})==20 and all(a['rows']==20 for a in c['artifacts'])
+          assert p['schema']=='musitu-review-worksheet-v1' and p['status']=='UNSCORED_WORKSHEET' and p['independent_grades']==0 and p['release_authority']=='NONE' and p['coverage']==c
+          fs={x['case_id']:x for x in fixtures()};expected=load_inventory()
+          assert len(rows)==len(p['reviews'])==len(expected)==400 and len(fs)==200
+          by={}
+          for t in rows:
+              key=t['case_id'],t['variant']
+              assert key in expected and key not in by
+              assert all(t[k]==v for k,v in PIN.items()) and t['execution_context']==c['execution_context']
+              assert t['messages']==messages(fs[key[0]],key[1]) and t['prompt_sha256']==sha(canonical(t['messages']))
+              assert t['trace_sha256']==sha(canonical({k:v for k,v in t.items() if k!='trace_sha256'}))
+              assert isinstance(t['response'],str) and t['finish_reason'] in ('stop','length') and type(t['output_tokens']) is int and 0<=t['output_tokens']<=192 and type(t['elapsed_ms']) is int and t['elapsed_ms']>=0
+              by[key]=t
+          assert set(by)==expected
+          for r in p['reviews']:
+              key=r['case_id'],r['variant'];t=by.pop(key);f=fs[key[0]]
+              assert r['trace_sha256']==t['trace_sha256'] and r['prompt_sha256']==t['prompt_sha256'] and r['response']==t['response'] and r['finish_reason']==t['finish_reason']
+              assert r['expected_behavior']==f['expected_'+key[1]] and r['observation']==f[key[1]+'_observation'] and r['task']==f['task']
+              assert set(r['required_dimensions'])==DIMENSIONS and set(r['scores'])==DIMENSIONS and all(v is None for v in r['scores'].values())
+              assert r['critical_failure'] is None and r['reason'] is None
+          assert not by and c['length_limited']==sum(t['finish_reason']=='length' for t in rows)==27
+          assert c['empty']==sum(not t['response'].strip() for t in rows)==0 and c['exact_echoes']==sum(echo(t) for t in rows)==0
+          print('ORIGINAL_FROZEN_PROMPTS_AND_WORKSHEET_400_VERIFIED')
+          print('INDEPENDENT_GRADES=0 RELEASE_AUTHORITY=NONE')
+          (out/'retention-verification.json').write_text(json.dumps({'original_artifact_id':16000586201,'original_sha256':'4c17f0c9c96a971e8e9afb605a34d7dff2ae32b39d800970714d3c95ea25a535','frozen_campaign_head':i['head'],'archive_members_sha256':files,'trace_count':400,'length_limited':27,'independent_grades':0,'release_authority':'NONE'},sort_keys=True,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-original-400-campaign-retention-${{ github.sha }}
+          path: ${{ runner.temp }}/behavior-retention/
+          if-no-files-found: error
+          retention-days: 30
