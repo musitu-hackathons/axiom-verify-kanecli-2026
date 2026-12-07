@@ -1,12 +1,15 @@
 name: Revenue intended account public handoff qualification
 on:
   push:
-    branches: [review/revenue-origin-public-handoff-20261207, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-origin-public-handoff-20261207, review/revenue-origin-runtime-20261207, engineering/revenue-intelligence-v2]
     paths: ['revenue-intelligence/qualification/origin_handoff/**','.github/workflows/revenue-origin-public-handoff.yml']
   pull_request:
     paths: ['revenue-intelligence/qualification/origin_handoff/**','.github/workflows/revenue-origin-public-handoff.yml']
 permissions:
   contents: read
+concurrency:
+  group: revenue-origin-public-handoff-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   handoff:
     runs-on: ubuntu-latest
@@ -15,4 +18,13 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s revenue-intelligence/qualification/origin_handoff -p test_handoff.py -v
+      - run: python3 -m unittest discover -s revenue-intelligence/qualification/origin_handoff -p 'test_*.py' -v
+
+      - name: Verify exact reviewed validator and bridge compatibility
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification
+          test "$(git hash-object "$root/origin_handoff/handoff.py")" = 84f144496a981b6baa789b6af9c0e20e88778a86
+          test "$(git hash-object "$root/cross_account/bridge.mjs")" = fe1b1ec5eee5b822b3e7a5698ee0e6a1896c3d38
+          test "$(git hash-object "$root/cross_account/entrypoints.mjs")" = 255e81e7ca94759aad3c1004993e834938d8dbc6
+          node "$root/origin_handoff/verify_origin_handoff_runtime.mjs"
