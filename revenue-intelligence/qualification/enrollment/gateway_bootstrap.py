@@ -11,7 +11,7 @@ from bootstrap_http import answer,request_body
 
 class TenantReviewState(RuntimeTenant):
     async def confirm_anchor(self,config,anchor):
-        opts={'method':'POST','redirect':'error','headers':{'Authorization':'Bearer '+config['witness_token'],'Content-Type':'application/json'},'body':json.dumps({'before':anchor,'after':anchor}),'signal':AbortSignal.timeout(5000)}
+        opts={'method':'POST','redirect':'manual','headers':{'Authorization':'Bearer '+config['witness_token'],'Content-Type':'application/json'},'body':json.dumps({'before':anchor,'after':anchor}),'signal':AbortSignal.timeout(5000)}
         r=await fetch(config['witness_url'],to_js(opts,dict_converter=Object.fromEntries))
         return r.status==200 and await r.text()=='{"committed":true}'
     async def enroll_once(self,tenant,raw,auth):

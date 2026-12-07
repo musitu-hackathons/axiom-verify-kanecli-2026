@@ -44,7 +44,7 @@ class TenantReviewState(DurableObject):
             body=sql.exec('SELECT body FROM reviewed_state WHERE id=1').one().body
             boundary=PortableBoundary(c['pem'].encode('ascii'),str(body),stream=stream,expected_key_sha256=c['pin'],minimum_sequence=c['minimum_sequence'])
             async def witness(before,after):
-                opts={'method':'POST','redirect':'error','headers':{'Authorization':'Bearer '+c['witness_token'],'Content-Type':'application/json'},'body':json.dumps({'before':before,'after':after}),'signal':AbortSignal.timeout(5000)}
+                opts={'method':'POST','redirect':'manual','headers':{'Authorization':'Bearer '+c['witness_token'],'Content-Type':'application/json'},'body':json.dumps({'before':before,'after':after}),'signal':AbortSignal.timeout(5000)}
                 r=await fetch(c['witness_url'],to_js(opts,dict_converter=Object.fromEntries))
                 return r.status==200 and await r.text()=='{"committed":true}'
             def commit(before,after):return sql.exec('UPDATE reviewed_state SET body=? WHERE id=1 AND body=?',after,before).rowsWritten==1
@@ -57,7 +57,7 @@ class Default(WorkerEntrypoint):
         client=str(self.env.OAUTH_RESOURCE_CLIENT_ID);secret=str(self.env.OAUTH_RESOURCE_CLIENT_SECRET)
         if not client or not secret or client=='None' or secret=='None' or len(client)>512 or len(secret)>2048:raise ValueError('missing introspection credential')
         basic=base64.b64encode((quote_plus(client)+':'+quote_plus(secret)).encode('ascii')).decode('ascii')
-        opts={'method':'POST','redirect':'error','headers':{'Authorization':'Basic '+basic,'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},'body':urlencode({'token':token,'token_type_hint':'access_token'}),'signal':AbortSignal.timeout(5000)}
+        opts={'method':'POST','redirect':'manual','headers':{'Authorization':'Basic '+basic,'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},'body':urlencode({'token':token,'token_type_hint':'access_token'}),'signal':AbortSignal.timeout(5000)}
         r=await fetch(url,to_js(opts,dict_converter=Object.fromEntries))
         if r.status!=200:return None
         raw=await r.text()

@@ -46,7 +46,7 @@ class Default(core.Default):
             d=json.loads(await request.text());stub=self.env.REVIEW_STATE.get(self.env.REVIEW_STATE.idFromName(d['tenant']))
             return Response('ok' if await stub.seed(d['tenant'],d['body']) else 'fail')
         async def issuer(url,opts):
-            if url!='https://issuer.invalid/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='error':return Result(403,'')
+            if url!='https://issuer.invalid/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='manual':return Result(403,'')
             if str(opts.headers.Authorization)!='Basic '+base64.b64encode(b'probe-client:probe-secret').decode():return Result(401,'')
             q=parse_qs(str(opts.body));token=q.get('token',[''])[0]
             if q.get('token_type_hint')!=['access_token']:return Result(400,'')
