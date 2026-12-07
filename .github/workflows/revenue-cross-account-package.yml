@@ -1,0 +1,116 @@
+name: Revenue cross-account credential-free deployment candidate
+on:
+  push:
+    branches: [review/revenue-cross-account-package-20261207]
+    paths: ['.github/workflows/revenue-cross-account-package.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fef09c1c0b3c2cc0773b6e5ab59b671897e5e155
+          path: bridge-candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 5bdf58bb410f42a09fab22c08a855fd0db4a5366
+          path: canonical
+          persist-credentials: false
+      - name: Verify frozen locked resource and assemble exact credential-free package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C bridge-candidate rev-parse HEAD)" = fef09c1c0b3c2cc0773b6e5ab59b671897e5e155
+          test "$(git -C canonical rev-parse HEAD)" = 5bdf58bb410f42a09fab22c08a855fd0db4a5366
+          test "$(git -C canonical hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
+          test "$(git -C canonical hash-object auth/revenue_v2_oauth_schema.sql)" = 604353f5908c63bfdabdd8f9a5909831b705e12e
+          python3 - <<'PY'
+          import hashlib,io,json,os,pathlib,sqlite3,subprocess,urllib.error,urllib.request,zipfile
+          from urllib.parse import urlsplit
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**k):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16076551116/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(1000001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(1000001)
+          assert len(raw)==188981 and sha(raw)=='075df2c8e1232013d8e14091eef1f94fa9046ad4b40b656148cb0a5a14f377ef'
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'deployment-candidate';out.mkdir()
+          def put(n,b):
+              p=out/n
+              assert not p.exists()
+              p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              manifest=z.read('BUILD-SHA256.json')
+              assert sha(manifest)=='ddc73c8598b0b48bd32ffe64fde364a04b4a647bce75d5f575dca6a727b9e5db'
+              m=json.loads(manifest)
+              assert len(m)==89 and len(z.namelist())==90 and set(z.namelist())==set(m)|{'BUILD-SHA256.json'}
+              for n,h in m.items():
+                  assert n.split('/')[0] in ('locks','oauth','witness') and not any(x in ('','..','.') for x in n.split('/')) and not n.startswith('/')
+                  b=z.read(n);assert sha(b)==h
+                  put('locked-runtime/'+n,b)
+              put('locked-runtime/BUILD-SHA256.json',manifest)
+          assert len(list((out/'locked-runtime/oauth').rglob('*')))>=41
+          root=pathlib.Path('bridge-candidate/revenue-intelligence/qualification/cross_account')
+          names=('bridge.mjs','entrypoints.mjs','front_worker.mjs','issuer_origin_worker.mjs','resource_origin_worker.mjs','nonce_schema.sql')
+          for n in names:put('bridge/'+n,(root/n).read_bytes())
+          canonical=pathlib.Path('canonical/auth')
+          put('bridge/issuer.mjs',(canonical/'revenue_v2_oauth_worker.mjs').read_bytes())
+          put('schema/oauth-original-reference.sql',(canonical/'revenue_v2_oauth_schema.sql').read_bytes())
+          # Exercise the exact additive replay schema on a disposable SQLite database,
+          # including historical OAuth rows and indexes. Never contact a provider.
+          with sqlite3.connect(':memory:') as db:
+              db.executescript((canonical/'revenue_v2_oauth_schema.sql').read_text())
+              db.execute("INSERT INTO revenue_members(subject,tenant,key_hash,key_expires,enabled,generation) VALUES('fixture','tenant','synthetic-hash',0,0,1)")
+              before=db.execute("SELECT * FROM revenue_members").fetchall()
+              objects=set(db.execute("SELECT type,name,sql FROM sqlite_master WHERE name LIKE 'revenue_%'"))
+              db.executescript((root/'nonce_schema.sql').read_text())
+              after=set(db.execute("SELECT type,name,sql FROM sqlite_master WHERE name LIKE 'revenue_%'"))
+              assert objects<=after and len(after-objects)==2
+              assert db.execute("SELECT * FROM revenue_members").fetchall()==before
+              assert db.execute("SELECT count(*) FROM revenue_bridge_nonces").fetchone()==(0,)
+              assert {x[1] for x in after-objects}=={'revenue_bridge_nonces','revenue_bridge_nonce_expiry'}
+          for n in names:
+              if n.endswith('.mjs'):subprocess.run(['node','--check',str(out/'bridge'/n)],check=True)
+          contract={
+            'classification':'UNRELEASED_CREDENTIAL_FREE_CANDIDATE',
+            'authority':'NONE','production_admission':False,'provider_mutations':False,
+            'bridge_source':'fef09c1c0b3c2cc0773b6e5ab59b671897e5e155',
+            'canonical_source':'5bdf58bb410f42a09fab22c08a855fd0db4a5366',
+            'locked_resource_artifact':16076551116,
+            'original_domain_account':{'hosts':['revenue-v2-auth.mftintelligence.com','revenue-v2-stage.mftintelligence.com'],'main_module':'front_worker.mjs','initial_BRIDGE_ENABLED':'false','signing_key':'separate PKCS8 secret per role; generated and retained only in original account'},
+            'intended_account':{'issuer_origin':'musitu-revenue-v2-issuer-origin','resource_origin':'musitu-revenue-v2-resource-origin','resource_backend':'musitu-revenue-v2-resource-backend','issuer_main':'issuer_origin_worker.mjs','resource_origin_main':'resource_origin_worker.mjs','resource_backend_main':'cloudflare_oauth_gateway.py','initial_BRIDGE_ENABLED':'false','origin_verification':'SPKI public key plus independently reviewed digest per role','replay_binding':'REVENUE_BRIDGE_DB','issuer_binding':'REVENUE_OAUTH_DB','resource_service_binding':'MCP_BACKEND','resource_backend_ingress':'no workers.dev, previews, custom domains or public routes','database':'93133f63-804d-4749-9a5a-684b2d9a19f8'},
+            'schema_rule':'original schema is reference only; apply only reviewed additive nonce schema once after exact preflight',
+            'witness':'separate independent account and custody mandatory; not provisioned',
+            'holds':['independent PR9 approval','owner topology preflight success','exact live destination configuration and separate key custody','reviewed additive migration and disabled-first deployment','actual cross-account HTTPS proof','actual resource backend admission with independent witness','customer and release acceptance'],
+            'no_credentials_in_package':True,'not_an_executable_deploy_command':True
+          }
+          put('DEPLOYMENT-CONTRACT.json',(json.dumps(contract,indent=2,sort_keys=True)+'\n').encode())
+          put('README.txt',b'UNRELEASED candidate. No provider credentials, key material, customer policy, or deployment authority included. Original OAuth schema is reference only; never reapply it to an existing database. Witness independent custody, topology, live bridge, customer and release gates remain open. Do not deploy from this artifact without reviewed authorization.\n')
+          files={str(p.relative_to(out)):sha(p.read_bytes()) for p in sorted(out.rglob('*')) if p.is_file()}
+          put('PACKAGE-SHA256.json',(json.dumps(files,sort_keys=True,indent=2)+'\n').encode())
+          print('EXACT_LOCKED_RESOURCE_89_HASHES_PASS')
+          print('ADDITIVE_SCHEMA_LOCAL_HISTORICAL_ROW_PRESERVATION_PASS')
+          print('CANDIDATE_FILES='+str(len(files)))
+          print('CANDIDATE_MANIFEST_SHA256='+sha((out/'PACKAGE-SHA256.json').read_bytes()))
+          print('CREDENTIAL_FREE_PACKAGE_VERIFIED_NOT_DEPLOYMENT')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: revenue-cross-account-unreleased-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/deployment-candidate/
+          if-no-files-found: error
+          retention-days: 30
