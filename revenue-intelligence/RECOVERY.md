@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-08 (live pin record merged; actual signed Python bridge PASS; capacity review)
+
+PR14 approved and merged `2b8ebab38dc12abc098ff289e62bd39de47ac9e7`, four postmerge checks PASS; separate independent artifact-download attestation still absent. PR15 resource transport exact head `92ec557d5fa5e5a629600ee0101d95d237c14584`, PR16 actual signed bridge to Python gateway `3d606733a8b5b753dcfcb263b9bb0b6155c8b27e` (actual local run 47942848515 PASS), PR17 read-only capacity/billing `54c98d6284fabb06a351a3196949b36f1a84f473` (red 7 expected failures/green 4 tests) all observed PR CI PASS; independent approvals absent. No actual capacity/billing result yet; no provider mutation. [Full continuation](qualification/2026-12-07/CONTINUATION-25.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-08 (live edge custody PASS; PR12/13 merged)
 
 Actual owner probe 47933773518 and custody 47934146182 SUCCESS; provider 412 collision proof and both disabled edge Workers verified, public artifact 16109584375 authenticated download and exact hash checked. Independent live pin approval requested PR13 comment 7498556922; source approval alone insufficient. PR12/13 independently approved and normal squash merged `69f07538fa4efad1cf365a31df5a0ef8b51b7947` / `ca64054f448f834382006bdfed373d6dd60e7bed`; postmerge checks pending. No repeat probe/custody/migration. [Full evidence](qualification/2026-12-07/CONTINUATION-24.md). V2 RELEASE WITHHELD.
