@@ -64,7 +64,7 @@ jobs:
           root="$RUNNER_TEMP/bridge-runtime"
           mkdir -p "$root"
           cp "$RUNNER_TEMP/revenue-locks/"{package.json,package-lock.json} "$root/"
-          cp revenue-intelligence/qualification/cross_account/{bridge.mjs,workerd_test.mjs} "$root/"
+          cp revenue-intelligence/qualification/cross_account/{bridge.mjs,entrypoints.mjs,workerd_test.mjs} "$root/"
           cp canonical-issuer/auth/revenue_v2_oauth_worker.mjs "$root/issuer.mjs"
           python3 - <<'PY'
           import json,os,pathlib,sqlite3
