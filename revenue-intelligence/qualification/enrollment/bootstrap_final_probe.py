@@ -20,7 +20,7 @@ class Default(core.Default):
     async def fetch(self,request):
         if urlsplit(request.url).path=='/advance':return await WitnessRuntime.fetch(self,request)
         async def issuer(url,opts):
-            if url!='https://issuer.invalid/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='error':return Result(403,'')
+            if url!='https://issuer.invalid/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='manual':return Result(403,'')
             if str(opts.headers.Authorization)!='Basic '+base64.b64encode(b'probe-client:probe-secret').decode():return Result(401,'')
             q=parse_qs(str(opts.body))
             if q.get('token')!=['b'*48] or q.get('token_type_hint')!=['access_token']:return Result(200,'{"active":false}')
