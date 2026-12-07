@@ -1,0 +1,88 @@
+name: Revenue intended account dedicated D1 provision
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths: ['.github/workflows/revenue-d1-dedicated-provision.yml']
+permissions:
+  contents: read
+concurrency:
+  group: revenue-d1-account-readonly
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: d494fe71758f3cb56a6f5157bd6459f4c365f8de
+          persist-credentials: false
+      - name: Create exactly one new isolated D1 and verify frozen schema
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d494fe71758f3cb56a6f5157bd6459f4c365f8de
+          test "$(git hash-object auth/revenue_v2_oauth_schema.sql)" = 604353f5908c63bfdabdd8f9a5909831b705e12e
+          test "$(git hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
+          python3 - <<'PY'
+          import os,re,json,urllib.request,urllib.error,urllib.parse,sqlite3,pathlib,hashlib
+          t,a=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',t),'TOKEN_UNAVAILABLE'
+          assert re.fullmatch(r'[a-fA-F0-9]{32}',a),'ACCOUNT_UNAVAILABLE'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          root='/accounts/'+a+'/d1/database'
+          name='musitu-revenue-v2-oauth-dedicated'
+          def call(label,path,method='GET',body=None):
+              req=urllib.request.Request('https://api.cloudflare.com/client/v4'+path,data=None if body is None else json.dumps(body).encode(),headers={'Authorization':'Bearer '+t,'Accept':'application/json','Content-Type':'application/json'},method=method)
+              try:
+                  with op.open(req,timeout=20) as r:status,raw=r.status,r.read(2000001)
+              except urllib.error.HTTPError as e:status,raw=e.code,e.read(2000001)
+              except OSError:raise RuntimeError(label+'_TRANSPORT_UNVERIFIED')
+              assert len(raw)<=2000000,'RESPONSE_OVERSIZE'
+              d=json.loads(raw);assert isinstance(d,dict)
+              errors=d.get('errors') or []
+              codes=[x['code'] for x in errors if isinstance(x,dict) and type(x.get('code')) is int]
+              print(label+'_HTTP='+str(status)+' CODES='+str(codes),flush=True)
+              assert 200<=status<300 and d.get('success') is True and not errors,label+'_REJECTED'
+              return d.get('result'),d.get('result_info') or {}
+          # Fail closed before any write: zero databases as confirmed in the read-only preflight.
+          rows,info=call('PRE_CREATE_INVENTORY',root+'?page=1&per_page=100')
+          assert rows==[] and info.get('total_count',0)==0 and info.get('total_pages',0)<=1,'NONEMPTY_ACCOUNT_DO_NOT_CREATE'
+          schema=pathlib.Path('auth/revenue_v2_oauth_schema.sql').read_text()
+          stmts=[];cur=''
+          for line in schema.splitlines(keepends=True):
+              cur+=line
+              if sqlite3.complete_statement(cur):stmts.append(cur.strip());cur=''
+          assert not cur.strip() and len(stmts)==13,'FROZEN_SCHEMA_UNVERIFIED'
+          with sqlite3.connect(':memory:') as local:
+              local.executescript(schema)
+              expected=local.execute("SELECT type,name FROM sqlite_master WHERE name LIKE 'revenue_%' ORDER BY type,name").fetchall()
+              assert len(expected)==13
+          print('FROZEN_SCHEMA_LOCAL_VERIFIED='+hashlib.sha256(schema.encode()).hexdigest())
+          db,_=call('DEDICATED_D1_CREATE',root,'POST',{'name':name})
+          assert isinstance(db,dict) and db.get('name')==name and re.fullmatch(r'[a-fA-F0-9-]{36}',str(db.get('uuid',''))),'NEW_DATABASE_ID_UNVERIFIED'
+          dbid=db['uuid'];path=root+'/'+dbid
+          # Only this returned ID may be touched; no reuse, delete or retry.
+          rd,_=call('DEDICATED_D1_READBACK',path)
+          assert rd.get('uuid')==dbid and rd.get('name')==name,'DATABASE_IDENTITY_MISMATCH'
+          print('DEDICATED_DATABASE_UUID='+dbid,flush=True)
+          def query(label,sql):
+              r,_=call(label,path+'/query','POST',{'sql':sql})
+              assert isinstance(r,list) and len(r)==1 and r[0].get('success') is True,label+'_QUERY_REJECTED'
+              return r[0].get('results',[])
+          assert query('PRE_SCHEMA_EMPTY',"SELECT type,name FROM sqlite_master WHERE name LIKE 'revenue_%'")==[]
+          for i,stmt in enumerate(stmts):query('SCHEMA_STATEMENT_'+str(i+1),stmt)
+          actual=query('SCHEMA_READBACK',"SELECT type,name FROM sqlite_master WHERE name LIKE 'revenue_%' ORDER BY type,name")
+          assert [(x['type'],x['name']) for x in actual]==expected,'SCHEMA_READBACK_MISMATCH'
+          for table in ['revenue_members','revenue_clients','revenue_flows','revenue_codes','revenue_tokens']:
+              assert query('EMPTY_TABLE_CHECK','SELECT count(*) AS n FROM '+table)==[{'n':0}],'UNEXPECTED_DATA'
+          print('D1_SCHEMA_5_TABLES_2_INDEXES_6_TRIGGERS_VERIFIED')
+          print('D1_ALL_CUSTOMER_AND_TOKEN_TABLES_EMPTY')
+          print('DEDICATED_D1_PROVISION_PASS_NO_WORKER_OR_ROUTE_CHANGE')
+          PY
