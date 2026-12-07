@@ -23,3 +23,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s revenue-intelligence/qualification/origin_handoff -p 'test_*.py' -v
+      - name: Check exact merged bridge and actual WebCrypto compatibility
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification/cross_account
+          test "$(git hash-object "$root/bridge.mjs")" = fe1b1ec5eee5b822b3e7a5698ee0e6a1896c3d38
+          test "$(git hash-object "$root/entrypoints.mjs")" = 255e81e7ca94759aad3c1004993e834938d8dbc6
+          node revenue-intelligence/qualification/origin_handoff/verify_origin_handoff_runtime.mjs
