@@ -1,7 +1,9 @@
 name: Revenue resource bridge actual service binding
 on:
   push:
-    branches: [review/revenue-resource-transport-20261208]
+    branches: [review/revenue-resource-transport-20261208, engineering/revenue-intelligence-v2]
+    paths: ['.github/workflows/revenue-resource-transport.yml','revenue-intelligence/qualification/resource_transport/**']
+  pull_request:
     paths: ['.github/workflows/revenue-resource-transport.yml','revenue-intelligence/qualification/resource_transport/**']
 permissions:
   contents: read
