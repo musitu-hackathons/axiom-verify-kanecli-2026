@@ -31,7 +31,7 @@ class ReviewState(DurableObject):
             token=str(self.env.WITNESS_TOKEN)
             if u.scheme!='https' or not u.hostname or u.username or u.password or u.query or u.fragment or u.path!='/advance' or not re.fullmatch(r'[A-Za-z0-9_-]{43,128}',token):return json.dumps(hold('WITNESS_CONFIGURATION_INVALID'))
             async def witness(before,after):
-                options={'method':'POST','redirect':'error','headers':{'Authorization':'Bearer '+token,'Content-Type':'application/json'},'body':json.dumps({'before':before,'after':after})}
+                options={'method':'POST','redirect':'manual','headers':{'Authorization':'Bearer '+token,'Content-Type':'application/json'},'body':json.dumps({'before':before,'after':after})}
                 r=await fetch(u.geturl(),to_js(options,dict_converter=Object.fromEntries))
                 return r.status==200 and await r.text()=='{"committed":true}'
             def commit(before,after):

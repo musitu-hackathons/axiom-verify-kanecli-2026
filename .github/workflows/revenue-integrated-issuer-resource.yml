@@ -1,7 +1,7 @@
 name: Revenue integrated actual local issuer and resource
 on:
   push:
-    branches: [engineering/revenue-intelligence-v2]
+    branches: [engineering/revenue-intelligence-v2, review/revenue-v2-workerd-redirect-20261207]
     paths:
       - '.github/workflows/revenue-integrated-issuer-resource.yml'
       - 'revenue-intelligence/qualification/integrated/**'
@@ -68,7 +68,7 @@ jobs:
           import hashlib,json,pathlib
           root=pathlib.Path('revenue-intelligence/source')
           raw=(root/'SOURCE-SHA256.json').read_bytes()
-          assert hashlib.sha256(raw).hexdigest()=='c52dfc966781cf8e0dd4b7907a96f5f2266160f59a624d6853128ceb45ff8234'
+          assert hashlib.sha256(raw).hexdigest()=='924d3b6b34a1b85c63dea8a48ee8c02ac694532f7e35abd001fa77242ec13839'
           assert all(hashlib.sha256((root/n).read_bytes()).hexdigest()==d for n,d in json.loads(raw).items())
           PY
           root="$RUNNER_TEMP/revenue-gateway"

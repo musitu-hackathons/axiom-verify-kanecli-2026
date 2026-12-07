@@ -23,7 +23,7 @@ class Default(core.Default):
             d=json.loads(await request.text());stub=self.env.REVIEW_STATE.get(self.env.REVIEW_STATE.idFromName(d['tenant']))
             return Response('ok' if await stub.seed(d['tenant'],d['body']) else 'fail')
         async def issuer(url,opts):
-            if url!=ISSUER+'/oauth/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='error':return Result(403,'')
+            if url!=ISSUER+'/oauth/introspect' or str(opts.method)!='POST' or str(opts.redirect)!='manual':return Result(403,'')
             # Local service binding, not global fetch to a production hostname.
             try:
                 # Forward exact method, authorization, media type and body.
@@ -31,7 +31,7 @@ class Default(core.Default):
                 headers={'Authorization':str(opts.headers.Authorization),'Content-Type':str(getattr(opts.headers,'Content-Type')),'Accept':str(opts.headers.Accept)}
                 print('LOCAL_ISSUER_REQUEST_READY')
                 # workers-runtime-sdk 1.9.2 wraps fetcher.fetch(resource, **options).
-                response=await self.env.LOCAL_ISSUER.fetch(url,method=str(opts.method),redirect='error',headers=headers,body=str(opts.body))
+                response=await self.env.LOCAL_ISSUER.fetch(url,method=str(opts.method),redirect='manual',headers=headers,body=str(opts.body))
                 print('LOCAL_ISSUER_INTROSPECTION_HTTP='+str(response.status))
                 return response
             except Exception as e:

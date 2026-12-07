@@ -1,7 +1,7 @@
 name: Revenue hardened exact locked OAuth and witness build
 on:
   push:
-    branches: [review/revenue-v2-mcp-annotations-20261207]
+    branches: [review/revenue-v2-workerd-redirect-20261207]
     paths:
       - '.github/workflows/revenue-hardened-exact-build.yml'
 permissions:
@@ -63,7 +63,7 @@ jobs:
           import hashlib,json
           from pathlib import Path
           root=Path('revenue-intelligence/source')
-          assert hashlib.sha256((root/'SOURCE-SHA256.json').read_bytes()).hexdigest()=='c52dfc966781cf8e0dd4b7907a96f5f2266160f59a624d6853128ceb45ff8234'
+          assert hashlib.sha256((root/'SOURCE-SHA256.json').read_bytes()).hexdigest()=='924d3b6b34a1b85c63dea8a48ee8c02ac694532f7e35abd001fa77242ec13839'
           m=json.loads((root/'SOURCE-SHA256.json').read_text())
           assert all(hashlib.sha256((root/n).read_bytes()).hexdigest()==d for n,d in m.items())
           print('EXACT_SOURCE_MANIFEST_VERIFIED')
