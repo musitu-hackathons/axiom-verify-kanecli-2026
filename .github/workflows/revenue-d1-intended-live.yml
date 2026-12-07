@@ -1,0 +1,35 @@
+name: Revenue intended-account isolated D1 OAuth qualification
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths: ['.github/workflows/revenue-d1-intended-live.yml']
+permissions:
+  contents: read
+concurrency:
+  group: revenue-d1-account-readonly
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: d494fe71758f3cb56a6f5157bd6459f4c365f8de
+          path: canonical-issuer
+          persist-credentials: false
+      - name: Verify exact issuer source and syntax before provider action
+        run: |
+          test "$(git -C canonical-issuer rev-parse HEAD)" = d494fe71758f3cb56a6f5157bd6459f4c365f8de
+          test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
+          python3 -m py_compile revenue-intelligence/qualification/issuer_d1/live_d1_account.py
+      - name: Actual scoped account D1 and temporary HTTPS OAuth lifecycle
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: exec python3 revenue-intelligence/qualification/issuer_d1/live_d1_account.py
