@@ -15,7 +15,23 @@ const auth='Basic '+Buffer.from('resource-client:'+secret).toString('base64');
 let child;
 const local='http://127.0.0.1:8787';
 async function start(scriptPath){
- const source="import entry,{RevenueOAuthState} from './"+scriptPath+"';\nexport {RevenueOAuthState};\nexport default {async fetch(req,env){const u=new URL(req.url);const url='"+origin+"'+u.pathname+u.search;if("+(scriptPath==='issuer_do.mjs')+" && u.pathname==='/__revenue_qualification' && req.method==='POST'){await req.text();const headers=new Headers(req.headers);headers.delete('content-length');return entry.fetch(new Request(url,{method:'POST',headers}),env)}return entry.fetch(new Request(url,req),env)}};\n";
+ // Local transport consumes the incoming socket-backed body before calling the
+ // exact issuer for early-denial fixture/introspection routes. Preserve other OAuth request transport.
+ const source=`import entry,{RevenueOAuthState} from './${scriptPath}';
+export {RevenueOAuthState};
+export default {async fetch(req,env){
+ const u=new URL(req.url);
+ if(u.origin!=='${origin}'&&u.hostname!=='127.0.0.1'&&u.hostname!=='localhost')return new Response(null,{status:403});
+ const url='${origin}'+u.pathname+u.search;
+ if(['/__revenue_qualification','/oauth/introspect'].includes(u.pathname)&&req.method==='POST'){
+  const headers=new Headers(req.headers);headers.delete('content-length');
+  const body=req.body?await req.arrayBuffer():undefined;
+  if(body&&body.byteLength>65536)return new Response(null,{status:413});
+  return entry.fetch(new Request(url,{method:req.method,headers,body}),env);
+ }
+ return entry.fetch(new Request(url,req),env)
+}};
+`;
  await writeFile('local_transport.mjs',source);
  await writeFile('wrangler.toml',[
   'name = "revenue-issuer-do-test"',

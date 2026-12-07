@@ -29,7 +29,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs):return None
           op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15995918297/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16076705898/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
           try:
               with op.open(req,timeout=20) as r:raw=r.read(2_000_001)
           except urllib.error.HTTPError as e:
@@ -37,7 +37,12 @@ jobs:
               loc=e.headers.get('Location','');u=urlsplit(loc)
               assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
               with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2_000_001)
+          assert hashlib.sha256(raw).hexdigest()=='782955886b148e2fc93920ef0525b8e2fc4dcdb70eb656fad9e7483580de18ce'
+          with zipfile.ZipFile(io.BytesIO(raw)) as wrapper:
+              assert wrapper.namelist()==['original-lock-evidence.zip'] and wrapper.testzip() is None
+              raw=wrapper.read('original-lock-evidence.zip')
           assert hashlib.sha256(raw).hexdigest()=='b51610335a645c86ac2a9e3a05a150b3b71f3f2c46b981c668bec28d3134f291'
+          print('RENEWED_LOCK_ARCHIVE_EXACT_ORIGINAL_BYTES_VERIFIED')
           root=Path(os.environ['RUNNER_TEMP'])/'revenue-locks';root.mkdir()
           with zipfile.ZipFile(io.BytesIO(raw)) as z:
               assert z.testzip() is None
@@ -81,7 +86,7 @@ jobs:
               cp "$src/verification/"{cloudflare_witness.py,witness.py} .
               cp "$src/verification/wrangler.witness.toml" wrangler.toml
             fi
-            npm ci --no-audit --no-fund
+            npm ci --ignore-scripts --no-audit --no-fund
             uv sync --locked --python 3.13
             PATH="$PWD/node_modules/.bin:$PATH" uv run --locked pywrangler deploy --dry-run --outdir "$RUNNER_TEMP/revenue-dry-$variant" > "$RUNNER_TEMP/$variant-build.log" 2>&1 || { tail -n 60 "$RUNNER_TEMP/$variant-build.log"; exit 1; }
             tail -n 12 "$RUNNER_TEMP/$variant-build.log"

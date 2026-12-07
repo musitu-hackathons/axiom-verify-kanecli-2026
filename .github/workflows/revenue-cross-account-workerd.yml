@@ -1,7 +1,7 @@
 name: Revenue bridge actual locked workerd D1
 on:
   push:
-    branches: [review/revenue-cross-account-bridge-20261207]
+    branches: [engineering/revenue-intelligence-v2, review/revenue-cross-account-bridge-20261207]
     paths: ['.github/workflows/revenue-cross-account-workerd.yml','revenue-intelligence/qualification/cross_account/**']
 permissions:
   contents: read
