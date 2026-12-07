@@ -1,0 +1,86 @@
+name: Revenue approved dedicated D1 replay schema migration
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths: ['.github/workflows/revenue-cross-account-nonce-migration.yml']
+permissions:
+  contents: read
+concurrency:
+  group: revenue-d1-account-readonly
+  cancel-in-progress: false
+jobs:
+  migrate:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 467e2f93240db95d58ea4333cf62ae2e7b52f8f6
+          persist-credentials: false
+      - name: Apply only the independently approved additive replay schema to the dedicated closed database
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 467e2f93240db95d58ea4333cf62ae2e7b52f8f6
+          python3 - <<'PY'
+          import os,re,json,pathlib,urllib.request,urllib.error
+          t,a=os.environ['CF_TOKEN'],os.environ['CF_ACCOUNT']
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',t) and re.fullmatch(r'[a-fA-F0-9]{32}',a)
+          dbid='93133f63-804d-4749-9a5a-684b2d9a19f8'
+          root='/accounts/'+a
+          db=root+'/d1/database/'+dbid
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def call(label,path,body=None):
+              req=urllib.request.Request('https://api.cloudflare.com/client/v4'+path,data=None if body is None else json.dumps(body).encode(),headers={'Authorization':'Bearer '+t,'Content-Type':'application/json','Accept':'application/json'},method='GET' if body is None else 'POST')
+              try:
+                  with op.open(req,timeout=20) as r:st,raw=r.status,r.read(2000001)
+              except urllib.error.HTTPError as e:st,raw=e.code,e.read(2000001)
+              except OSError:raise SystemExit(label+'_TRANSPORT_UNVERIFIED_DO_NOT_RETRY')
+              assert len(raw)<=2000000
+              d=json.loads(raw);assert isinstance(d,dict)
+              codes=[x['code'] for x in d.get('errors') or [] if isinstance(x,dict) and type(x.get('code')) is int]
+              print(label+'_HTTP='+str(st)+' CODES='+str(codes),flush=True)
+              assert st==200 and d.get('success') is True and not d.get('errors'),label+'_UNVERIFIED'
+              return d.get('result')
+          def query(label,sql):
+              r=call(label,db+'/query',{'sql':sql})
+              assert isinstance(r,list) and len(r)==1 and r[0].get('success') is True,label+'_QUERY_UNVERIFIED'
+              return r[0]['results']
+          d=call('EXACT_DATABASE',db)
+          assert d.get('uuid')==dbid and d.get('name')=='musitu-revenue-v2-oauth-dedicated','DB_IDENTITY_MISMATCH'
+          s=call('PRIOR_QUALIFICATION_INGRESS',root+'/workers/scripts/musitu-revenue-d1-qual-47877320237-1/subdomain')
+          assert s.get('enabled') is False and s.get('previews_enabled') is False,'PRIOR_INGRESS_NOT_CLOSED'
+          # Existing issuer schema is immutable; historical synthetic rows are retained.
+          tables=('revenue_members','revenue_clients','revenue_flows','revenue_codes','revenue_tokens')
+          def snapshot():
+              rows=query('SCHEMA_READBACK',"SELECT type,name,sql FROM sqlite_master WHERE name LIKE 'revenue_%' ORDER BY type,name")
+              counts={k:query('HISTORICAL_ROW_COUNT','SELECT count(*) AS n FROM '+k)[0]['n'] for k in tables}
+              for name,where in [('revenue_members','enabled=1'),('revenue_clients','enabled=1'),('revenue_tokens','revoked=0')]:
+                  assert query('CLOSED_ADMISSION_CHECK','SELECT count(*) AS n FROM '+name+' WHERE '+where)==[{'n':0}],'ADMISSION_NOT_CLOSED'
+              return rows,counts
+          before,counts=snapshot()
+          assert len(before)==13 and {x['name'] for x in before if x['type']=='table'}==set(tables)
+          assert sum(x['type']=='index' for x in before)==2 and sum(x['type']=='trigger' for x in before)==6
+          assert all(not x['name'].startswith('revenue_bridge_') for x in before),'REPLAY_SCHEMA_ALREADY_PRESENT_DO_NOT_RETRY'
+          sql=pathlib.Path('revenue-intelligence/qualification/cross_account/nonce_schema.sql').read_text()
+          expected=['CREATE TABLE revenue_bridge_nonces(nonce TEXT PRIMARY KEY,expires INTEGER NOT NULL);','CREATE INDEX revenue_bridge_nonce_expiry ON revenue_bridge_nonces(expires);']
+          assert sql.splitlines()==expected,'APPROVED_MIGRATION_MISMATCH'
+          print('EXACT_APPROVED_TWO_STATEMENT_SCHEMA_AND_CLOSED_ADMISSION_VERIFIED',flush=True)
+          # Cloudflare REST supports multi-statement batch. One submission, no auto-retry.
+          r=call('ADDITIVE_REPLAY_SCHEMA_BATCH',db+'/query',{'batch':[{'sql':x} for x in expected]})
+          assert isinstance(r,list) and len(r)==2 and all(x.get('success') is True for x in r),'BATCH_RESULT_UNVERIFIED_DO_NOT_RETRY'
+          after,after_counts=snapshot()
+          baseline={(x['type'],x['name'],x['sql']) for x in before}
+          new={(x['type'],x['name'],x['sql']) for x in after}
+          assert baseline<=new and len(new-baseline)==2 and after_counts==counts,'BASELINE_PRESERVATION_UNVERIFIED'
+          assert {(x[0],x[1]) for x in new-baseline}=={('table','revenue_bridge_nonces'),('index','revenue_bridge_nonce_expiry')}
+          assert query('NONCE_TABLE_EMPTY','SELECT count(*) AS n FROM revenue_bridge_nonces')==[{'n':0}]
+          cols=query('NONCE_SCHEMA_COLUMNS','PRAGMA table_info(revenue_bridge_nonces)')
+          assert [(x['name'],x['type'],x['pk'],x['notnull']) for x in cols]==[('nonce','TEXT',1,0),('expires','INTEGER',0,1)],'NONCE_COLUMN_MISMATCH'
+          print('D1_ADDITIVE_REPLAY_SCHEMA_PASS_BASELINE_PRESERVED_NO_ADMISSION',flush=True)
+          PY
