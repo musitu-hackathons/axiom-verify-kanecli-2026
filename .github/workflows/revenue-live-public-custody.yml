@@ -1,0 +1,39 @@
+name: Revenue live public custody receipt
+on:
+  push:
+    branches: [review/revenue-live-pin-receipt-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/origin_handoff/LIVE-CUSTODY-OBSERVED.json'
+      - 'revenue-intelligence/qualification/origin_handoff/read_live_custody.py'
+      - '.github/workflows/revenue-live-public-custody.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/origin_handoff/LIVE-CUSTODY-OBSERVED.json'
+      - 'revenue-intelligence/qualification/origin_handoff/read_live_custody.py'
+      - '.github/workflows/revenue-live-public-custody.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact observed public-only artifact and raw GitHub provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification/origin_handoff
+          test "$(git hash-object "$root/handoff.py")" = 84f144496a981b6baa789b6af9c0e20e88778a86
+          test "$(git hash-object "$root/custody_provenance.py")" = 153ccc4b1d14311e2761c95e6aa0ebbb26e4b3ad
+          python3 "$root/read_live_custody.py"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: observed-public-custody-preflight-${{ github.sha }}
+          path: ${{ runner.temp }}/observed-live-custody.json
+          if-no-files-found: error
+          retention-days: 30
