@@ -1,7 +1,7 @@
 name: Revenue Intelligence candidate regression
 on:
   push:
-    branches: [engineering/revenue-intelligence-v2]
+    branches: [engineering/revenue-intelligence-v2, review/revenue-v2-mcp-annotations-20261207]
     paths:
       - 'revenue-intelligence/source/**'
       - '.github/workflows/revenue-intelligence-regression.yml'

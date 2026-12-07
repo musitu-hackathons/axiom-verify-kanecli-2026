@@ -87,7 +87,7 @@ class Default(WorkerEntrypoint):
             out={'jsonrpc':'2.0','id':q['id']};params=q.get('params',{});method=q.get('method')
             if method=='initialize' and isinstance(params.get('protocolVersion'),str):out['result']={'protocolVersion':params['protocolVersion'] if params['protocolVersion'] in VERSIONS else VERSIONS[0],'capabilities':{'tools':{}},'serverInfo':{'name':'musitu-revenue-oauth-candidate','version':'2.0.0'}}
             elif method=='ping':out['result']={}
-            elif method=='tools/list':out['result']={'tools':[{'name':n,'description':'Review signed tenant snapshot; no execution authority: '+n,'inputSchema':SCHEMA,'securitySchemes':[{'type':'oauth2','scopes':[SCOPE]}],'annotations':{'readOnlyHint':True,'destructiveHint':False,'openWorldHint':False}} for n in NAMES]}
+            elif method=='tools/list':out['result']={'tools':[{'name':n,'description':'Review signed tenant snapshot and advance durable review history; no commercial execution authority: '+n,'inputSchema':SCHEMA,'securitySchemes':[{'type':'oauth2','scopes':[SCOPE]}],'annotations':{'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False}} for n in NAMES]}
             elif method=='tools/call' and params.get('name') in NAMES:
                 a=params.get('arguments');e=a.get('envelope') if isinstance(a,dict) else None
                 if set(params)-{'name','arguments','_meta'} or not isinstance(a,dict) or set(a)!={'envelope'} or not isinstance(e,dict) or not isinstance(e.get('document'),dict) or e['document'].get('operation')!=params['name']:answer=hold('TOOL_OR_ENVELOPE_MISMATCH')

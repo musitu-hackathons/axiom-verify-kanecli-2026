@@ -1,0 +1,124 @@
+name: Revenue hardened locked workerd qualification
+on:
+  push:
+    branches: [review/revenue-v2-mcp-annotations-20261207]
+    paths:
+      - '.github/workflows/revenue-hardened-workerd.yml'
+      - 'revenue-intelligence/qualification/oauth/oauth_cases.py'
+concurrency:
+  group: revenue-hardened-workerd
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact qualified dependency evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,urllib.error,urllib.request,zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/15995918297/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2_000_001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2_000_001)
+          assert hashlib.sha256(raw).hexdigest()=='b51610335a645c86ac2a9e3a05a150b3b71f3f2c46b981c668bec28d3134f291'
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-locks';root.mkdir()
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              results=json.loads(z.read('osv-results.json'));assert results['complete'] and results['queried']==102 and not any(x['advisories'] for x in results['results'])
+              for n,d in {'package-lock.json':'53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419','uv.lock':'30aca41976a4c0867deffaf1dba876f6eda25559ed0f7c75ec91586b083bfb81'}.items():
+                  assert hashlib.sha256(z.read(n)).hexdigest()==d
+              for n in ['package.json','package-lock.json','pyproject.toml','uv.lock','osv-results.json','resolved-dependency-inventory.json']:(root/n).write_bytes(z.read(n))
+          print('EXACT_PATCHED_LOCK_ARTIFACT_VERIFIED')
+          PY
+      - name: Prepare isolated synthetic runtime
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/revenue-gateway"
+          mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
+          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness verify cloudflare_oauth_gateway oauth_resource; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
+          cp revenue-intelligence/qualification/oauth/oauth_probe.py "$root/"
+          cd "$root"
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
+          openssl pkey -in "$RUNNER_TEMP/revenue-synthetic-keys/private.pem" -pubout -out "$RUNNER_TEMP/revenue-synthetic-keys/public.pem"
+          cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-gateway-probe"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-local-oauth"
+          main = "oauth_probe.py"
+          compatibility_date = "2026-09-04"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "REVIEW_STATE"
+          class_name = "ProbeReview"
+          [[durable_objects.bindings]]
+          name = "PROBE"
+          class_name = "ProbeWitness"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["ProbeReview", "ProbeWitness"]
+          TOML
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          pem=(Path(os.environ['RUNNER_TEMP'])/'revenue-synthetic-keys/public.pem').read_bytes()
+          with open('wrangler.toml','a') as f:
+              print('[vars]',file=f)
+              policy={'issuer':'https://issuer.invalid','resource':'https://127.0.0.1/mcp','clients':['test-client'],'subjects':{'alice':'tenant-a','bob':'tenant-b'},'tenants':{'tenant-a':'stream-a','tenant-b':'stream-b'}}
+              configs={t:{'stream':s,'pem':pem.decode('ascii'),'pin':hashlib.sha256(pem).hexdigest(),'minimum_sequence':1,'witness_url':'https://'+t+'.invalid/advance','witness_token':k*48} for (t,s),k in zip(policy['tenants'].items(),['w','z'])}
+              for k,v in {'OAUTH_POLICY_JSON':json.dumps(policy),'TENANT_REVIEW_CONFIG_JSON':json.dumps(configs),'OAUTH_INTROSPECTION_URL':'https://issuer.invalid/introspect','OAUTH_RESOURCE_CLIENT_ID':'probe-client','OAUTH_RESOURCE_CLIENT_SECRET':'probe-secret'}.items():
+                  print(k+' = '+json.dumps(v),file=f)
+          PY
+          python3 -m pip install --user --upgrade uv==0.12.3
+          export PATH="$HOME/.local/bin:$PATH"
+          cp "$RUNNER_TEMP/revenue-locks/"{package.json,package-lock.json,pyproject.toml,uv.lock} .
+          npm ci --no-audit --no-fund
+          uv sync --locked --python 3.13
+      - name: Local workerd OAuth and tenant isolation (no provider credentials)
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
+          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/oauth/oauth_cases.py"
+          cd "$RUNNER_TEMP/revenue-gateway"
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/oauth.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 80 "$RUNNER_TEMP/oauth.log"' EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_OAUTH_START_FAILED'; exit 1; fi
+            if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          PYTHONPATH="$src" python3 "$cases"
+          echo 'LOCAL_OAUTH_TWO_TENANT_GATEWAY_PASS'

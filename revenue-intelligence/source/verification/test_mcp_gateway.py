@@ -47,7 +47,7 @@ class GatewayTests(rt.RuntimeCLI):
         self.assertEqual(status,200);self.assertEqual(r['result']['protocolVersion'],'2025-11-25')
         status,r=self.rpc('tools/list');self.assertEqual(status,200)
         self.assertEqual({t['name'] for t in r['result']['tools']},{'qualify','procurement','dedupe','offer','authorization_preview','replay','settlement'})
-        self.assertTrue(all(t['annotations']['readOnlyHint'] for t in r['result']['tools']))
+        self.assertTrue(all(t['annotations']=={'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False} for t in r['result']['tools']))
     def test_unauthorized_inventory_and_call(self):
         self.assertEqual(self.rpc('tools/list',token='wrong')[0],401)
         self.assertEqual(self.rpc('tools/call',token='wrong')[0],401)
@@ -145,3 +145,59 @@ class GatewayTests(rt.RuntimeCLI):
         self.assertEqual(self.invoke('authorization_preview',subject,p)[1]['result']['decision'],'DENY')
         code,result=self.invoke('authorization_preview',subject,self.authorization_payload(),sequence=2)
         self.assertEqual((code,result.get('reason')),(2,'PERSISTED_CONTACT_SUPPRESSION'))
+
+
+    def test_review_advances_durable_head(self):
+        import sqlite3
+        from contextlib import closing
+        def sequence():
+            with closing(sqlite3.connect(self.db)) as conn:
+                return conn.execute('SELECT seq FROM review_head WHERE stream=?',(self.stream,)).fetchone()[0]
+        before=sequence()
+        self.assertEqual(self.invoke('dedupe',{'buyer':'b','project':'p'},self.contact(),sequence=2)[0],0)
+        self.assertGreater(sequence(),before)
+
+
+import asyncio,importlib.util,time,types,unittest
+from unittest.mock import patch
+
+class CloudflareInventoryTests(unittest.TestCase):
+    def test_both_cloudflare_inventories_declare_durable_mutation(self):
+        # Mock only the unavailable Cloudflare runtime bridge. Exercise actual
+        # fetch handlers and real OAuth policy with a synthetic introspection response.
+        class Response:
+            def __init__(self,body,status=200,headers=None):
+                self.body,self.status,self.headers=body,status,headers
+        class Request:
+            method='POST'
+            def __init__(self,host,token):
+                self.url='https://'+host+'/mcp'
+                body=canonical({'jsonrpc':'2.0','id':1,'method':'tools/list'})
+                self.body=body.decode()
+                self.headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Content-Length':str(len(body)),'MCP-Protocol-Version':'2025-11-25'}
+            async def text(self):return self.body
+        workers=types.SimpleNamespace(WorkerEntrypoint=object,DurableObject=object,Response=Response)
+        js=types.SimpleNamespace(crypto=None,Uint8Array=None,fetch=None,Object=None,AbortSignal=None)
+        ffi=types.SimpleNamespace(to_js=None)
+        def load(name,filename):
+            spec=importlib.util.spec_from_file_location(name,GATEWAY.with_name(filename))
+            module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+        host='mcp.example';token='x'*48
+        with patch.dict(sys.modules,{'workers':workers,'js':js,'pyodide.ffi':ffi}):
+            bearer=load('inventory_bearer','cloudflare_entry.py')
+            with patch.dict(sys.modules,{'cloudflare_entry':bearer}):
+                oauth=load('inventory_oauth','cloudflare_oauth_gateway.py')
+                a=bearer.Default();a.env=types.SimpleNamespace(MCP_HOST=host,MCP_TOKEN_SHA256=hashlib.sha256(token.encode()).hexdigest())
+                b=oauth.Default();issuer='https://issuer.example';resource='https://'+host+'/mcp'
+                b.env=types.SimpleNamespace(OAUTH_POLICY_JSON=json.dumps({'issuer':issuer,'resource':resource,'clients':['client'],'subjects':{'subject':'tenant'},'tenants':{'tenant':'stream'}}))
+                async def introspect(_):
+                    now=int(time.time());return {'active':True,'iss':issuer,'aud':resource,'client_id':'client','sub':'subject','token_type':'Bearer','scope':'revenue.review','iat':now-10,'exp':now+60}
+                b.introspect=introspect
+                for handler in (a,b):
+                    with self.subTest(handler=type(handler).__module__):
+                        result=asyncio.run(handler.fetch(Request(host,token)))
+                        self.assertEqual(result.status,200)
+                        tools=json.loads(result.body)['result']['tools']
+                        self.assertEqual({x['name'] for x in tools},{'qualify','procurement','dedupe','offer','authorization_preview','replay','settlement'})
+                        for t in tools:
+                            self.assertEqual(t['annotations'],{'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False})

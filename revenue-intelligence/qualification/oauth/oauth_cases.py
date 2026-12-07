@@ -28,7 +28,12 @@ class OAuthGateway(unittest.TestCase):
         self.assertEqual(st,401);self.assertIn('resource_metadata',next(v for k,v in h.items() if k.lower()=='www-authenticate'))
         self.assertEqual(req('/mcp',rpc('tools/list'),'x'*48)[0],401)
         st,raw,_=req('/mcp',rpc('tools/list'),'a'*48)
-        self.assertEqual(st,200,raw);self.assertEqual(len(json.loads(raw)['result']['tools']),7)
+        self.assertEqual(st,200,raw)
+        tools=json.loads(raw)['result']['tools']
+        self.assertEqual(len(tools),7)
+        for tool in tools:
+            self.assertEqual(tool['annotations'],{'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False})
+        print('ACTUAL_WORKERD_MUTATION_ANNOTATIONS_VERIFIED',flush=True)
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
             for tenant,stream in [('tenant-a','stream-a'),('tenant-b','stream-b')]:
