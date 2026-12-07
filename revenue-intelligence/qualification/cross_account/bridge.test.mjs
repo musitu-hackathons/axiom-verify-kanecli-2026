@@ -88,3 +88,29 @@ test('canonical Accept default survives transport-added header normalization',as
  });
  assert.equal(r.status,200);assert.equal(f.calls[0].headers.get('accept'),'*/*');
 });
+
+test('valid signature cannot become admissible after its freshness window while being verified',async()=>{
+ const f=fixture();let captured;
+ await f.issue(new Request(pub+'/.well-known/oauth-authorization-server'),async req=>{captured=req;return new Response('ok')});
+ let checks=0;
+ const result=await origin(captured,config,pair.publicKey,f.claim,f.backend,()=>checks++===0?now:now+31);
+ assert.equal(result.status,403);assert.equal(f.calls.length,0);
+});
+test('deployment entrypoints deny disabled admission and invalid public-key pin before backend invocation',async()=>{
+ const {frontHandler,originHandler}=await import('./entrypoints.mjs');
+ const priv=Buffer.from(await crypto.subtle.exportKey('pkcs8',pair.privateKey)).toString('base64');
+ const spki=Buffer.from(await crypto.subtle.exportKey('spki',pair.publicKey));
+ const pin=Buffer.from(await crypto.subtle.digest('SHA-256',spki)).toString('hex');
+ const env={BRIDGE_ROLE:'issuer',BRIDGE_PUBLIC_ORIGIN:pub,BRIDGE_UPSTREAM_ORIGIN:upstream,BRIDGE_SIGNING_PKCS8_B64:priv,BRIDGE_VERIFY_SPKI_B64:spki.toString('base64'),BRIDGE_VERIFY_SPKI_SHA256:pin,BRIDGE_ENABLED:'false'};
+ let called=0;const backend=async()=>{called++;return new Response('ok')};
+ const req=()=>new Request(pub+'/.well-known/oauth-authorization-server');
+ assert.equal((await frontHandler(req(),env,backend)).status,503);
+ assert.equal((await originHandler(new Request(upstream+'/.well-known/oauth-authorization-server'),env,backend)).status,403);
+ assert.equal(called,0);
+ let captured;
+ const active={...env,BRIDGE_ENABLED:'true'};
+ assert.equal((await frontHandler(req(),active,async r=>{captured=r;return new Response('ok')})).status,200);
+ assert.ok(captured);
+ assert.equal((await originHandler(captured.clone(),{...active,BRIDGE_VERIFY_SPKI_SHA256:'0'.repeat(64)},backend)).status,503);
+ assert.equal(called,0);
+});
