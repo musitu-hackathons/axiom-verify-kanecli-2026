@@ -67,16 +67,18 @@ export async function front(req,c,key,transport=fetch,t=time()){
   return response(await transport(forwarded(dest.href,req.method,h,b)));
  }catch(e){return fail(e instanceof RangeError?413:503)}
 }
-export async function origin(req,c,key,claim,backend,t=time()){
+export async function origin(req,c,key,claim,backend,t=time){
  try{
   if(!validConfig(c)||!key||typeof claim!=='function'||typeof backend!=='function')return fail(503);
   const u=new URL(req.url);if(u.origin!==c.upstreamOrigin||!permitted(c.role,req.method,u))return fail(403);
   const ts=req.headers.get('x-musitu-timestamp'),n=req.headers.get('x-musitu-nonce'),s=req.headers.get('x-musitu-signature');
   if(!ts||!/^\d{10}$/.test(ts)||!n||!/^[A-Za-z0-9_-]{32}$/.test(n)||!s||!/^[A-Za-z0-9_-]{86}$/.test(s))return fail(403);
-  const stamp=Number(ts);if(Math.abs(t-stamp)>SKEW)return fail(403);
+  const stamp=Number(ts),clock=typeof t==='function'?t:()=>t;
+  const before=clock();if(!Number.isInteger(before)||Math.abs(before-stamp)>SKEW)return fail(403);
   const h=clean(req.headers),b=await body(req);
   if(!await crypto.subtle.verify('Ed25519',key,decode(s),await message(c,req.method,u,stamp,n,h,b)))return fail(403);
   // Claim only after signature validation. The unique database constraint rejects races and replays.
+  const after=clock();if(!Number.isInteger(after)||Math.abs(after-stamp)>SKEW)return fail(403);
   if(!await claim(c.role+':'+n,stamp+SKEW+1))return fail(403);
   const dest=new URL(c.publicOrigin);dest.pathname=u.pathname;dest.search=u.search;
   return response(await backend(forwarded(dest.href,req.method,h,b)));
@@ -84,9 +86,9 @@ export async function origin(req,c,key,claim,backend,t=time()){
 }
 export async function claimD1(db,nonce,expires,now=time()){
  if(!db||!Number.isInteger(expires)||!Number.isInteger(now)||expires<now||expires>now+2*SKEW+1)throw Error('nonce invalid');
- const clean=await db.prepare('DELETE FROM revenue_bridge_nonces WHERE nonce IN (SELECT nonce FROM revenue_bridge_nonces WHERE expires < ? ORDER BY expires LIMIT 128)').bind(now).run();
+ const clean=await db.prepare('DELETE FROM revenue_bridge_nonces WHERE nonce IN (SELECT nonce FROM revenue_bridge_nonces WHERE expires < ? AND expires < unixepoch() ORDER BY expires LIMIT 128)').bind(now).run();
  if(clean.success!==true)throw Error('replay cleanup unavailable');
- const r=await db.prepare('INSERT INTO revenue_bridge_nonces(nonce,expires) VALUES(?,?) ON CONFLICT(nonce) DO NOTHING').bind(nonce,expires).run();
+ const r=await db.prepare('INSERT INTO revenue_bridge_nonces(nonce,expires) SELECT ?,? WHERE ? >= unixepoch() AND ? <= unixepoch()+61 ON CONFLICT(nonce) DO NOTHING').bind(nonce,expires,expires,expires).run();
  if(r.success!==true||![0,1].includes(r.meta?.changes))throw Error('replay claim unavailable');
  return r.meta.changes===1;
 }
