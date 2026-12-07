@@ -77,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
             out['result']={'protocolVersion':p['protocolVersion'] if p['protocolVersion'] in VERSIONS else PROTOCOL,'capabilities':{'tools':{}},'serverInfo':{'name':'musitu-revenue-readonly','version':'2.0.0'}}
         elif method=='ping':out['result']={}
         elif method=='tools/list':
-            out['result']={'tools':[{'name':name,'description':desc,'inputSchema':SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'openWorldHint':False}} for name,desc in TOOLS.items()]}
+            out['result']={'tools':[{'name':name,'description':desc+' Advances durable review history; no commercial execution authority.','inputSchema':SCHEMA,'annotations':{'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False}} for name,desc in TOOLS.items()]}
         elif method=='tools/call' and isinstance(p.get('name'),str) and p['name'] in TOOLS:
             a=p.get('arguments');e=a.get('envelope') if isinstance(a,dict) else None
             if set(p)-{'name','arguments','_meta'} or not isinstance(a,dict) or set(a)!={'envelope'} or not isinstance(e,dict) or not isinstance(e.get('document'),dict) or e['document'].get('operation')!=p['name']:

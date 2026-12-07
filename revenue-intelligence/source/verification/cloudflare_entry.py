@@ -61,7 +61,7 @@ class Default(WorkerEntrypoint):
             out={'jsonrpc':'2.0','id':q['id']};p=q.get('params',{});method=q.get('method')
             if method=='initialize' and isinstance(p.get('protocolVersion'),str):out['result']={'protocolVersion':p['protocolVersion'] if p['protocolVersion'] in VERSIONS else VERSIONS[0],'capabilities':{'tools':{}},'serverInfo':{'name':'musitu-revenue-staging','version':'2.0.0'}}
             elif method=='ping':out['result']={}
-            elif method=='tools/list':out['result']={'tools':[{'name':n,'description':'Review signed snapshot; no execution authority: '+n,'inputSchema':SCHEMA,'annotations':{'readOnlyHint':True,'destructiveHint':False,'openWorldHint':False}} for n in NAMES]}
+            elif method=='tools/list':out['result']={'tools':[{'name':n,'description':'Review signed snapshot and advance durable review history; no commercial execution authority: '+n,'inputSchema':SCHEMA,'annotations':{'readOnlyHint':False,'destructiveHint':True,'openWorldHint':False}} for n in NAMES]}
             elif method=='tools/call' and p.get('name') in NAMES:
                 a=p.get('arguments');e=a.get('envelope') if isinstance(a,dict) else None
                 if set(p)-{'name','arguments','_meta'} or not isinstance(a,dict) or set(a)!={'envelope'} or not isinstance(e,dict) or not isinstance(e.get('document'),dict) or e['document'].get('operation')!=p['name']:answer=hold('TOOL_OR_ENVELOPE_MISMATCH')
