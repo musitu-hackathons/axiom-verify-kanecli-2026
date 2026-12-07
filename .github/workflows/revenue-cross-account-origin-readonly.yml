@@ -1,0 +1,115 @@
+name: Revenue intended-account permanent origin preflight
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths: ['.github/workflows/revenue-cross-account-origin-readonly.yml']
+permissions:
+  contents: read
+concurrency:
+  group: revenue-d1-account-readonly
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact dedicated D1 and proposed origin inventory without provider mutations
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WITNESS_TOKEN: ${{ secrets.WITNESS_CLOUDFLARE_API_TOKEN }}
+          WITNESS_ACCOUNT: ${{ secrets.WITNESS_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import ast,json,os,pathlib,re,urllib.error,urllib.parse,urllib.request
+          t,a=os.environ.get('CF_TOKEN',''),os.environ.get('CF_ACCOUNT','')
+          assert re.fullmatch(r'[A-Za-z0-9_-]{20,256}',t),'TOKEN_UNAVAILABLE'
+          assert re.fullmatch(r'[a-fA-F0-9]{32}',a),'ACCOUNT_UNAVAILABLE'
+          tree=ast.parse(pathlib.Path('revenue-intelligence/qualification/issuer_d1/live_d1_account.py').read_text())
+          cfg={}
+          for node in tree.body:
+              if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in ('DBID','DBNAME'):
+                  k=node.targets[0].id
+                  assert k not in cfg
+                  cfg[k]=ast.literal_eval(node.value)
+          assert set(cfg)=={'DBID','DBNAME'} and re.fullmatch(r'[a-fA-F0-9-]{36}',cfg['DBID'])
+          root='/accounts/'+a
+          db=root+'/d1/database/'+cfg['DBID']
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def read(label,path,params=None,select=None,absent=False):
+              url='https://api.cloudflare.com/client/v4'+path
+              if params:url+='?'+urllib.parse.urlencode(params)
+              if select is not None:
+                  assert path==db+'/query' and select.startswith('SELECT '),'ONLY_FIXED_READ_ONLY_QUERY'
+              data=None if select is None else json.dumps({'sql':select}).encode()
+              req=urllib.request.Request(url,data=data,headers={'Authorization':'Bearer '+t,'Accept':'application/json','Content-Type':'application/json'},method='GET' if select is None else 'POST')
+              try:
+                  with op.open(req,timeout=15) as r:st,raw=r.status,r.read(2000001)
+              except urllib.error.HTTPError as e:st,raw=e.code,e.read(2000001)
+              except OSError:raise SystemExit(label+'_TRANSPORT_UNVERIFIED')
+              assert len(raw)<=2000000
+              d=json.loads(raw);assert isinstance(d,dict)
+              codes=[x['code'] for x in d.get('errors') or [] if isinstance(x,dict) and type(x.get('code')) is int]
+              print(label+'_HTTP='+str(st)+' CODES='+str(codes),flush=True)
+              if absent and st==404 and codes==[10007]:return None,{}
+              assert st==200 and d.get('success') is True and not codes,label+'_READ_UNVERIFIED'
+              return d.get('result'),d.get('result_info') or {}
+          def pages(label,path):
+              rows=[]
+              for p in range(1,101):
+                  r,i=read(label,path,{'page':p,'per_page':100})
+                  assert isinstance(r,list) and isinstance(i,dict) and all(isinstance(x,dict) for x in r)
+                  rows.extend(r)
+                  n=i.get('total_pages')
+                  assert n is None or (type(n) is int and n>=0)
+                  if type(n) is int and p>=n:return rows
+                  if n is None and len(r)<100:return rows
+              raise SystemExit('INVENTORY_BOUND_EXCEEDED')
+          rd,_=read('EXACT_D1',db)
+          assert rd.get('uuid')==cfg['DBID'] and rd.get('name')==cfg['DBNAME'],'D1_IDENTITY_MISMATCH'
+          rows=pages('D1_LIST',root+'/d1/database')
+          assert sum(x.get('uuid')==cfg['DBID'] and x.get('name')==cfg['DBNAME'] for x in rows)==1
+          print('D1_DATABASE_COUNT='+str(len(rows)))
+          def query(label,s):
+              r,_=read(label,db+'/query',select=s)
+              assert isinstance(r,list) and len(r)==1 and r[0].get('success') is True
+              return r[0].get('results',[])
+          schema=query('SCHEMA',"SELECT type,name FROM sqlite_master WHERE name LIKE 'revenue_%' ORDER BY type,name")
+          for k,n in (('table',5),('index',2),('trigger',6)):
+              names=[x['name'] for x in schema if x['type']==k and not x['name'].startswith('revenue_bridge_')]
+              assert len(names)==n,'OAUTH_SCHEMA_OBJECT_COUNT_UNVERIFIED'
+          print('OAUTH_SCHEMA_COUNTS_VERIFIED')
+          for label,sql in (
+              ('ENABLED_MEMBERS','SELECT count(*) AS n FROM revenue_members WHERE enabled=1'),
+              ('ENABLED_CLIENTS','SELECT count(*) AS n FROM revenue_clients WHERE enabled=1'),
+              ('UNREVOKED_TOKENS','SELECT count(*) AS n FROM revenue_tokens WHERE revoked=0')):
+              assert query(label,sql)==[{'n':0}],label+'_ADMISSION_NOT_CLOSED'
+          print('CUSTOMER_AND_TOKEN_ADMISSION_CLOSED')
+          print('REPLAY_TABLE_PRESENT='+str(any(x.get('name')=='revenue_bridge_nonces' and x.get('type')=='table' for x in schema)).upper())
+          sub,_=read('ACCOUNT_SUBDOMAIN',root+'/workers/subdomain')
+          assert isinstance(sub,dict) and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}',str(sub.get('subdomain','')))
+          old='musitu-revenue-d1-qual-47877320237-1'
+          oldsettings,_=read('OLD_QUALIFICATION_SETTINGS',root+'/workers/scripts/'+old+'/settings')
+          bindings=oldsettings.get('bindings')
+          assert isinstance(bindings,list) and any(x.get('type')=='d1' and x.get('id')==cfg['DBID'] for x in bindings)
+          closed,_=read('OLD_QUALIFICATION_INGRESS',root+'/workers/scripts/'+old+'/subdomain')
+          assert closed.get('enabled') is False and closed.get('previews_enabled') is False
+          print('OLD_QUALIFICATION_INGRESS_CLOSED_VERIFIED')
+          # These names are proposed only; do not adopt existing services.
+          for name in ('musitu-revenue-v2-issuer-origin','musitu-revenue-v2-resource-origin','musitu-revenue-v2-resource-backend'):
+              settings,_=read('PROPOSED_ORIGIN',root+'/workers/scripts/'+name+'/settings',absent=True)
+              print('PROPOSED_WORKER='+name+' AVAILABLE='+str(settings is None).upper())
+              assert settings is None,'PROPOSED_ORIGIN_NAME_CONFLICT'
+          wa=os.environ.get('WITNESS_ACCOUNT','').strip()
+          wt=os.environ.get('WITNESS_TOKEN','').strip()
+          print('INDEPENDENT_WITNESS_INPUTS_PRESENT='+str(bool(wa and wt)).upper())
+          print('INDEPENDENT_WITNESS_ACCOUNT_DISTINCT='+str(bool(wa) and wa.lower()!=a.lower()).upper())
+          print('PERMANENT_ORIGIN_PREFLIGHT_PASS_NO_MUTATION')
+          print('WORKER_BILLING_CAPACITY_AND_WRITE_ADMISSION_NOT_TESTED')
+          PY
