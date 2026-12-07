@@ -1,0 +1,68 @@
+name: Revenue resource bridge actual service binding
+on:
+  push:
+    branches: [review/revenue-resource-transport-20261208]
+    paths: ['.github/workflows/revenue-resource-transport.yml','revenue-intelligence/qualification/resource_transport/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact qualified dependency evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,urllib.error,urllib.request,zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16076705898/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2_000_001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2_000_001)
+          assert hashlib.sha256(raw).hexdigest()=='782955886b148e2fc93920ef0525b8e2fc4dcdb70eb656fad9e7483580de18ce'
+          with zipfile.ZipFile(io.BytesIO(raw)) as wrapper:
+              assert wrapper.namelist()==['original-lock-evidence.zip'] and wrapper.testzip() is None
+              raw=wrapper.read('original-lock-evidence.zip')
+          assert hashlib.sha256(raw).hexdigest()=='b51610335a645c86ac2a9e3a05a150b3b71f3f2c46b981c668bec28d3134f291'
+          print('RENEWED_LOCK_ARCHIVE_EXACT_ORIGINAL_BYTES_VERIFIED')
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-locks';root.mkdir()
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              results=json.loads(z.read('osv-results.json'));assert results['complete'] and results['queried']==102 and not any(x['advisories'] for x in results['results'])
+              for n,d in {'package-lock.json':'53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419','uv.lock':'30aca41976a4c0867deffaf1dba876f6eda25559ed0f7c75ec91586b083bfb81'}.items():
+                  assert hashlib.sha256(z.read(n)).hexdigest()==d
+              for n in ['package.json','package-lock.json','pyproject.toml','uv.lock','osv-results.json','resolved-dependency-inventory.json']:(root/n).write_bytes(z.read(n))
+          print('EXACT_PATCHED_LOCK_ARTIFACT_VERIFIED')
+          PY
+      - name: Verify actual resource service-binding contract on exact locked workerd
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/resource-transport"
+          mkdir -p "$root"
+          cp "$RUNNER_TEMP/revenue-locks/"{package.json,package-lock.json} "$root/"
+          src=revenue-intelligence/qualification/cross_account
+          test "$(git hash-object "$src/bridge.mjs")" = fe1b1ec5eee5b822b3e7a5698ee0e6a1896c3d38
+          test "$(git hash-object "$src/entrypoints.mjs")" = 255e81e7ca94759aad3c1004993e834938d8dbc6
+          test "$(git hash-object "$src/resource_origin_worker.mjs")" = 6859028f3460d5fd33238fd26a63fdde1baad3fd
+          cp "$src/"{bridge.mjs,entrypoints.mjs,resource_origin_worker.mjs} "$root/"
+          cp revenue-intelligence/qualification/resource_transport/transport.mjs "$root/"
+          cd "$root"
+          npm ci --ignore-scripts --no-audit --no-fund
+          test "$(sha256sum package-lock.json | cut -d' ' -f1)" = 53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419
+          node transport.mjs
