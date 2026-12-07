@@ -1,0 +1,24 @@
+name: Revenue intended origin capacity contract
+on:
+  push:
+    branches: [review/revenue-origin-capacity-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/origin_capacity/**'
+      - '.github/workflows/revenue-origin-capacity.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/origin_capacity/**'
+      - '.github/workflows/revenue-origin-capacity.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/origin_capacity
+          python3 -m unittest -v test_readiness
