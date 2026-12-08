@@ -65,4 +65,29 @@ class SingleScope(unittest.TestCase):
             with self.subTest(k=k),self.assertRaises(ValueError):scoped_policy_accepted(p,reviews(),bad,body)
         old=pr()
         with self.assertRaises(ValueError):scoped_policy_accepted(old,reviews(),record(),body)
+class ActionsRecovery(unittest.TestCase):
+    def test_actions_omits_file_lists_but_not_commit_identity(self):
+        e=event()
+        e['commits']=[{'id':SHA}]
+        e['head_commit']={'id':SHA}
+        self.assertEqual(activation(e,record(),SHA,OWNER,1,NOW)['action'],'QUALIFY_INTENDED_ACCOUNT_CREATE_ONLY')
+        e['head_commit']['modified']=['other.py']
+        with self.assertRaises(ValueError):activation(e,record(),SHA,OWNER,1,NOW)
+    def test_skipped_attempt_only_and_no_artifacts(self):
+        from activation_guard import verify_skipped_attempt,OLD_RUN,OLD_JOB,OLD_ACTIVATION_SHA
+        def evidence():
+            run={'id':OLD_RUN,'head_sha':OLD_ACTIVATION_SHA,'head_branch':BRANCH,'event':'push','run_attempt':1,'status':'completed','conclusion':'success','repository':{'id':REPO},'head_repository':{'id':REPO},'actor':{'id':OWNER},'triggering_actor':{'id':OWNER},'path':'.github/workflows/revenue-intended-probe-activation.yml'}
+            jobs={'total_count':2,'jobs':[dict(name='contract',run_id=OLD_RUN,head_sha=OLD_ACTIVATION_SHA,status='completed',conclusion='success'),dict(name='owner-one-shot',id=OLD_JOB,run_id=OLD_RUN,head_sha=OLD_ACTIVATION_SHA,status='completed',conclusion='skipped',steps=[])]}
+            arts={'total_count':0,'artifacts':[]}
+            return {f'actions/runs/{OLD_RUN}':run,f'actions/runs/{OLD_RUN}/jobs?per_page=100':jobs,f'actions/runs/{OLD_RUN}/artifacts?per_page=100':arts},run,jobs,arts
+        d,_,_,_=evidence()
+        verify_skipped_attempt(d.__getitem__)
+        for field,value in [('conclusion','failure'),('conclusion','success'),('steps',[{'name':'provider'}]),('id',1)]:
+            d,_,j,_=evidence()
+            j['jobs'][1][field]=value
+            with self.subTest(field=field,value=value),self.assertRaises(ValueError):verify_skipped_attempt(d.__getitem__)
+        d,r,_,_=evidence();r['run_attempt']=2
+        with self.assertRaises(ValueError):verify_skipped_attempt(d.__getitem__)
+        d,_,_,a=evidence();a.update(total_count=1,artifacts=[{'id':1}])
+        with self.assertRaises(ValueError):verify_skipped_attempt(d.__getitem__)
 if __name__=='__main__':unittest.main(verbosity=2)
