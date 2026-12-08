@@ -1,0 +1,58 @@
+name: Revenue disabled resource and backend exact payload
+on:
+  push:
+    branches: [review/revenue-disabled-resource-payload-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/resource_payload/**'
+      - '.github/workflows/revenue-disabled-resource-payload.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/resource_payload/**'
+      - '.github/workflows/revenue-disabled-resource-payload.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact actual public custody and archived locked build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification
+          test "$(git hash-object "$root/origin_handoff/handoff.py")" = 84f144496a981b6baa789b6af9c0e20e88778a86
+          test "$(git hash-object "$root/origin_handoff/custody_provenance.py")" = 153ccc4b1d14311e2761c95e6aa0ebbb26e4b3ad
+          test "$(git hash-object "$root/origin_handoff/origin_handoff.py")" = 89970d99184e35ae7ea8248f97aab6f0a20eb216
+          test "$(git hash-object "$root/origin_handoff/read_live_custody.py")" = 14df5a5c273c1f2724e1bc1347ff0c0c79deb24a
+          test "$(git hash-object "$root/origin_handoff/LIVE-CUSTODY-OBSERVED.json")" = 2ee58842319599fcea1cfda748b433e4c3174cd4
+          python3 "$root/origin_handoff/read_live_custody.py"
+          python3 - <<'PY'
+          import hashlib,os,pathlib,urllib.error,urllib.request
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16090112955/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2000001)
+          except urllib.error.HTTPError as e:
+              try:
+                  assert e.code==302
+                  loc=e.headers.get('Location','');u=urlsplit(loc)
+                  assert u.scheme=='https' and u.hostname and not u.username and not u.password and not u.port and any(u.hostname.endswith(s) for s in ('.blob.core.windows.net','.actions.githubusercontent.com','.githubusercontent.com'))
+              finally:e.close()
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2000001)
+          assert len(raw)==188981 and hashlib.sha256(raw).hexdigest()=='8f860b9312494e82be87816760725e6b239b88e63dadd2c6479e2ebb61286ac4'
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'exact-locked-build.zip').write_bytes(raw)
+          print('ACTUAL_LOCKED_BUILD_ARCHIVE_EXACT_BYTES_VERIFIED')
+          PY
+      - name: Resource payload contract
+        run: |
+          root=revenue-intelligence/qualification
+          PYTHONPATH="$root/origin_handoff:$root/resource_payload" python3 -m unittest -v test_resource_payload
