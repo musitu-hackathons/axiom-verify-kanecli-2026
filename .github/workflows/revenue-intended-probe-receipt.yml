@@ -1,7 +1,7 @@
 name: Revenue intended account create-only probe receipt gate
 on:
   push:
-    branches: [review/revenue-intended-probe-receipt-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-intended-probe-receipt-20261208, review/revenue-intended-account-probe-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/intended_probe/**'
       - '.github/workflows/revenue-intended-probe-receipt.yml'
@@ -21,4 +21,4 @@ jobs:
           persist-credentials: false
       - run: |
           cd revenue-intelligence/qualification/intended_probe
-          python3 -m unittest -v test_capacity_receipt
+          python3 -m unittest -v test_capacity_receipt test_intended_probe
