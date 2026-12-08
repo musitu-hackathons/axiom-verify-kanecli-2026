@@ -147,4 +147,8 @@ if __name__=='__main__':
         need(len(sys.argv)==2 and sys.argv[1] in ('partial','guard','recover'))
         {'partial':lambda:verify_partial(reader()),'guard':guard,'recover':recover}[sys.argv[1]]()
     except Exception as e:
-        print('RECOVERY_STOP_TYPE='+type(e).__name__,flush=True);raise SystemExit(1)
+        import traceback
+        frames=traceback.extract_tb(e.__traceback__)
+        print('RECOVERY_STOP_TYPE='+type(e).__name__,flush=True)
+        print('RECOVERY_STOP_FRAME='+','.join(x.name+':'+str(x.lineno) for x in frames if pathlib.Path(x.filename).name in ('backend_recovery.py','live_inputs.py','activation_guard.py','prepare.py')),flush=True)
+        raise SystemExit(1)
