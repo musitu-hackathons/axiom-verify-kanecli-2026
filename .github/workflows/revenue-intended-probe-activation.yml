@@ -1,0 +1,27 @@
+name: Revenue intended-account one-shot probe activation
+on:
+  push:
+    branches: [review/revenue-intended-probe-activation-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/intended_probe/activation_guard.py'
+      - 'revenue-intelligence/qualification/intended_probe/test_activation_guard.py'
+      - 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json'
+      - '.github/workflows/revenue-intended-probe-activation.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/intended_probe/activation_guard.py'
+      - 'revenue-intelligence/qualification/intended_probe/test_activation_guard.py'
+      - '.github/workflows/revenue-intended-probe-activation.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/intended_probe
+          python3 -m unittest -v test_activation_guard
