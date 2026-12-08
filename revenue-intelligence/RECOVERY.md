@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-08 (PR18/23 merged; live namespace envelope failure isolated)
+
+PR18/23 independently approved and merged `8755cb58b3d86674dd2f73b6b223acb96b6170de` / `03c37ed05806e5761b92f9c4283026bdc8cf3353`. Actual live run 48028115158 job 147345987256: exact D1, subdomain, Worker list and 3 proposed names PASS; namespace list HTTP200 but non-list errors field rejected line50. Exact type unknown, billing and D1 closure checks not reached. PR24 head `96f180d7b00561f7f5d53e326cff5de0b1720e85` supports narrowly validated explicit null, 9/9 focused tests, independent review pending. No provider writes. [Full evidence](qualification/2026-12-08/CONTINUATION-29.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-08 (PR22 merged; exact original build retained)
 
 PR22 approved and merged `e74528222660a90a636a66c0a708014274583683`, both postmerge checks PASS. Original build artifact 16090112955 retained byte-identically in artifact 16147955475 through Jan7, all 89 hashes verified. PR23 head `a141bf3379fc43941dd6e14dc5ca61e2bc26066c` consumes retained wrapper and reproduces identical 52-file resource package in run 48025815105, awaiting independent review. PR18 remains unapproved; actual live capacity failure unresolved. No provider mutation or release. [Full evidence](qualification/2026-12-08/CONTINUATION-28.md).
