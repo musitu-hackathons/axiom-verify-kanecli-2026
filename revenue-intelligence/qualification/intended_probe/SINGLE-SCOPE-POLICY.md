@@ -1,0 +1,9 @@
+# Explicit scoped decision: one isolated intended-account probe
+
+Approval by the designated independent reviewer on the exact head containing this policy constitutes acceptance of the following narrow decision, not a claim of dashboard inspection, key inspection, or live execution.
+
+Accept the owner's Workers Free attestation plus the authenticated actual read-only receipt from run 48036717076, artifact 16154869567, capacity commit c363aaad1d2a64f3bb95f116d811a25344857388 and archive SHA256 4206498475b5728d21566b33fe5c1fbcea70df0e3effafb8f9f439fe9e99b216, solely for one isolated deny-all intended-account conditional-create collision probe. The machine classification remains UNKNOWN. No purchases, paid upgrades, permanent deployment, public ingress, credential provisioning, admission or release are authorized by this decision.
+
+Independent approval must be authenticated against the exact new policy/executor PR head, current reviewer identity, latest non-dismissed decision, normal merged commit and unchanged policy bytes. Separate owner-controlled single-addition activation, fresh authenticated capacity receipt (within 24 hours), fresh same-account inventory/readback, no contradictory billing evidence, no existing resource overwrite, fixed deny-all body and create-only semantics, no automatic retry and closed ingress remain mandatory. Earlier blank approvals are not reinterpreted as approval of this new decision.
+
+The existing explicit PR27 comment path remains valid. For this new scoped policy, the exact independent approval is the scope decision; no second magic-word comment is required. This is a replacement authorization protocol, not an attestation that the reviewer personally inspected external artifacts. Independent key-pin inspection, independently controlled recovery witness, permanent deployment, authenticated HTTPS, MCP and release remain separate gates.
