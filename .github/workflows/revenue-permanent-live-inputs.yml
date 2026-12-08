@@ -7,6 +7,7 @@ on:
       - 'revenue-intelligence/qualification/permanent_deployment/live_activation.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_live_activation.py'
       - '.github/workflows/revenue-permanent-live-inputs.yml'
+      - 'revenue-intelligence/qualification/permanent_deployment/PERMANENT-ACTIVATE-ONCE.json'
   pull_request:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/live_inputs.py'
@@ -19,6 +20,8 @@ permissions:
   pull-requests: read
 jobs:
   verified-inputs:
+    outputs:
+      activation: ${{ steps.activation.outputs.selected }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,6 +29,16 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Select exact permanent activation addition without credentials
+        id: activation
+        shell: bash
+        run: |
+          expected="$(printf 'A\trevenue-intelligence/qualification/permanent_deployment/PERMANENT-ACTIVATE-ONCE.json')"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(git diff --name-status HEAD^ HEAD)" == "$expected" ]]; then
+            echo 'selected=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'selected=false' >> "$GITHUB_OUTPUT"
+          fi
       - name: Permanent activation regression
         run: |
           cd revenue-intelligence/qualification/permanent_deployment
@@ -34,3 +47,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 revenue-intelligence/qualification/permanent_deployment/live_inputs.py
+  permanent-owner-one-shot:
+    needs: verified-inputs
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && needs.verified-inputs.outputs.activation == 'true'
+    concurrency:
+      group: revenue-permanent-disabled-create-only-one-shot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate owner activation, exact reviewed pin decision and immutable inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/live_activation.py guard
+      - name: Fresh inventory and fixed disabled-first permanent creation
+        id: deploy
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/live_activation.py execute
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.deploy.outcome != 'skipped'
+        with:
+          name: permanent-disabled-result-${{ github.sha }}
+          path: ${{ runner.temp }}/permanent-deployment-result.json
+          if-no-files-found: error
+          retention-days: 30
