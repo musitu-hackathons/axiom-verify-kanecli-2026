@@ -13,7 +13,7 @@ from probe_receipt import unique
 REPO=1464287806
 OWNER=285482095
 BRANCH='engineering/revenue-intelligence-v2'
-REVIEW_BRANCH='review/revenue-permanent-backend-recovery-20261208'
+REVIEW_BRANCH='review/revenue-backend-sqlite-evidence-20261208'
 PARTIAL_HEAD='932194a8fba76d6846dc0566c36e1cc05e3134e0'
 PARTIAL_RUN=48087306902
 PARTIAL_JOB=147551333695
