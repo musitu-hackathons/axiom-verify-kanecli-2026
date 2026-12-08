@@ -18,6 +18,35 @@ def main():
     s=cases.read_text()
     s=change(s,"    c=http.client.HTTPConnection('127.0.0.1',8788,timeout=20)","    c=http.client.HTTPConnection('127.0.0.1',8792 if path=='/__revenue_qualification' else 8788,timeout=20)")
     s=change(s,"        self.assertEqual(issuer('/.well-known/oauth-authorization-server')[0],503)","        self.assertEqual(issuer('/.well-known/oauth-authorization-server')[0],200)\n        self.assertEqual(issuer('/oauth/authorize?'+urlencode({'response_type':'code','client_id':CLIENT,'redirect_uri':CALLBACK,'resource':RESOURCE,'scope':'revenue.review','code_challenge':CHALLENGE,'code_challenge_method':'S256','state':'before-enrollment'}))[0],400)")
+    # Additional operations are synthetic, using existing tested domain fixtures and a fresh token.
+    extension="""            from test_runtime_cli import BASE,SOURCE,REQUIREMENTS,QUOTE,ACTION,GRANT,records,SEQUENCE
+            c,r=fixture()
+            buyer,project=c['buyer_id'],c['project_id']
+            events=records(SEQUENCE[:2])
+            invoice={'id':'i','merchant_id':'m','currency':'USD','amount':'100'}
+            payment={'id':'p','invoice_id':'i','merchant_id':'m','currency':'USD','amount':'100','status':'settled'}
+            receipts={'p':payment,'r':{**payment,'id':'r','status':'refunded','amount':'25','original_id':'p'}}
+            operations=[
+                ('procurement',{'buyer':'buyer-1','project':'ocds-test-001'},{'release':BASE,'source':SOURCE},'status','DISCOVERED'),
+                ('dedupe',{'buyer':'b','project':'p'},{'buyer':'b','project':'p','alias':'alias-b','aliases':['alias-b'],'coverage_complete':True,'events':[]},'decision','CLEAR_LOCAL_ONLY'),
+                ('offer',{'buyer':'b','project':'p'},{'buyer':'b','project':'p','requirements':REQUIREMENTS,'quote':QUOTE},'status','DRAFT_READY'),
+                ('authorization_preview',{'buyer':buyer,'project':project},{'action':{**ACTION,'buyer':buyer,'project':project},'grant':{**GRANT,'buyer':buyer,'project':project},'candidate':c,'registry':r,'ledger_status':'RESERVED'},'decision','ELIGIBLE_FOR_OWNER_REVIEW_ONLY'),
+                ('replay',{'buyer':'b','project':'p'},{'buyer':'b','project':'p','event_ids':list(events),'registry':events},'stage','DRAFT_READY'),
+                ('settlement',{'invoice':'i','merchant':'m'},{'invoice':invoice,'receipt_ids':list(receipts),'registry':receipts},'net','75')
+            ]
+            for seq,(op,subject,payload,key,wanted) in enumerate(operations,2):
+                d={'schema':'musitu-review-v1','stream':'stream-b','sequence':seq,'issued_at':(now-timedelta(minutes=1)).isoformat(),'expires_at':(now+timedelta(minutes=4)).isoformat(),'operation':op,'subject':subject,'payload':shifted(payload,now-stamp(NOW))}
+                msg=root/'msg';sig=root/'sig';msg.write_bytes(canonical(d))
+                subprocess.run(['openssl','pkeyutl','-sign','-rawin','-inkey',str(keys/'private.pem'),'-in',str(msg),'-out',str(sig)],check=True,capture_output=True)
+                q=rpc('tools/call',{'name':op,'arguments':{'envelope':{'document':d,'signature':base64.b64encode(sig.read_bytes()).decode()}}})
+                answer=invoke(q,fresh)
+                self.assertEqual((answer.get('status'),answer.get('authority'),answer.get('sequence')),('REVIEW_SIGNATURE_VALID','READ_ONLY',seq),op+':'+str(answer.get('reason')))
+                self.assertEqual(answer['result'][key],wanted,op)
+                if op=='authorization_preview':self.assertEqual(answer['result']['execution_authority'],'NONE')
+                print('DUAL_BRIDGE_ACTUAL_VALIDATOR_PASS='+op,flush=True)
+            print('DUAL_BRIDGE_ALL_SEVEN_VALIDATORS_PASS_SYNTHETIC_ONLY',flush=True)
+"""
+    s=change(s,"            self.assertEqual(fixture_op('disable_all')[0],200)\n",extension+"            self.assertEqual(fixture_op('disable_all')[0],200)\n")
     cases.write_text(s)
     root=TMP/'revenue-issuer-dual';root.mkdir()
     private=root/'synthetic-key.pem'
