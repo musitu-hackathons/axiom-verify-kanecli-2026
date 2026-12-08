@@ -51,4 +51,12 @@ class Receipt(unittest.TestCase):
             with self.subTest(k=k),self.assertRaises(ValueError):verify(*a,now=NOW)
         a=list(fixture());a[3]+=b'x'
         with self.assertRaises(ValueError):verify(*a,now=NOW)
+    def test_scoped_executor_requires_exact_independently_verified_identity(self):
+        a=list(fixture())
+        identity=(34,'d'*40,'e'*40)
+        a[4].update(zip(('executor_pr','executor_head','executor_merge'),identity))
+        with self.assertRaises(ValueError):verify(*a,now=NOW)
+        self.assertEqual(verify(*a,now=NOW,reviewed_executor=identity)['authority'],'NONE')
+        for wrong in ((34,'f'*40,'e'*40),(35,'d'*40,'e'*40),(31,'d'*40,'e'*40)):
+            with self.subTest(identity=wrong),self.assertRaises(ValueError):verify(*a,now=NOW,reviewed_executor=wrong)
 if __name__=='__main__':unittest.main(verbosity=2)
