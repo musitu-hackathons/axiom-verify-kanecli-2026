@@ -1,0 +1,28 @@
+name: Revenue actual probe and immutable permanent inputs
+on:
+  push:
+    branches: [review/revenue-permanent-live-activation-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/live_inputs.py'
+      - '.github/workflows/revenue-permanent-live-inputs.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/live_inputs.py'
+      - '.github/workflows/revenue-permanent-live-inputs.yml'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  verified-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate actual probe and original immutable deployment bodies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/live_inputs.py
