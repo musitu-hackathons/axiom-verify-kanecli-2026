@@ -124,4 +124,46 @@ class ProviderTransport(unittest.TestCase):
         self.assertTrue(sqlite_match(entry,[binding],[{'id':'n','class':'TenantReviewState','script':NAMES['backend']}]))
         self.assertFalse(sqlite_match(dict(entry,migration_tag='v0'),[binding],[{'id':'n','class':'TenantReviewState','script':NAMES['backend']}]))
         self.assertFalse(sqlite_match(entry,[binding],[{'id':'n','class':'TenantReviewState','script':'foreign'}]))
+class CompleteReadback(unittest.TestCase):
+    def test_documented_optional_export_state_and_sqlite_namespace(self):
+        from disabled_deploy import sqlite_match
+        entry={'id':NAMES['backend'],'migration_tag':'v1','exports':{'TenantReviewState':{'type':'durable-object','storage':'sqlite'}}}
+        bindings=[{'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState','namespace_id':'n'}]
+        row={'id':'n','class':'TenantReviewState','script':NAMES['backend'],'use_sqlite':True}
+        self.assertTrue(sqlite_match(entry,bindings,[row]))
+        self.assertFalse(sqlite_match(entry,bindings,[dict(row,use_sqlite=False)]))
+    def test_full_module_readback_and_changed_content_denial(self):
+        import json
+        from disabled_deploy import Provider
+        _,forms=fixture()
+        meta={'main_module':'issuer.mjs','compatibility_date':'2026-09-04','bindings':[{'name':'BRIDGE_ENABLED','type':'plain_text','text':'false'}]}
+        forms['issuer']=multipart(meta,{'issuer.mjs':b'export default {fetch(){return new Response(null,{status:503})}};'})
+        raw,ct=forms['issuer'];created={'name':NAMES['issuer'],'etag':'a'*64}
+        class Response:
+            status=200
+            def __init__(self,result,ctype='application/json'):
+                self.headers={'Content-Type':ctype};self.data=result if isinstance(result,bytes) else json.dumps({'success':True,'errors':[],'result':result}).encode()
+            def __enter__(self):return self
+            def __exit__(self,*a):pass
+            def read(self,n):return self.data[:n]
+        class Op:
+            def __init__(self,alter=False):self.requests=[];self.alter=alter
+            def open(self,req,timeout):
+                self.requests.append(req)
+                suffix=req.full_url.split('/workers/scripts',1)[1]
+                if not suffix:return Response([{'id':NAMES['issuer'],'etag':'a'*64}])
+                if suffix.endswith('/settings'):return Response({'bindings':meta['bindings'],'compatibility_date':meta['compatibility_date']})
+                if suffix.endswith('/subdomain'):return Response({'enabled':False,'previews_enabled':False})
+                if suffix.endswith('/content/v2'):
+                    return Response(raw.replace(b'status:503',b'status:200') if self.alter else raw,ct)
+                raise AssertionError('WRONG_CONTENT_ENDPOINT')
+        for altered in (False,True):
+            op=Op(altered);p=Provider('a'*32,'T'*48,forms,lambda:None,opener=op)
+            if altered:
+                with self.assertRaisesRegex(RuntimeError,'PERMANENT_MODULE_BYTES_UNVERIFIED'):p.verify('issuer',created,raw,ct)
+            else:
+                result=p.verify('issuer',created,raw,ct)
+                self.assertTrue(result['verified'] and result['ingress_closed'])
+                self.assertEqual(result['payload_sha256'],sha(raw))
+            self.assertTrue(all(r.get_method()=='GET' for r in op.requests))
 if __name__=='__main__':unittest.main(verbosity=2)
