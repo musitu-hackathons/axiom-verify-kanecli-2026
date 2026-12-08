@@ -1,0 +1,32 @@
+name: Revenue permanent rollback baseline
+on:
+  push:
+    branches: [review/revenue-permanent-rollback-baseline-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/rollback_baseline.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_rollback_baseline.py'
+      - '.github/workflows/revenue-permanent-rollback-baseline.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/rollback_baseline.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_rollback_baseline.py'
+      - '.github/workflows/revenue-permanent-rollback-baseline.yml'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-rollback-baseline-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_rollback_baseline
