@@ -178,8 +178,9 @@ def execute():
     print('INTENDED_ACCOUNT_CREATE_ONLY_PRECONDITION_PASS_INGRESS_CLOSED',flush=True)
 if __name__=='__main__':
     try:
-        require(len(sys.argv)==2 and sys.argv[1] in ('guard','execute','verify-receipt'))
+        require(len(sys.argv)==2 and sys.argv[1] in ('guard','execute','verify-receipt','verify-skipped'))
         if sys.argv[1]=='verify-receipt':verify_pinned_receipt(github_reader(),utc())
+        elif sys.argv[1]=='verify-skipped':verify_skipped_attempt(github_reader())
         else:{'guard':guard,'execute':execute}[sys.argv[1]]()
     except BaseException as e:
         print('INTENDED_PROBE_STOP='+type(e).__name__,flush=True)
