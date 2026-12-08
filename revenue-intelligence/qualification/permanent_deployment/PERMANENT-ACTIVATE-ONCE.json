@@ -1,0 +1,9 @@
+{
+  "action": "CREATE_EXACT_THREE_PERMANENT_DISABLED",
+  "executor_pr": 36,
+  "executor_head": "f997eee763de024d4a119389ab31261f4c789cfa",
+  "executor_merge": "9491c338b2597343bc4b4b4ec23186c6d5176c64",
+  "probe_artifact": 16176477270,
+  "upload_artifact": 16164167552,
+  "expires_at": "2026-12-09T10:09:36Z"
+}
