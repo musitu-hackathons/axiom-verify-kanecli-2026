@@ -18,6 +18,8 @@ permissions:
   pull-requests: read
 jobs:
   contract:
+    outputs:
+      activation: ${{ steps.activation.outputs.selected }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -25,6 +27,50 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Select exact new activation addition
+        id: activation
+        shell: bash
+        run: |
+          expected="$(printf 'A\trevenue-intelligence/qualification/permanent_deployment/REMAINING-TWO-ACTIVATE-ONCE.json')"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(git diff --name-status HEAD^ HEAD)" == "$expected" ]]; then
+            echo 'selected=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'selected=false' >> "$GITHUB_OUTPUT"
+          fi
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment
-          python3 -m unittest -v test_remaining_two
+          python3 -m unittest -v test_remaining_two test_backend_recovery test_disabled_deploy test_live_activation test_probe_receipt
+      - name: Authenticate original backend verification receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/remaining_two.py receipt
+  owner-remaining-two:
+    needs: contract
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && needs.contract.outputs.activation == 'true'
+    concurrency:
+      group: revenue-permanent-disabled-create-only-one-shot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate exact owner merge, activation and retained backend receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/remaining_two.py guard
+      - name: Reverify existing backend and create only issuer and resource
+        id: deploy
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/remaining_two.py execute
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.deploy.outcome != 'skipped'
+        with:
+          name: remaining-two-result-${{ github.sha }}
+          path: ${{ runner.temp }}/remaining-two-result.json
+          if-no-files-found: error
+          retention-days: 30
