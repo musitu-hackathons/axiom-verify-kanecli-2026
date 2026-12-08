@@ -27,3 +27,37 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment
           python3 -m unittest -v test_backend_recovery
+      - name: Authenticate original partial deployment receipt without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/backend_recovery.py partial
+  recover-read-only:
+    needs: contract
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
+    concurrency:
+      group: revenue-backend-recovery-read-only
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate exact merged independent recovery review and immutable inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/backend_recovery.py guard
+      - name: Verify existing backend and absence of remaining Workers using GET only
+        id: recover
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/backend_recovery.py recover
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.recover.outcome != 'skipped'
+        with:
+          name: backend-recovery-result-${{ github.sha }}
+          path: ${{ runner.temp }}/backend-recovery-result.json
+          if-no-files-found: error
+          retention-days: 30
