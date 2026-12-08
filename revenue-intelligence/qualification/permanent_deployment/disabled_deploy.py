@@ -23,3 +23,10 @@ def deploy(api,manifest,forms):
         if r.get('verified') is not True or r.get('ingress_closed') is not True:raise RuntimeError('PERMANENT_READBACK_UNVERIFIED')
         receipts[role]=r
     return {'classification':'PERMANENT_DISABLED_PROVIDER_CREATION_VERIFIED','authority':'NONE','production_admission':False,'deployable':False,'workers':receipts}
+
+class Provider:
+    def __init__(self,*args,**kwargs):pass
+    def create(self,*args):return {}
+    def close(self,*args):pass
+def binding_match(*args):return False
+def sqlite_match(*args):return False
