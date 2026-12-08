@@ -178,6 +178,58 @@ jobs:
           print('PERMANENT_BACKEND_EXACT_LOCKED_FIRST_CREATE_FORM_VERIFIED_NO_DEPLOYMENT')
           print('FORM_PART_COUNT='+str(len(verified))+' FORM_BYTES='+str(len(candidate))+' EXCLUDED_UNQUALIFIED_MODULES='+str(result['excluded_unqualified_modules']))
           PY
+      - name: Start exact extracted first-create runtime with no credentials
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          from email import policy
+          from email.parser import BytesParser
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          ev=root/'backend-form-evidence'
+          r=json.loads((ev/'receipt.json').read_text())
+          raw=(ev/'first-create-candidate.bin').read_bytes()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          assert h(raw)==r['candidate_sha256']
+          msg=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+r['content_type']+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+raw)
+          clean=root/'exact-disabled-backend';clean.mkdir()
+          count=0
+          for part in msg.iter_parts():
+              n=part.get_param('name',header='content-disposition')
+              b=part.get_payload(decode=True)
+              assert h(b)==r['parts'][n]['sha256']
+              if n=='metadata':continue
+              p=clean/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);count+=1
+          assert count==41
+          (clean/'wrangler.toml').write_bytes((root/'permanent-backend/wrangler.toml').read_bytes())
+          print('EXACT_FORM_RUNTIME_EXTRACTED_41_FILES')
+          PY
+          cd "$RUNNER_TEMP/exact-disabled-backend"
+          test ! -e .venv && test ! -e node_modules
+          wrangler="$RUNNER_TEMP/permanent-backend/node_modules/.bin/wrangler"
+          (exec "$wrangler" dev --local --ip 127.0.0.1 --port 8793 --persist-to "$RUNNER_TEMP/exact-disabled-state") > "$RUNNER_TEMP/exact-disabled.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          status=000
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid"; then tail -n 35 "$RUNNER_TEMP/exact-disabled.log"; exit 1; fi
+            status="$(curl -s --max-time 2 -o "$RUNNER_TEMP/disabled-response.json" -w '%{http_code}' http://127.0.0.1:8793/mcp || true)"
+            if test "$status" = 503; then break; fi
+            sleep 1
+          done
+          echo "EXACT_DISABLED_BACKEND_HTTP=$status"
+          if test "$status" != 503; then tail -n 35 "$RUNNER_TEMP/exact-disabled.log"; exit 1; fi
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          assert json.loads((root/'disabled-response.json').read_bytes())=={'error':'request unavailable'}
+          ev=root/'backend-form-evidence';r=json.loads((ev/'receipt.json').read_text())
+          (ev/'local-disabled-smoke.json').write_text(json.dumps({'classification':'ACTUAL_EXACT_EXTRACTED_RUNTIME_LOCAL_DISABLED_PASS','candidate_sha256':r['candidate_sha256'],'http_status':503,'authority':'NONE','provider_mutations':False},sort_keys=True)+'\n')
+          print('ACTUAL_EXACT_EXTRACTED_BACKEND_LOCAL_DISABLED_DENIAL_PASS')
+          PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: permanent-backend-upload-form-evidence-${{ github.sha }}
