@@ -28,4 +28,17 @@ class RecoveryBoundary(unittest.TestCase):
         self.assertTrue(read_only_request(req('/durable_objects/namespaces?page=2&per_page=100')))
         for r in (req('/scripts','POST',b'x'),req('/scripts/musitu-revenue-v2-resource-backend','PUT',b'x'),req('/scripts/musitu-revenue-v2-resource-backend/settings','GET',b'x'),req('/scripts/foreign/settings'),req('/scripts/musitu-revenue-v2-resource-backend/subdomain','POST'),urllib.request.Request('https://example.com/')):
             self.assertFalse(read_only_request(r))
+class ExplicitSqliteEvidence(unittest.TestCase):
+    def test_live_shape_without_export_object_requires_explicit_sqlite_and_exact_binding(self):
+        from disabled_deploy import sqlite_match,NAMES
+        name=NAMES['backend'];entry={'id':name,'migration_tag':'v1'}
+        binding={'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState','namespace_id':'n'}
+        row={'id':'n','script':name,'class':'TenantReviewState','use_sqlite':True}
+        self.assertTrue(sqlite_match(entry,[binding],[row]))
+        for bad in (dict(row,use_sqlite=False),dict(row,use_sqlite=None),{k:v for k,v in row.items() if k!='use_sqlite'},dict(row,id='foreign'),dict(row,script='foreign'),dict(row,**{'class':'Other'})):
+            self.assertFalse(sqlite_match(entry,[binding],[bad]))
+        self.assertFalse(sqlite_match(entry,[binding],[row,row]))
+        self.assertFalse(sqlite_match(dict(entry,migration_tag='v0'),[binding],[row]))
+        self.assertFalse(sqlite_match(entry,[dict(binding,namespace_id='foreign')],[row]))
+        self.assertFalse(sqlite_match(dict(entry,exports={'TenantReviewState':{'type':'durable-object','storage':'kv'}}),[binding],[row]))
 if __name__=='__main__':unittest.main(verbosity=2)
