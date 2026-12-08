@@ -44,4 +44,26 @@ class Diagnostics(unittest.TestCase):
         self.assertIn('ORIGIN_READ_HTTP=200 CODES=INVALID',log)
         self.assertNotIn('DO_NOT_LOG_PRIVATE_PROVIDER_DETAIL',log)
         self.assertEqual(len(calls),1)
+    def namespace_prefix(self):
+        absent=Response(404,{'success':False,'errors':[{'code':10007}],'result':None})
+        return [ok({'uuid':read_live.DB,'name':read_live.NAME}),ok({'subdomain':read_live.SUBDOMAIN}),ok([{'id':'existing-worker'}]),absent,absent,absent]
+    def test_null_namespace_errors_only_with_complete_success_envelope(self):
+        # The actual live endpoint returned 200 with a non-list errors field.
+        # Null is a narrowly supported compatibility candidate, not a proven live field value.
+        response=Response(200,{'success':True,'errors':None,'result':[], 'result_info':{'page':1,'per_page':100,'count':0,'total_pages':0,'total_count':0}})
+        tail=[ok([{'success':True,'results':[{'n':0}]}]) for _ in range(4)]
+        schema=[{'name':'revenue_bridge_nonces','sql':'CREATE TABLE revenue_bridge_nonces(nonce TEXT PRIMARY KEY,expires INTEGER NOT NULL)'},{'name':'revenue_bridge_nonce_expiry','sql':'CREATE INDEX revenue_bridge_nonce_expiry ON revenue_bridge_nonces(expires)'}]
+        tail += [ok([{'success':True,'results':schema}]),ok([{'rate_plan':{'scope':'account','public_name':'Workers Free'},'state':'Provisioned','price':0}])]
+        log,err,calls=self.invoke(self.namespace_prefix()+[response]+tail)
+        self.assertIsNone(err)
+        self.assertIn('READ_ONLY_INTENDED_ACCOUNT_CAPACITY=',log)
+        self.assertIn('"plan": "FREE"',log)
+        self.assertIn('"deployable": false',log)
+    def test_namespace_malformed_or_failed_response_still_stops(self):
+        for status,success,errors,result,info in [(200,False,None,[],{}),(200,True,{},[],{}),(200,True,'',[],{}),(200,True,None,None,{}),(200,True,None,[],None),(200,True,None,[],{'page':2,'total_count':0,'total_pages':0}),(200,True,None,[],{'page':1,'total_count':3,'total_pages':0}),(403,True,None,[],{})]:
+            with self.subTest(status=status,success=success,errors=errors,result=result,info=info):
+                log,err,calls=self.invoke(self.namespace_prefix()+[Response(status,{'success':success,'errors':errors,'result':result,'result_info':info})])
+                self.assertIsNotNone(err)
+                self.assertEqual(len(calls),7)
+                self.assertNotIn('READ_ONLY_INTENDED_ACCOUNT_CAPACITY=',log)
 if __name__=='__main__':unittest.main(verbosity=2)

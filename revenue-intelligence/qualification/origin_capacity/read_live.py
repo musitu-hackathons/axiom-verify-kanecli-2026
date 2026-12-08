@@ -47,6 +47,22 @@ def main():
             codes=str([x['code'] for x in errors])
         else:codes='INVALID'
         print('ORIGIN_READ_HTTP='+str(status)+' CODES='+codes,flush=True)
+        # Only the namespace-list endpoint has exhibited a non-list error envelope.
+        # Support explicit null only when the full successful pagination envelope is coherent.
+        if errors is None and stage=='DURABLE_NAMESPACE_INVENTORY':
+            page=int(re.search(r'page=([0-9]+)',path).group(1))
+            result=body.get('result');info=body.get('result_info')
+            assert status==200 and body.get('success') is True and isinstance(result,list) and isinstance(info,dict),'NAMESPACE_NULL_ENVELOPE_UNVERIFIED'
+            required=('page','per_page','count','total_count','total_pages')
+            assert all(type(info.get(k)) is int and info[k]>=0 for k in required),'NAMESPACE_NULL_PAGINATION_UNVERIFIED'
+            assert info['page']==page and info['per_page']==100 and info['count']==len(result) and len(result)<=100,'NAMESPACE_NULL_PAGE_UNVERIFIED'
+            total=info['total_count'];pages=info['total_pages']
+            assert pages==(total+99)//100 or (total==0 and pages==1),'NAMESPACE_NULL_TOTAL_UNVERIFIED'
+            assert page<=max(pages,1) and len(result)==min(100,max(0,total-(page-1)*100)),'NAMESPACE_NULL_COUNT_UNVERIFIED'
+            errors=[]
+            print('NAMESPACE_NULL_ERRORS_COMPATIBILITY_VERIFIED',flush=True)
+        elif not isinstance(errors,list):
+            print('ORIGIN_READ_ERRORS_KIND='+type(errors).__name__,flush=True)
         assert isinstance(errors,list),'PROVIDER_ERROR_ENVELOPE_INVALID'
         if absent:
             assert status==404 and body.get('success') is False and body.get('result') is None and len(errors)==1 and errors[0].get('code')==10007,'ORIGIN_NAME_NOT_PROVEN_ABSENT'
