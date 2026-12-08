@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-08 (owner confirms Free; subscription API empty)
+
+PR26 independently approved and merged `c363aaad1d2a64f3bb95f116d811a25344857388`, both postmerge workflows PASS. Actual live run 48036717076 job 147375369126 verified inventory and D1 closure again; subscriptions HTTP200 empty list, plan UNKNOWN, witness inputs false. Artifact 16154869567 downloaded and both hashes verified. Owner confirms Workers Free in ChatGPT; separate owner-supplied evidence, not machine or independent proof. Obtain intended-account dashboard plan evidence and independent review of any alternative gate protocol; no unsafe classifier override or provider writes. [Full evidence](qualification/2026-12-08/CONTINUATION-32.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-08 (actual capacity inventory PASS; billing UNKNOWN)
 
 PR25 independently approved/merged `919a2e5add82224ff808e2c723e361d4ac93eaa0`. Actual live run 48031336933 job 147356887289 SUCCESS: 3 Workers, 2 namespaces, all 3 proposed names absent, exact D1 and replay schema, zero admission/nonces. Missing total_pages resolved. Artifact 16154557332 exact downloaded hashes verified; plan UNKNOWN, witness inputs false, authority NONE. PR26 exact head `60006dc9ea722136b63199f15c23e959a9a6072c` billing shape diagnostics 14/14 focused tests, independent review requested. No provider writes. [Full evidence](qualification/2026-12-08/CONTINUATION-31.md). V2 RELEASE WITHHELD.
