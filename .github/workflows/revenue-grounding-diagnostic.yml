@@ -1,0 +1,83 @@
+name: Revenue eight-case grounding diagnostic
+on:
+  push:
+    branches: [review/revenue-evidence-lint-pilot-20261208]
+    paths:
+      - '.github/workflows/revenue-grounding-diagnostic.yml'
+      - 'revenue-intelligence/qualification/model_grounding/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-grounding-diagnostic
+  cancel-in-progress: false
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download exact retained original evaluation without modifying it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,urllib.error,urllib.request
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16077733929/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(300001)
+          except urllib.error.HTTPError as e:
+              try:
+                  assert e.code==302
+                  loc=e.headers.get('Location','');u=urlsplit(loc)
+                  assert u.scheme=='https' and u.hostname and not u.username and not u.password and not u.port and any(u.hostname.endswith(s) for s in ('.blob.core.windows.net','.actions.githubusercontent.com','.githubusercontent.com'))
+              finally:e.close()
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(300001)
+          assert len(raw)==257383 and hashlib.sha256(raw).hexdigest()=='575217e5f29818889c9fd4bf85440182a8355e1057cd2630760e80385b3085f8'
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'retained-400.zip').write_bytes(raw)
+          PY
+      - name: Verify exact public CPU binary and model bytes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/llama"
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 1 --output "$RUNNER_TEMP/llama.tar.gz" 'https://github.com/ggml-org/llama.cpp/releases/download/b13032/llama-b13032-bin-ubuntu-x64.tar.gz'
+          echo "97539080fca98323d9deb1400531edcfaa600955f908894715dbfb0d07ac900d  $RUNNER_TEMP/llama.tar.gz" | sha256sum -c -
+          python3 - <<'PY'
+          import os,tarfile,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with tarfile.open(root/'llama.tar.gz','r:gz') as t:t.extractall(root/'llama',filter='data')
+          PY
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 240 --retry 1 --output "$RUNNER_TEMP/model.gguf" 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da440ef0330c47919d1ecae0966d24022222/qwen2.5-1.5b-instruct-q4_k_m.gguf'
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $RUNNER_TEMP/model.gguf" | sha256sum -c -
+          echo 'EXACT_CPU_BINARY_AND_MODEL_SHA256_VERIFIED'
+      - name: Execute eight selected fictional cases using identical sampling on local CPU
+        run: |
+          set -euo pipefail
+          exe="$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          export LD_LIBRARY_PATH="$(dirname "$exe")"
+          "$exe" --host 127.0.0.1 --port 8081 --model "$RUNNER_TEMP/model.gguf" --alias revenue-qwen-q4 --ctx-size 8192 --threads 4 --parallel 1 --n-gpu-layers 0 > "$RUNNER_TEMP/llama.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 40 "$RUNNER_TEMP/llama.log"' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then exit 1; fi
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8081/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          (cd revenue-intelligence/qualification/model_grounding && python3 -m unittest -v test_claim_lint)
+          python3 revenue-intelligence/qualification/model_grounding/run_grounding.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: revenue-nonindependent-eight-case-grounding-diagnostic-${{ github.sha }}
+          path: ${{ runner.temp }}/grounding-diagnostic/
+          if-no-files-found: error
+          retention-days: 30
