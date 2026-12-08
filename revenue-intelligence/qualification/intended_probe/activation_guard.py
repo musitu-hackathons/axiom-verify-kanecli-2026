@@ -51,6 +51,12 @@ def reviewed(p,reviews,number,head,merge,branch):
         require(relevant and relevant[-1]['state']=='APPROVED')
         return True
     except (KeyError,TypeError,AttributeError,ValueError):raise ValueError('INTENDED_PROBE_REVIEW_UNVERIFIED') from None
+POLICY_BRANCH='review/revenue-single-scope-policy-20261208'
+POLICY_PATH='revenue-intelligence/qualification/intended_probe/SINGLE-SCOPE-POLICY.md'
+POLICY_SHA='66f0f0e662d79b0fb40c99ba8799e7f3df3db345a69f11d71e27f809ac385d81'
+def scoped_policy_accepted(pr,reviews,record,body):
+    require(type(record['executor_pr']) is int and record['executor_pr']>=34 and record['receipt_artifact']==RECEIPT_ARTIFACT and isinstance(body,bytes) and sha(body)==POLICY_SHA)
+    return reviewed(pr,reviews,record['executor_pr'],record['executor_head'],record['executor_merge'],POLICY_BRANCH)
 def fresh(receipt,billing):
     require(exact(receipt,EVIDENCE))
     require(isinstance(billing,dict) and billing.get('result_type')=='list' and type(billing.get('row_count')) is int and billing['row_count']==0 and billing.get('rows')==[])
@@ -107,16 +113,24 @@ def guard():
     def check(number,h,m,b):
         p=read('pulls/'+str(number));reviews=read('pulls/'+str(number)+'/reviews?per_page=100')
         require(reviewed(p,reviews,number,h,m,b));return reviews
-    er=record['executor_pr'];check(er,record['executor_head'],record['executor_merge'],EXECUTOR_BRANCH)
+    er=record['executor_pr'];require(er==30 or er>=34)
+    if er==30:
+        check(er,record['executor_head'],record['executor_merge'],EXECUTOR_BRANCH)
+    else:
+        ep=read('pulls/'+str(er));ev=read('pulls/'+str(er)+'/reviews?per_page=100')
+        # A new exact, independently approved scope decision, not an interpretation of old reviews.
+        require(scoped_policy_accepted(ep,ev,record,pathlib.Path(POLICY_PATH).read_bytes()))
     ar=check(27,ATTEST_HEAD,ATTEST_MERGE,'review/revenue-owner-free-attestation-20261208')
     p=read('pulls/28');check(28,PROBE_HEAD,p['merge_commit_sha'],'review/revenue-intended-account-probe-20261208')
-    comments=read('issues/27/comments?per_page=100');require(isinstance(comments,list) and len(comments)<100)
-    decisions=[x['body'] for x in comments if x['user']['id']==REVIEWER and isinstance(x.get('body'),str)]
-    decisions += [x['body'] for x in ar if x['user']['id']==REVIEWER and x['commit_id']==ATTEST_HEAD and x['state']=='APPROVED' and isinstance(x.get('body'),str)]
-    require(any(ACCEPT in d.split() and ATTEST_HEAD in d and str(RECEIPT_RUN) in d and str(RECEIPT_ARTIFACT) in d for d in decisions))
+    if er==30:
+        comments=read('issues/27/comments?per_page=100');require(isinstance(comments,list) and len(comments)<100)
+        decisions=[x['body'] for x in comments if x['user']['id']==REVIEWER and isinstance(x.get('body'),str)]
+        decisions += [x['body'] for x in ar if x['user']['id']==REVIEWER and x['commit_id']==ATTEST_HEAD and x['state']=='APPROVED' and isinstance(x.get('body'),str)]
+        require(any(ACCEPT in d.split() and ATTEST_HEAD in d and str(RECEIPT_RUN) in d and str(RECEIPT_ARTIFACT) in d for d in decisions))
     for m in (record['executor_merge'],p['merge_commit_sha'],ATTEST_MERGE,RECEIPT_HEAD):
         require(subprocess.run(['git','merge-base','--is-ancestor',m,head],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0)
     paths=['.github/workflows/revenue-intended-probe-activation.yml','revenue-intelligence/qualification/intended_probe/activation_guard.py','revenue-intelligence/qualification/intended_probe/test_activation_guard.py']
+    if er!=30:paths.append(POLICY_PATH)
     require(not git('diff','--name-only',record['executor_merge'],head,'--',*paths))
     require(git('hash-object','revenue-intelligence/qualification/intended_probe/intended_probe.py')=='f575ea792f51c4cd1fb4a09127d39148abf86167')
     require(git('hash-object','revenue-intelligence/qualification/origin_capacity/read_live.py')=='c20d5828667c0e534f5e50b385317de3a1bc4ac2')

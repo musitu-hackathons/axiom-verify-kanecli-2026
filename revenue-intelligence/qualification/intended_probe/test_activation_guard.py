@@ -48,4 +48,21 @@ class Authorization(unittest.TestCase):
             with self.subTest(field=k),self.assertRaises(ValueError):fresh(e,billing())
         for b in ({'result_type':'list','row_count':1,'rows':[]},{'result_type':'NoneType','row_count':None,'rows':[]},None):
             with self.assertRaises(ValueError):fresh(evidence(),b)
+class SingleScope(unittest.TestCase):
+    def test_exact_new_policy_requires_independent_current_approval(self):
+        from activation_guard import scoped_policy_accepted
+        from pathlib import Path
+        body=Path(__file__).with_name('SINGLE-SCOPE-POLICY.md').read_bytes()
+        p=pr();p['number']=34;p['head']['ref']='review/revenue-single-scope-policy-20261208'
+        r=record();r['executor_pr']=34
+        self.assertTrue(scoped_policy_accepted(p,reviews(),r,body))
+        for v in ([],[{'user':{'id':OWNER},'commit_id':HEAD,'state':'APPROVED'}],[{'user':{'id':REVIEWER},'commit_id':'e'*40,'state':'APPROVED'}],reviews()+[{'user':{'id':REVIEWER},'commit_id':HEAD,'state':'DISMISSED'}]):
+            with self.subTest(review=v),self.assertRaises(ValueError):scoped_policy_accepted(p,v,r,body)
+        for b in (b'',body+b'x'):
+            with self.assertRaises(ValueError):scoped_policy_accepted(p,reviews(),r,b)
+        for k,v in [('executor_pr',30),('executor_head','d'*40),('executor_merge','e'*40),('receipt_artifact',33)]:
+            bad=dict(r);bad[k]=v
+            with self.subTest(k=k),self.assertRaises(ValueError):scoped_policy_accepted(p,reviews(),bad,body)
+        old=pr()
+        with self.assertRaises(ValueError):scoped_policy_accepted(old,reviews(),record(),body)
 if __name__=='__main__':unittest.main(verbosity=2)
