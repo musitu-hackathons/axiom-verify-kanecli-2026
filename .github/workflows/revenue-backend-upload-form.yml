@@ -139,7 +139,9 @@ jobs:
           print('SOURCE_MODULES_HASH_MATCH='+str(sum(n in parts and h(parts[n][1])==expected[n] for n in source)))
           print('SOURCE_MODULE_MIME_TYPES='+json.dumps(sorted({parts[n][0] for n in source if n in parts})))
           assert all(n in parts and parts[n][0]=='text/x-python' and h(parts[n][1])==expected[n] for n in source),'SOURCE_MODULE_BYTES_UNVERIFIED'
-          assert all(not any(x.startswith('test_') or x in ('tests','resource_probe.py','oauth_probe.py','gateway_probe.py') for x in pathlib.PurePosixPath(n).parts) for n in parts)
+          flagged=[n for n in parts if any(x.startswith('test_') or x in ('tests','resource_probe.py','oauth_probe.py','gateway_probe.py') for x in pathlib.PurePosixPath(n).parts)]
+          print('FORM_FLAGGED_MODULES='+json.dumps(sorted(flagged)[:100]))
+          assert not flagged,'FORM_TEST_OR_PROBE_MODULE_PRESENT'
           result={'classification':'ACTUAL_DRY_RUN_UPLOAD_FORM_NONDEPLOYABLE','authority':'NONE','production_admission':False,'deployable':False,'provider_mutations':False,'form_bytes':len(raw),'form_sha256':h(raw),'metadata_sha256':h(parts['metadata'][1]),'first_create_candidate_sha256':h(candidate),'first_create_metadata_sha256':h(updated),'first_create_requires_live_name_absence':True,'first_create_migration':migration,'part_count':len(parts),'parts':{n:{'mime':typ,'bytes':len(b),'sha256':h(b)} for n,(typ,b) in sorted(parts.items())},'source_hashes_verified':len(source),'expected_ingress':{'enabled':False,'previews_enabled':False}}
           out=root/'backend-form-evidence';out.mkdir()
           (out/'receipt.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
