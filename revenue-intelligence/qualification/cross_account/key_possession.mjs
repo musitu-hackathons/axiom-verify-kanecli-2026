@@ -25,3 +25,5 @@ export async function possession(req,env,scope,now=Math.floor(Date.now()/1000)){
   return new Response(JSON.stringify({role:scope.role,challenge_sha256:scope.challenge_sha256,public_pin:scope.public_pin,expires:scope.expires,signature:btoa(String.fromCharCode(...sig))}),{status:200,headers:{'content-type':'application/json','cache-control':'no-store'}});
  }catch{return fail(503)}
 }
+
+export async function verifyPossession(proof,scope,spki,now){return false}
