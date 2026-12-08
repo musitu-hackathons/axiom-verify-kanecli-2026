@@ -33,3 +33,45 @@ jobs:
           test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
           root=revenue-intelligence/qualification
           PYTHONPATH="$root/origin_handoff:$root/issuer_payload" python3 -m unittest -v test_issuer_payload
+      - name: Generate actual disabled issuer candidate from authenticated public custody
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification
+          test "$(git hash-object "$root/origin_handoff/handoff.py")" = 84f144496a981b6baa789b6af9c0e20e88778a86
+          test "$(git hash-object "$root/origin_handoff/custody_provenance.py")" = 153ccc4b1d14311e2761c95e6aa0ebbb26e4b3ad
+          test "$(git hash-object "$root/origin_handoff/origin_handoff.py")" = 89970d99184e35ae7ea8248f97aab6f0a20eb216
+          test "$(git hash-object "$root/origin_handoff/read_live_custody.py")" = 14df5a5c273c1f2724e1bc1347ff0c0c79deb24a
+          test "$(git hash-object "$root/origin_handoff/LIVE-CUSTODY-OBSERVED.json")" = 2ee58842319599fcea1cfda748b433e4c3174cd4
+          PYTHONPATH="$root/origin_handoff:$root/issuer_payload" python3 - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          from read_live_custody import main
+          from issuer_payload import build
+          main()
+          root=pathlib.Path('revenue-intelligence/qualification')
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          observed=json.loads((tmp/'observed-live-custody.json').read_text())
+          expected=json.loads((root/'origin_handoff/LIVE-CUSTODY-OBSERVED.json').read_text())
+          modules={n:(root/'cross_account'/n).read_bytes() for n in ('bridge.mjs','entrypoints.mjs','issuer_origin_worker.mjs')}
+          modules['issuer.mjs']=pathlib.Path('canonical-issuer/auth/revenue_v2_oauth_worker.mjs').read_bytes()
+          payload=build(observed,expected,modules)
+          assert payload['deployable'] is False and payload['authority']=='NONE'
+          files={'NONDEPLOYABLE-CANDIDATE.json':(json.dumps(payload,sort_keys=True,indent=2)+'\n').encode(),**modules}
+          archive=tmp/'disabled-issuer-nondeployable.zip'
+          with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as z:
+              for n,data in sorted(files.items()):
+                  info=zipfile.ZipInfo(n,date_time=(2026,12,8,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(info,data)
+          with zipfile.ZipFile(archive) as z:
+              assert sorted(z.namelist())==sorted(files) and z.testzip() is None
+              assert all(z.read(n)==b for n,b in files.items())
+          print('DISABLED_ISSUER_EXACT_ACTUAL_CUSTODY_PAYLOAD_PASS_NO_DEPLOYMENT')
+          print('DISABLED_ISSUER_PACKAGE_SHA256='+hashlib.sha256(archive.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: disabled-issuer-nondeployable-${{ github.sha }}
+          path: ${{ runner.temp }}/disabled-issuer-nondeployable.zip
+          if-no-files-found: error
+          retention-days: 30
