@@ -1,0 +1,27 @@
+name: Revenue isolated edge possession contract
+on:
+  push:
+    branches: [review/revenue-edge-key-possession-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/cross_account/key_possession.mjs'
+      - 'revenue-intelligence/qualification/cross_account/test_key_possession.mjs'
+      - '.github/workflows/revenue-edge-key-possession-contract.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/cross_account/key_possession.mjs'
+      - 'revenue-intelligence/qualification/cross_account/test_key_possession.mjs'
+      - '.github/workflows/revenue-edge-key-possession-contract.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-key-possession-contract-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test revenue-intelligence/qualification/cross_account/test_key_possession.mjs
