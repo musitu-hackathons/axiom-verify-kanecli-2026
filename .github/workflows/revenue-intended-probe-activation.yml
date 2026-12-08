@@ -1,12 +1,12 @@
 name: Revenue intended-account one-shot probe activation
 on:
   push:
-    branches: [review/revenue-intended-probe-activation-20261208, review/revenue-single-scope-policy-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-probe-actions-event-repair-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/intended_probe/SINGLE-SCOPE-POLICY.md'
       - 'revenue-intelligence/qualification/intended_probe/activation_guard.py'
       - 'revenue-intelligence/qualification/intended_probe/test_activation_guard.py'
-      - 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json'
+      - 'revenue-intelligence/qualification/intended_probe/ACTIVATE-RECOVERY-ONCE.json'
       - '.github/workflows/revenue-intended-probe-activation.yml'
   pull_request:
     paths:
@@ -18,6 +18,8 @@ permissions:
   contents: read
 jobs:
   contract:
+    outputs:
+      activation: ${{ steps.activation.outputs.selected }}
     permissions:
       contents: read
       actions: read
@@ -27,6 +29,17 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Select exact recovery activation addition without credentials
+        id: activation
+        shell: bash
+        run: |
+          expected="$(printf 'A\trevenue-intelligence/qualification/intended_probe/ACTIVATE-RECOVERY-ONCE.json')"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(git diff --name-status HEAD^ HEAD)" == "$expected" ]]; then
+            echo 'selected=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'selected=false' >> "$GITHUB_OUTPUT"
+          fi
       - run: |
           cd revenue-intelligence/qualification/intended_probe
           python3 -m unittest -v test_activation_guard
@@ -34,9 +47,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py verify-receipt
+      - name: Authenticate original skipped attempt without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py verify-skipped
   owner-one-shot:
     needs: contract
-    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && contains(github.event.head_commit.added, 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json')
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && needs.contract.outputs.activation == 'true'
     permissions:
       contents: read
       pull-requests: read
