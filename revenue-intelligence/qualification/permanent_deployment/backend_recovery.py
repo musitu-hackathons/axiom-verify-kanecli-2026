@@ -21,7 +21,7 @@ PARTIAL_ART=16179307423
 PARTIAL_SHA='e41aed2e18e5a5ec6ebe60703e27d0ddc18765a649b744395f6d4cfe848b8cdc'
 PARTIAL_JSON='f402f0afa895070d14b53023fe36e0cf9f3ca24889ab783e019187730c7a601a'
 OLD_HEAD='f997eee763de024d4a119389ab31261f4c789cfa'
-OLD_MERGE='9491c338b2597343bc4b4ec23186c6d5176c64'
+OLD_MERGE='9491c338b2597343bc4b4b4ec23186c6d5176c64'
 OLD_ACT='revenue-intelligence/qualification/permanent_deployment/PERMANENT-ACTIVATE-ONCE.json'
 WORKFLOW='.github/workflows/revenue-permanent-backend-recovery.yml'
 def need(ok):
