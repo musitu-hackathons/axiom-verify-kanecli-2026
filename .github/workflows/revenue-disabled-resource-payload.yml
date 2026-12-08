@@ -56,3 +56,35 @@ jobs:
         run: |
           root=revenue-intelligence/qualification
           PYTHONPATH="$root/origin_handoff:$root/resource_payload" python3 -m unittest -v test_resource_payload
+      - name: Write and verify exact nondeployable resource package
+        run: |
+          set -euo pipefail
+          root=revenue-intelligence/qualification
+          PYTHONPATH="$root/origin_handoff:$root/resource_payload" python3 - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          from resource_payload import build
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          root=pathlib.Path('revenue-intelligence/qualification')
+          observed=json.loads((tmp/'observed-live-custody.json').read_text())
+          expected=json.loads((root/'origin_handoff/LIVE-CUSTODY-OBSERVED.json').read_text())
+          modules={n:(root/'cross_account'/n).read_bytes() for n in ('bridge.mjs','entrypoints.mjs','resource_origin_worker.mjs')}
+          plan,files=build(observed,expected,(tmp/'exact-locked-build.zip').read_bytes(),modules)
+          assert plan['authority']=='NONE' and plan['deployable'] is False and plan['credentials_provisioned'] is False
+          files['NONDEPLOYABLE-CANDIDATE.json']=(json.dumps(plan,sort_keys=True,indent=2)+'\n').encode()
+          archive=tmp/'disabled-resource-nondeployable.zip'
+          with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED) as z:
+              for n,data in sorted(files.items()):
+                  i=zipfile.ZipInfo(n,date_time=(2026,12,8,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;z.writestr(i,data)
+          with zipfile.ZipFile(archive) as z:
+              assert sorted(z.namelist())==sorted(files) and z.testzip() is None
+              assert all(z.read(n)==b for n,b in files.items())
+          print('DISABLED_RESOURCE_BACKEND_EXACT_ACTUAL_PAYLOAD_PASS_NO_DEPLOYMENT')
+          print('DISABLED_RESOURCE_PACKAGE_SHA256='+hashlib.sha256(archive.read_bytes()).hexdigest())
+          print('DISABLED_RESOURCE_PACKAGE_FILES='+str(len(files)))
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: disabled-resource-nondeployable-${{ github.sha }}
+          path: ${{ runner.temp }}/disabled-resource-nondeployable.zip
+          if-no-files-found: error
+          retention-days: 30
