@@ -122,10 +122,10 @@ def guard():
         require(scoped_policy_accepted(ep,ev,record,pathlib.Path(POLICY_PATH).read_bytes()))
     ar=check(27,ATTEST_HEAD,ATTEST_MERGE,'review/revenue-owner-free-attestation-20261208')
     p=read('pulls/28');check(28,PROBE_HEAD,p['merge_commit_sha'],'review/revenue-intended-account-probe-20261208')
-    comments=read('issues/27/comments?per_page=100');require(isinstance(comments,list) and len(comments)<100)
-    decisions=[x['body'] for x in comments if x['user']['id']==REVIEWER and isinstance(x.get('body'),str)]
-    decisions += [x['body'] for x in ar if x['user']['id']==REVIEWER and x['commit_id']==ATTEST_HEAD and x['state']=='APPROVED' and isinstance(x.get('body'),str)]
     if er==30:
+        comments=read('issues/27/comments?per_page=100');require(isinstance(comments,list) and len(comments)<100)
+        decisions=[x['body'] for x in comments if x['user']['id']==REVIEWER and isinstance(x.get('body'),str)]
+        decisions += [x['body'] for x in ar if x['user']['id']==REVIEWER and x['commit_id']==ATTEST_HEAD and x['state']=='APPROVED' and isinstance(x.get('body'),str)]
         require(any(ACCEPT in d.split() and ATTEST_HEAD in d and str(RECEIPT_RUN) in d and str(RECEIPT_ARTIFACT) in d for d in decisions))
     for m in (record['executor_merge'],p['merge_commit_sha'],ATTEST_MERGE,RECEIPT_HEAD):
         require(subprocess.run(['git','merge-base','--is-ancestor',m,head],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0)
