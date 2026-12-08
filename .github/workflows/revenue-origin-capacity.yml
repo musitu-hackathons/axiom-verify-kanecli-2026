@@ -1,7 +1,7 @@
 name: Revenue intended origin capacity contract
 on:
   push:
-    branches: [review/revenue-origin-capacity-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-origin-capacity-20261208, review/revenue-capacity-diagnostic-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/origin_capacity/**'
       - '.github/workflows/revenue-origin-capacity.yml'
@@ -22,7 +22,7 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/origin_capacity
           python3 -m py_compile readiness.py read_live.py test_readiness.py
-          python3 -m unittest -v test_readiness
+          python3 -m unittest -v test_readiness test_read_live
   live-readonly:
     needs: contract
     if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
