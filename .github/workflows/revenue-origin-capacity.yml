@@ -53,7 +53,7 @@ jobs:
                   return json.loads(data)
           sha=os.environ['GITHUB_SHA']
           candidates=read('commits/'+sha+'/pulls')
-          prs=[p for p in candidates if p.get('merge_commit_sha')==sha and p['base']['ref']=='engineering/revenue-intelligence-v2' and p['base']['repo']['id']==1464287806 and p['head']['ref']=='review/revenue-origin-capacity-20261208' and p['head']['repo']['id']==1464287806]
+          prs=[p for p in candidates if p.get('merge_commit_sha')==sha and p['base']['ref']=='engineering/revenue-intelligence-v2' and p['base']['repo']['id']==1464287806 and p['head']['ref']=='review/revenue-capacity-diagnostic-20261208' and p['head']['repo']['id']==1464287806]
           assert len(prs)==1
           p=read('pulls/'+str(prs[0]['number']))
           assert p['merged'] is True and p['merge_commit_sha']==sha
