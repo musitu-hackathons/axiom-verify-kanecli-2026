@@ -66,4 +66,32 @@ class Diagnostics(unittest.TestCase):
                 self.assertIsNotNone(err)
                 self.assertEqual(len(calls),7)
                 self.assertNotIn('READ_ONLY_INTENDED_ACCOUNT_CAPACITY=',log)
+    def successful_tail(self):
+        tail=[ok([{'success':True,'results':[{'n':0}]}]) for _ in range(4)]
+        schema=[{'name':'revenue_bridge_nonces','sql':'CREATE TABLE revenue_bridge_nonces(nonce TEXT PRIMARY KEY,expires INTEGER NOT NULL)'},{'name':'revenue_bridge_nonce_expiry','sql':'CREATE INDEX revenue_bridge_nonce_expiry ON revenue_bridge_nonces(expires)'}]
+        return tail+[ok([{'success':True,'results':schema}]),ok([{'rate_plan':{'scope':'account','public_name':'Workers Free'},'state':'Provisioned','price':0}])]
+    def namespace_page(self,rows,info):
+        return Response(200,{'success':True,'errors':None,'result':rows,'result_info':info})
+    def test_optional_namespace_metadata_with_authoritative_total(self):
+        for info in ({'total_count':1},{'total_pages':1,'count':1},{'page':1,'per_page':100,'count':1,'total_count':1}):
+            with self.subTest(info=info):
+                log,err,calls=self.invoke(self.namespace_prefix()+[self.namespace_page([{'id':'existing-do'}],info)]+self.successful_tail())
+                self.assertIsNone(err)
+                self.assertIn('"durable_namespace_count": 1',log)
+                self.assertIn('"deployable": false',log)
+    def test_namespace_count_only_requires_explicit_terminal_page(self):
+        one=self.namespace_page([{'id':'existing-do'}],{'page':1,'per_page':100,'count':1})
+        two=self.namespace_page([],{'page':2,'per_page':100,'count':0})
+        log,err,calls=self.invoke(self.namespace_prefix()+[one,two]+self.successful_tail())
+        self.assertIsNone(err)
+        self.assertIn('"durable_namespace_count": 1',log)
+        self.assertEqual(calls[7][0], 'workers/durable_objects/namespaces?page=2&per_page=100')
+    def test_inconsistent_namespace_pagination_rejected(self):
+        for info in ({'total_count':2,'count':1},{'total_count':1,'total_pages':2},{'page':1,'per_page':100,'count':2},{'total_count':True},{'total_pages':-1},{'per_page':20,'total_count':1}):
+            with self.subTest(info=info):
+                log,err,calls=self.invoke(self.namespace_prefix()+[self.namespace_page([{'id':'existing-do'}],info)])
+                self.assertIsNotNone(err)
+                self.assertEqual(len(calls),7)
+                self.assertNotIn('READ_ONLY_INTENDED_ACCOUNT_CAPACITY=',log)
+                self.assertIn('NAMESPACE_PAGINATION_SHAPE=',log)
 if __name__=='__main__':unittest.main(verbosity=2)
