@@ -156,3 +156,6 @@ if __name__=='__main__':
     except BaseException as e:
         print('INTENDED_PROBE_STOP='+type(e).__name__,flush=True)
         raise SystemExit(1)
+
+# Nonexecuting baseline for the new scope decision; original guard unchanged.
+def scoped_policy_accepted(*args,**kwargs):return False
