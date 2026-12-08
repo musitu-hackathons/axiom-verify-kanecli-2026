@@ -1,0 +1,10 @@
+{
+  "action": "CREATE_REMAINING_ISSUER_RESOURCE_DISABLED",
+  "executor_pr": 39,
+  "executor_head": "660dcb923f26927d9a1d6ec17a6719c23a863a86",
+  "executor_merge": "1cbaed7905fc73f1d556210ab335cd25a17826f2",
+  "backend_artifact": 16183600494,
+  "probe_artifact": 16176477270,
+  "upload_artifact": 16164167552,
+  "expires_at": "2026-12-09T10:09:36Z"
+}
