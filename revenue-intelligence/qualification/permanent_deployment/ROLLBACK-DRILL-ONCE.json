@@ -1,0 +1,8 @@
+{
+  "action": "ISOLATED_CLOSED_ROLLBACK_DRILL",
+  "executor_pr": 42,
+  "executor_head": "a33bbaa19bf61e99900a32e4706654b0e9153a79",
+  "executor_merge": "ddcedf6e7211ad5cbd4ac912c52c246ae2bd971c",
+  "baseline_artifact": 16185072615,
+  "expires_at": "2026-12-09T10:09:36Z"
+}
