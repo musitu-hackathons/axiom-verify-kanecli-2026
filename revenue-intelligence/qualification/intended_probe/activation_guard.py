@@ -1,7 +1,12 @@
 """Narrow owner-attested intended-account probe activation. No production or spending authority."""
 import datetime,hashlib,io,json,os,pathlib,re,secrets,subprocess,sys,urllib.error,urllib.request,zipfile
 from urllib.parse import urlsplit
-ACTIVATION_PATH='revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json'
+ACTIVATION_PATH='revenue-intelligence/qualification/intended_probe/ACTIVATE-RECOVERY-ONCE.json'
+OLD_ACTIVATION_PATH='revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json'
+OLD_ACTIVATION_SHA='589f4de5738f0098e3d103ef87da0f8b9373ef80'
+OLD_RUN=48078743985
+OLD_JOB=147520819345
+RECOVERY_BRANCH='review/revenue-probe-actions-event-repair-20261208'
 REPO=1464287806
 OWNER=285482095
 REVIEWER=362307020
@@ -35,7 +40,10 @@ def activation(e,r,head,actor,attempt,now):
         require(e['sender']['id']==OWNER and e['repository']['id']==REPO and e['ref']=='refs/heads/'+BRANCH and e['after']==head and pin(e['before'],40) and e['before']!='0'*40 and e['forced'] is False and e['deleted'] is False)
         commits=e['commits'];require(isinstance(commits,list) and len(commits)==1)
         for c in (commits[0],e['head_commit']):
-            require(c['id']==head and c['added']==[ACTIVATION_PATH] and c['modified']==[] and c['removed']==[])
+            require(c['id']==head)
+            # Actions intentionally omits file lists. When provided, require exact values.
+            if any(k in c for k in ('added','modified','removed')):
+                require(c['added']==[ACTIVATION_PATH] and c['modified']==[] and c['removed']==[])
         require(set(r)=={'action','executor_pr','executor_head','executor_merge','probe_name','receipt_artifact','expires_at'})
         require(r['action']=='QUALIFY_INTENDED_ACCOUNT_CREATE_ONLY' and type(r['executor_pr']) is int and r['executor_pr']>=30 and pin(r['executor_head'],40) and pin(r['executor_merge'],40))
         require(isinstance(r['probe_name'],str) and re.fullmatch(r'musitu-revenue-v2-create-probe-[a-f0-9]{24}',r['probe_name']) and r['receipt_artifact']==RECEIPT_ARTIFACT)
@@ -103,6 +111,19 @@ def verify_pinned_receipt(read,now):
         body=z.read('origin-capacity.json');require(sha(body)==RECEIPT_JSON and exact(json.loads(body),EVIDENCE))
     print('AUTHENTICATED_PINNED_CAPACITY_RECEIPT_VERIFIED_MACHINE_UNKNOWN',flush=True)
     return True
+def verify_skipped_attempt(read):
+    run=read('actions/runs/'+str(OLD_RUN))
+    require(run['id']==OLD_RUN and run['head_sha']==OLD_ACTIVATION_SHA and run['head_branch']==BRANCH and run['event']=='push' and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success' and run['repository']['id']==REPO and run['head_repository']['id']==REPO and run['actor']['id']==OWNER and run['triggering_actor']['id']==OWNER and run['path'].split('@',1)[0]=='.github/workflows/revenue-intended-probe-activation.yml')
+    jobs=read('actions/runs/'+str(OLD_RUN)+'/jobs?per_page=100')
+    require(jobs['total_count']==2 and len(jobs['jobs'])==2)
+    by={j['name']:j for j in jobs['jobs']}
+    require(set(by)=={'contract','owner-one-shot'})
+    for j in by.values():
+        require(j['run_id']==OLD_RUN and j['head_sha']==OLD_ACTIVATION_SHA and j['status']=='completed')
+    require(by['contract']['conclusion']=='success' and by['owner-one-shot']['id']==OLD_JOB and by['owner-one-shot']['conclusion']=='skipped' and by['owner-one-shot'].get('steps',[])==[])
+    arts=read('actions/runs/'+str(OLD_RUN)+'/artifacts?per_page=100')
+    require(arts['total_count']==0 and arts['artifacts']==[])
+    print('ORIGINAL_ACTIVATION_SKIPPED_NO_PROVIDER_JOB_OR_ARTIFACT',flush=True)
 def guard():
     now=utc();head=os.environ['GITHUB_SHA']
     event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
@@ -113,24 +134,17 @@ def guard():
     def check(number,h,m,b):
         p=read('pulls/'+str(number));reviews=read('pulls/'+str(number)+'/reviews?per_page=100')
         require(reviewed(p,reviews,number,h,m,b));return reviews
-    er=record['executor_pr'];require(er==30 or er>=34)
-    if er==30:
-        check(er,record['executor_head'],record['executor_merge'],EXECUTOR_BRANCH)
-    else:
-        ep=read('pulls/'+str(er));ev=read('pulls/'+str(er)+'/reviews?per_page=100')
-        # A new exact, independently approved scope decision, not an interpretation of old reviews.
-        require(scoped_policy_accepted(ep,ev,record,pathlib.Path(POLICY_PATH).read_bytes()))
-    ar=check(27,ATTEST_HEAD,ATTEST_MERGE,'review/revenue-owner-free-attestation-20261208')
+    er=record['executor_pr'];require(er>=35)
+    check(34,'df081af9b77e5ff2b1b34bd3595d013326f528fc','97af7d60359d5c8fe142d992f51aa14a99c33292',POLICY_BRANCH)
+    check(er,record['executor_head'],record['executor_merge'],RECOVERY_BRANCH)
+    require(sha(pathlib.Path(POLICY_PATH).read_bytes())==POLICY_SHA)
+    check(27,ATTEST_HEAD,ATTEST_MERGE,'review/revenue-owner-free-attestation-20261208')
     p=read('pulls/28');check(28,PROBE_HEAD,p['merge_commit_sha'],'review/revenue-intended-account-probe-20261208')
-    if er==30:
-        comments=read('issues/27/comments?per_page=100');require(isinstance(comments,list) and len(comments)<100)
-        decisions=[x['body'] for x in comments if x['user']['id']==REVIEWER and isinstance(x.get('body'),str)]
-        decisions += [x['body'] for x in ar if x['user']['id']==REVIEWER and x['commit_id']==ATTEST_HEAD and x['state']=='APPROVED' and isinstance(x.get('body'),str)]
-        require(any(ACCEPT in d.split() and ATTEST_HEAD in d and str(RECEIPT_RUN) in d and str(RECEIPT_ARTIFACT) in d for d in decisions))
-    for m in (record['executor_merge'],p['merge_commit_sha'],ATTEST_MERGE,RECEIPT_HEAD):
+    verify_skipped_attempt(read)
+    for m in (record['executor_merge'],p['merge_commit_sha'],ATTEST_MERGE,RECEIPT_HEAD,OLD_ACTIVATION_SHA,'97af7d60359d5c8fe142d992f51aa14a99c33292'):
         require(subprocess.run(['git','merge-base','--is-ancestor',m,head],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0)
-    paths=['.github/workflows/revenue-intended-probe-activation.yml','revenue-intelligence/qualification/intended_probe/activation_guard.py','revenue-intelligence/qualification/intended_probe/test_activation_guard.py']
-    if er!=30:paths.append(POLICY_PATH)
+    require(git('diff','--name-only',OLD_ACTIVATION_SHA,head,'--',OLD_ACTIVATION_PATH)=='')
+    paths=['.github/workflows/revenue-intended-probe-activation.yml','revenue-intelligence/qualification/intended_probe/activation_guard.py','revenue-intelligence/qualification/intended_probe/test_activation_guard.py',POLICY_PATH]
     require(not git('diff','--name-only',record['executor_merge'],head,'--',*paths))
     require(git('hash-object','revenue-intelligence/qualification/intended_probe/intended_probe.py')=='f575ea792f51c4cd1fb4a09127d39148abf86167')
     require(git('hash-object','revenue-intelligence/qualification/origin_capacity/read_live.py')=='c20d5828667c0e534f5e50b385317de3a1bc4ac2')
