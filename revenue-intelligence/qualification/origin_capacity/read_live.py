@@ -120,6 +120,31 @@ def main():
             compact=lambda s:re.sub(r'\s+','',s).lower().rstrip(';')
             assert len(result)==2 and {x['name']:compact(x['sql']) for x in result}=={'revenue_bridge_nonces':'createtablerevenue_bridge_nonces(noncetextprimarykey,expiresintegernotnull)','revenue_bridge_nonce_expiry':'createindexrevenue_bridge_nonce_expiryonrevenue_bridge_nonces(expires)'},'REPLAY_SCHEMA_NOT_EXACT'
     bill,info=get('/subscriptions',billing=True)
+    # Emit only bounded allowlisted categories, not account IDs, names, prices or raw payloads.
+    def category(v,allowed):
+        if v is None:return 'MISSING_OR_NULL'
+        if not isinstance(v,str):return 'NONSTRING'
+        return v if v in allowed else 'OTHER'
+    def price_category(v):
+        if v is None:return 'MISSING_OR_NULL'
+        if type(v) not in (int,float):return 'NONNUMERIC'
+        if not __import__('math').isfinite(v):return 'NONFINITE'
+        return 'ZERO' if v==0 else 'POSITIVE' if v>0 else 'NEGATIVE'
+    summary={'result_type':type(bill).__name__,'row_count':len(bill) if isinstance(bill,list) else None,'rows':[],
+             'pagination':{k:('MISSING' if k not in info else type(info[k]).__name__) for k in ('count','page','per_page','total_count')} if isinstance(info,dict) else {'info_type':type(info).__name__}}
+    if isinstance(bill,list):
+        for row in bill[:64]:
+            if not isinstance(row,dict):
+                summary['rows'].append({'row_type':type(row).__name__});continue
+            r=row.get('rate_plan')
+            if not isinstance(r,dict):r={}
+            summary['rows'].append({'id_category':category(r.get('id'),('WORKERS_BASIC','WORKERS_PAID','WORKERS_FREE','PARTNERS_WORKERS_BASIC','PARTNERS_WORKERS_SS','PARTNERS_WORKERS_ENT','free')),
+                'name_category':category(r.get('public_name'),('Workers Free','Workers Free Plan','Workers Paid','Workers Paid Plan','Workers','Workers Basic')),
+                'scope_category':category(r.get('scope'),('account','zone')),
+                'state_category':category(row.get('state'),('Trial','Provisioned','Paid','AwaitingPayment','Cancelled','Failed','Expired')),
+                'price_category':price_category(row.get('price')),
+                'rate_plan_type':type(row.get('rate_plan')).__name__})
+    print('BILLING_SUBSCRIPTION_SHAPE='+json.dumps(summary,sort_keys=True),flush=True)
     if bill is not None and (not isinstance(bill,list) or info.get('total_count') not in (None,len(bill))):bill=None
     wa=os.environ.get('WITNESS_ACCOUNT','');wt=os.environ.get('WITNESS_TOKEN','')
     witness=bool(re.fullmatch('[a-fA-F0-9]{32}',wa) and wa.lower()!=account.lower() and re.fullmatch('[A-Za-z0-9_-]{20,256}',wt))
