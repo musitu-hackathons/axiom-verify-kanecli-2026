@@ -1,6 +1,6 @@
 """Contract against synthetic external provider boundary, no live credentials."""
-import unittest
-from intended_probe import qualify,ConditionalConflict
+import io,json,urllib.error,unittest
+from intended_probe import qualify,ConditionalConflict,Provider
 NAME='musitu-revenue-v2-create-probe-'+'a'*24
 MARKER='b'*48
 class Boundary:
@@ -53,4 +53,57 @@ class Probe(unittest.TestCase):
             b=Boundary()
             with self.assertRaises(ValueError):qualify(b,name,marker)
             self.assertEqual(b.calls,[])
+class HttpResponse:
+    def __init__(self,status,body):self.status=status;self.raw=json.dumps(body).encode()
+    def __enter__(self):return self
+    def __exit__(self,*args):pass
+    def read(self,n):return self.raw[:n]
+class HttpBoundary:
+    def __init__(self,responses):self.responses=iter(responses);self.requests=[]
+    def open(self,req,timeout):
+        self.requests.append(req)
+        status,body=next(self.responses)
+        if status>=400:raise urllib.error.HTTPError(req.full_url,status,'synthetic',{},io.BytesIO(json.dumps(body).encode()))
+        return HttpResponse(status,body)
+def response(status=200,result=None,codes=None):
+    return status,{'success':status==200,'errors':[{'code':c} for c in (codes or [])],'result':result}
+class ProviderTransport(unittest.TestCase):
+    def provider(self,responses):
+        op=HttpBoundary(responses)
+        return Provider('a'*32,'T'*48,NAME,opener=op),op
+    def test_only_exact_name_and_create_only_upload(self):
+        p,op=self.provider([response(result={})])
+        p.upload(NAME,MARKER)
+        self.assertEqual(len(op.requests),1)
+        req=op.requests[0]
+        self.assertEqual(req.get_method(),'PUT')
+        self.assertEqual(req.get_header('If-none-match'),'*')
+        self.assertEqual(req.full_url,'https://api.cloudflare.com/client/v4/accounts/'+'a'*32+'/workers/scripts/'+NAME)
+        from email import policy
+        from email.parser import BytesParser
+        message=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+req.get_header('Content-type')+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+req.data)
+        parts={x.get_param('name',header='content-disposition'):x.get_payload(decode=True) for x in message.iter_parts()}
+        self.assertEqual(set(parts),{'metadata','probe.mjs'})
+        meta=json.loads(parts['metadata'])
+        self.assertEqual(meta['bindings'],[{'name':'PROBE_CUSTODY_MARKER','type':'plain_text','text':MARKER}])
+        self.assertEqual(parts['probe.mjs'],b'export default {fetch(){return new Response(null,{status:503})}};')
+        self.assertNotIn(b'T'*48,req.data)
+        with self.assertRaises(ValueError):p.upload('existing-service',MARKER)
+        self.assertEqual(len(op.requests),1)
+    def test_precise_conditional_conflict_and_absence(self):
+        p,op=self.provider([response(404,codes=[10007]),response(412,codes=[10018])])
+        self.assertIsNone(p.absent(NAME))
+        with self.assertRaises(ConditionalConflict):p.upload(NAME,MARKER)
+        for status,codes in [(412,[123]),(403,[10018]),(200,[])]:
+            p,op=self.provider([response(status,codes=codes)])
+            with self.assertRaises(RuntimeError):p.absent(NAME)
+    def test_exact_binding_and_closed_ingress_readback(self):
+        p,op=self.provider([response(result={'bindings':[{'name':'PROBE_CUSTODY_MARKER','type':'plain_text','text':MARKER}]}),response(result={}),response(result={'enabled':False,'previews_enabled':False})])
+        p.verify(NAME,MARKER);p.close(NAME)
+        self.assertEqual([r.get_method() for r in op.requests],['GET','POST','GET'])
+        self.assertEqual(json.loads(op.requests[1].data),{'enabled':False,'previews_enabled':False})
+        p,op=self.provider([response(result={'bindings':[{'name':'PROBE_CUSTODY_MARKER','type':'plain_text','text':'foreign'}]})])
+        with self.assertRaises(RuntimeError):p.verify(NAME,MARKER)
+        p,op=self.provider([response(result={}),response(result={'enabled':False,'previews_enabled':True})])
+        with self.assertRaises(RuntimeError):p.close(NAME)
 if __name__=='__main__':unittest.main(verbosity=2)
