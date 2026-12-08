@@ -94,4 +94,26 @@ class Diagnostics(unittest.TestCase):
                 self.assertEqual(len(calls),7)
                 self.assertNotIn('READ_ONLY_INTENDED_ACCOUNT_CAPACITY=',log)
                 self.assertIn('NAMESPACE_PAGINATION_SHAPE=',log)
+    def test_billing_shape_diagnostic_does_not_expose_values_or_infer_free(self):
+        import re
+        rows=[{'id':'SECRET_SUBSCRIPTION_ID','rate_plan':{'id':'SECRET_RATE_PLAN_ID','public_name':'PRIVATE_UNRECOGNIZED_PLAN','scope':'PRIVATE_SCOPE'},'state':'PRIVATE_STATE','price':123.45}]
+        tail=self.successful_tail()[:-1]+[ok(rows)]
+        log,err,calls=self.invoke(self.namespace_prefix()+[self.namespace_page([],{'total_count':0})]+tail)
+        self.assertIsNone(err)
+        self.assertIn('BILLING_SUBSCRIPTION_SHAPE=',log)
+        self.assertIn('"plan": "UNKNOWN"',log)
+        for secret in ('SECRET_SUBSCRIPTION_ID','SECRET_RATE_PLAN_ID','PRIVATE_UNRECOGNIZED_PLAN','PRIVATE_SCOPE','PRIVATE_STATE','123.45'):
+            self.assertNotIn(secret,log)
+        line=next(x for x in log.splitlines() if x.startswith('BILLING_SUBSCRIPTION_SHAPE='))
+        shape=json.loads(line.split('=',1)[1])
+        self.assertEqual(shape['row_count'],1)
+        self.assertEqual(shape['rows'][0]['id_category'],'OTHER')
+        self.assertEqual(shape['rows'][0]['price_category'],'POSITIVE')
+    def test_empty_subscriptions_are_not_free_evidence(self):
+        tail=self.successful_tail()[:-1]+[ok([])]
+        log,err,calls=self.invoke(self.namespace_prefix()+[self.namespace_page([],{'total_count':0})]+tail)
+        self.assertIsNone(err)
+        self.assertIn('BILLING_SUBSCRIPTION_SHAPE=',log)
+        self.assertIn('"row_count": 0',log)
+        self.assertIn('"plan": "UNKNOWN"',log)
 if __name__=='__main__':unittest.main(verbosity=2)
