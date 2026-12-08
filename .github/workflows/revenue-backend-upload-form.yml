@@ -106,7 +106,12 @@ jobs:
           meta=json.loads(parts['metadata'][1]);assert isinstance(meta,dict)
           assert meta.get('main_module')=='cloudflare_oauth_gateway.py' and meta.get('compatibility_date')=='2026-09-04' and meta.get('compatibility_flags')==['python_workers']
           bindings=meta.get('bindings');assert isinstance(bindings,list) and len(bindings)==1 and bindings[0].get('name')=='REVIEW_STATE' and bindings[0].get('type')=='durable_object_namespace' and bindings[0].get('class_name')=='TenantReviewState'
-          migration=meta.get('migrations');assert isinstance(migration,dict) and migration.get('new_tag')=='v1' and migration.get('steps')==[{'new_sqlite_classes':['TenantReviewState']}]
+          migration=meta.get('migrations')
+          print('BACKEND_MIGRATION_PRESENT='+str('migrations' in meta).upper()+' TYPE='+type(migration).__name__)
+          if isinstance(migration,dict):
+              print('BACKEND_MIGRATION_SHAPE='+json.dumps({k:type(migration[k]).__name__ if k in migration else 'MISSING' for k in ('new_tag','old_tag','steps','new_sqlite_classes')},sort_keys=True))
+              print('BACKEND_MIGRATION_V1='+str(migration.get('new_tag')=='v1').upper()+' STEP_EXACT='+str(migration.get('steps')==[{'new_sqlite_classes':['TenantReviewState']}]).upper())
+          assert isinstance(migration,dict) and migration.get('new_tag')=='v1' and migration.get('steps')==[{'new_sqlite_classes':['TenantReviewState']}],'FIRST_CREATE_MIGRATION_UNVERIFIED'
           expected=json.loads((root/'permanent-backend/archived-oauth-sha256.json').read_text())
           h=lambda b:hashlib.sha256(b).hexdigest()
           # Verify exact archived runtime files where represented as individual form modules.
