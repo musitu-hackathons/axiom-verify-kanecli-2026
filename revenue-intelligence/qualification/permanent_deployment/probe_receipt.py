@@ -1,6 +1,9 @@
 """Nonexecuting verifier for an actual successful intended-account probe.
 The caller must obtain authenticated GitHub records and the exact activation file
 at the activation commit, and independently establish its reviewed ancestry.
+For a new scoped executor, the caller must authenticate the exact merged PR,
+independent approval, policy bytes and unchanged executor before supplying the
+reviewed_executor tuple. The tuple must never be derived from activation alone.
 This module cannot authorize a provider write.
 """
 import datetime,hashlib,io,json,re,stat,zipfile
@@ -27,7 +30,7 @@ def unique(pairs):
     for k,v in pairs:
         need(k not in d);d[k]=v
     return d
-def verify(run,jobs,artifact,archive,activation,expected,*,now):
+def verify(run,jobs,artifact,archive,activation,expected,*,now,reviewed_executor=None):
     try:
         need(now.tzinfo is not None)
         need(set(expected)=={'run_id','job_id','artifact_id','activation_sha','archive_sha256','receipt_sha256','probe_name'})
@@ -35,7 +38,13 @@ def verify(run,jobs,artifact,archive,activation,expected,*,now):
         need(all(ident(x) for x in (rid,jid,aid)) and pin(head,40) and pin(expected['archive_sha256'],64) and pin(expected['receipt_sha256'],64))
         need(isinstance(name,str) and re.fullmatch(r'musitu-revenue-v2-create-probe-[a-f0-9]{24}',name))
         need(set(activation)=={'action','executor_pr','executor_head','executor_merge','probe_name','receipt_artifact','expires_at'})
-        need(activation['action']=='QUALIFY_INTENDED_ACCOUNT_CREATE_ONLY' and activation['executor_pr']==30 and activation['executor_head']==HEAD and activation['executor_merge']==MERGE and activation['probe_name']==name and activation['receipt_artifact']==CAPACITY)
+        identity=(30,HEAD,MERGE)
+        if reviewed_executor is not None:
+            need(isinstance(reviewed_executor,tuple) and len(reviewed_executor)==3)
+            number,executor_head,executor_merge=reviewed_executor
+            need(type(number) is int and number>=34 and pin(executor_head,40) and pin(executor_merge,40))
+            identity=reviewed_executor
+        need(activation['action']=='QUALIFY_INTENDED_ACCOUNT_CREATE_ONLY' and type(activation['executor_pr']) is int and (activation['executor_pr'],activation['executor_head'],activation['executor_merge'])==identity and activation['probe_name']==name and activation['receipt_artifact']==CAPACITY)
         created=stamp(run['created_at'])
         need(stamp('2026-12-08T10:09:36Z')<=created<stamp(activation['expires_at'])<=stamp('2026-12-09T10:09:36Z') and datetime.timedelta(0)<=now-created<=datetime.timedelta(hours=24))
         need(run['id']==rid and run['head_sha']==head and run['head_branch']==BRANCH and run['event']=='push' and type(run['run_attempt']) is int and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success')
