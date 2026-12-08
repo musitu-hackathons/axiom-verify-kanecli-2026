@@ -1,0 +1,35 @@
+name: Revenue disabled issuer exact payload
+on:
+  push:
+    branches: [review/revenue-disabled-issuer-payload-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/issuer_payload/**'
+      - '.github/workflows/revenue-disabled-issuer-payload.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/issuer_payload/**'
+      - '.github/workflows/revenue-disabled-issuer-payload.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-disabled-payload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 858b274c4a7dc668512b558ceaefa8d0494533f5
+          path: canonical-issuer
+          persist-credentials: false
+      - name: Exact source and nondeployable payload contract
+        run: |
+          set -euo pipefail
+          test "$(git -C canonical-issuer rev-parse HEAD)" = 858b274c4a7dc668512b558ceaefa8d0494533f5
+          test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
+          root=revenue-intelligence/qualification
+          PYTHONPATH="$root/origin_handoff:$root/issuer_payload" python3 -m unittest -v test_issuer_payload
