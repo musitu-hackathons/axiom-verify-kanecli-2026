@@ -81,6 +81,9 @@ def verify_partial(read):
     print('AUTHENTICATED_ORIGINAL_PARTIAL_RECEIPT_NO_RETRY',flush=True)
 def git(*args):return subprocess.check_output(['git',*args],stderr=subprocess.DEVNULL).decode().strip()
 def ancestor(a,b):return subprocess.run(['git','merge-base','--is-ancestor',a,b],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+def owner_merged(p,number,head,merge,branch):
+    return False
+
 def guard():
     head=os.environ['GITHUB_SHA'];need(os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/'+BRANCH and int(os.environ['GITHUB_ACTOR_ID'])==OWNER and int(os.environ['GITHUB_RUN_ATTEMPT'])==1 and git('rev-parse','HEAD')==head)
     read=reader();matches=[p for p in read('commits/'+head+'/pulls') if p.get('head',{}).get('ref')==REVIEW_BRANCH and p.get('base',{}).get('ref')==BRANCH]
