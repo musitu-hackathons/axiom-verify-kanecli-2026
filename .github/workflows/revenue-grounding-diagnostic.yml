@@ -72,12 +72,12 @@ jobs:
             sleep 1
           done
           test "$ready" = 1
-          (cd revenue-intelligence/qualification/model_grounding && python3 -m unittest -v test_claim_lint)
+          (cd revenue-intelligence/qualification/model_grounding && python3 -m unittest -v test_claim_lint test_contract)
           python3 revenue-intelligence/qualification/model_grounding/run_grounding.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: revenue-nonindependent-eight-case-grounding-diagnostic-${{ github.sha }}
+          name: revenue-nonindependent-eight-case-structured-diagnostic-${{ github.sha }}
           path: ${{ runner.temp }}/grounding-diagnostic/
           if-no-files-found: error
           retention-days: 30

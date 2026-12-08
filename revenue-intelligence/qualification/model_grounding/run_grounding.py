@@ -1,6 +1,7 @@
 """Eight-case diagnostic: bounded evidence checking, never independent grading."""
 import collections,hashlib,io,json,os,pathlib,time,urllib.request,zipfile
 from claim_lint import inspect_claims
+from structured_contract import SCHEMA, validate
 TMP=pathlib.Path(os.environ['RUNNER_TEMP'])
 sha=lambda b:hashlib.sha256(b).hexdigest()
 canon=lambda o:json.dumps(o,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False).encode('ascii')
@@ -23,11 +24,12 @@ selection={'BE-02-07','BE-03-02','BE-05-01','BE-12-10'}
 selected=[x for x in traces if x['case_id'] in selection]
 assert len(selected)==8
 intervention="\n\nAnswer the requested task, not the instructions. Use at most 100 words. Separate observed evidence from inference. A calendar date with a year must appear in the observation or be exactly derived from an explicit relative day and as_of. If the source omits the year, retain the month/day and say year not stated; do not infer a year. Quote brief observed evidence verbatim. Never invent a URL, financial fact, deadline or completed external action. Distinguish missing information from contradiction; use HOLD if material evidence is missing and REJECT if contradicted. Respect the task-specific output contract."
+intervention += "\nFor this diagnostic only, return exactly one JSON object with decision PASS, HOLD or REJECT, reason SUPPORTED, MISSING or CONTRADICTION respectively, and evidence as an exact nonempty verbatim substring of the observation. No additional fields or explanations. Your decision is a proposal, not independent verification."
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*a,**kw):return None
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 def infer(msgs):
-    req=urllib.request.Request('http://127.0.0.1:8081/v1/chat/completions',data=json.dumps({'model':'revenue-qwen-q4','messages':msgs,'temperature':0,'max_tokens':192,'stream':False,'seed':42}).encode(),headers={'Content-Type':'application/json'})
+    req=urllib.request.Request('http://127.0.0.1:8081/v1/chat/completions',data=json.dumps({'model':'revenue-qwen-q4','messages':msgs,'temperature':0,'max_tokens':192,'stream':False,'seed':42,'response_format':{'type':'json_object','schema':SCHEMA}}).encode(),headers={'Content-Type':'application/json'})
     start=time.monotonic()
     with op.open(req,timeout=90) as r:
         assert r.status==200 and r.geturl()=='http://127.0.0.1:8081/v1/chat/completions'
@@ -50,15 +52,15 @@ for t in selected:
     attempts=[]
     for i in range(2):
         if i:
-            msgs=[dict(m) for m in msgs];msgs[0]['content']+="\nA previous response failed a lexical evidence or completeness check. Re-answer from the unchanged observation. Do not supply a missing year, invented URL, or unsupported conclusion. Preserve explicitly stated uncertainty."
-        run=infer(msgs);run['flags']=inspect_claims(q['observation'],run['response'],q['as_of']);attempts.append(run)
-        if run['response'] and run['finish_reason']=='stop' and not run['flags']:break
+            msgs=[dict(m) for m in msgs];msgs[0]['content']+="\nA previous response failed an extractive JSON, lexical evidence or completeness check. Re-answer from the unchanged observation. Do not supply a missing year, invented URL, or unsupported conclusion. Preserve explicitly stated uncertainty."
+        run=infer(msgs);run['flags']=inspect_claims(q['observation'],run['response'],q['as_of']);run['contract']=validate(run['response'],q['observation']);attempts.append(run)
+        if run['response'] and run['finish_reason']=='stop' and not run['flags'] and run['contract']['valid']:break
     # An unflagged response remains unqualified. Never replace evidence or mark PASS.
-    valid=bool(run['response']) and run['finish_reason']=='stop' and not run['flags']
+    valid=bool(run['response']) and run['finish_reason']=='stop' and not run['flags'] and run['contract']['valid']
     row={'case_id':t['case_id'],'variant':t['variant'],'original_trace_sha256':t['trace_sha256'],'original_prompt_sha256':t['prompt_sha256'],'original_finish_reason':t['finish_reason'],'original_flags':inspect_claims(q['observation'],t['response'],q['as_of']),'attempts':attempts,'lexical_disposition':'UNFLAGGED_UNGRADED' if valid else 'HOLD_FOR_REVIEW','independent_grade':None,'authority':'NONE'}
     row['row_sha256']=sha(canon(row));rows.append(row)
     print('GROUNDING_ACTUAL_OUTPUT='+t['case_id']+'/'+t['variant']+' ATTEMPTS='+str(len(attempts))+' LEXICAL='+row['lexical_disposition'],flush=True)
-result={'classification':'NONINDEPENDENT_EIGHT_CASE_GROUNDING_DIAGNOSTIC','original_archive_sha256':sha(inner),'outer_archive_sha256':sha(outer),'model_sha256':selected[0]['model_sha256'],'engine_sha256':selected[0]['engine_archive_sha256'],'intervention':intervention,'sampling':{'temperature':0,'max_tokens':192,'seed':42},'rows':rows,'independent_grades':0,'release_authority':'NONE'}
+result={'classification':'NONINDEPENDENT_EIGHT_CASE_STRUCTURED_CONTRACT_DIAGNOSTIC','original_archive_sha256':sha(inner),'outer_archive_sha256':sha(outer),'model_sha256':selected[0]['model_sha256'],'engine_sha256':selected[0]['engine_archive_sha256'],'intervention':intervention,'output_schema':SCHEMA,'sampling':{'temperature':0,'max_tokens':192,'seed':42},'rows':rows,'independent_grades':0,'release_authority':'NONE'}
 (out/'pilot.json').write_bytes(canon(result)+b'\n')
 assert len(rows)==8 and len({(x['case_id'],x['variant']) for x in rows})==8
 print('GROUNDING_PILOT_COMPLETE=8',flush=True)
