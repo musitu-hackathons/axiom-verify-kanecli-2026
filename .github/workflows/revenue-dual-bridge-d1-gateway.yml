@@ -165,6 +165,16 @@ jobs:
           (cd "$issuer/origin"; "$wrangler" d1 execute dual-issuer-local-db --local --persist-to "$issuer/state" --file schema.sql)
           (cd "$issuer/origin"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8792 --persist-to "$issuer/state") > "$RUNNER_TEMP/issuer-origin.log" 2>&1 &
           iopid=$!
+          trap 'kill "$iopid" 2>/dev/null || true' EXIT
+          # Start and verify the origin before registering the front service binding.
+          for i in $(seq 1 40); do
+            kill -0 "$iopid"
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8792/.well-known/oauth-authorization-server || true)"
+            if test "$status" = 403; then break; fi
+            sleep 1
+          done
+          echo "DUAL_ISSUER_ORIGIN_READY_HTTP=$status"
+          test "$status" = 403
           (cd "$issuer/front"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8788) > "$RUNNER_TEMP/issuer.log" 2>&1 &
           ipid=$!
           uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/oauth.log" 2>&1 &
@@ -172,10 +182,12 @@ jobs:
           trap 'kill "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do
             if ! kill -0 "$ipid" "$iopid" 2>/dev/null; then echo 'LOCAL_ISSUER_START_FAILED'; exit 1; fi
-            if test "$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/.well-known/oauth-authorization-server)" = 200; then break; fi
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/.well-known/oauth-authorization-server || true)"
+            if test "$status" = 200; then break; fi
             sleep 1
           done
-          test "$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/.well-known/oauth-authorization-server)" = 200
+          echo "DUAL_ISSUER_FRONT_READY_HTTP=$status"
+          test "$status" = 200
           for i in $(seq 1 60); do
             if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_OAUTH_START_FAILED'; exit 1; fi
             if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
@@ -183,16 +195,27 @@ jobs:
           done
           (cd "$bridge/origin"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8790 --persist-to "$bridge/state-origin") > "$RUNNER_TEMP/bridge-origin.log" 2>&1 &
           opid=$!
+          trap 'kill "$opid" "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            kill -0 "$opid"
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/.well-known/oauth-protected-resource/mcp || true)"
+            if test "$status" = 403; then break; fi
+            sleep 1
+          done
+          echo "DUAL_RESOURCE_ORIGIN_READY_HTTP=$status"
+          test "$status" = 403
           (cd "$bridge/front"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8789) > "$RUNNER_TEMP/bridge-front.log" 2>&1 &
           fpid=$!
           # Never print synthetic private keys or runtime configuration from bridge logs.
           trap 'kill "$fpid" "$opid" "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do
             kill -0 "$opid" "$fpid"
-            if test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/.well-known/oauth-protected-resource/mcp)" = 200; then break; fi
+            status="$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/.well-known/oauth-protected-resource/mcp || true)"
+            if test "$status" = 200; then break; fi
             sleep 1
           done
-          test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/.well-known/oauth-protected-resource/mcp)" = 200
+          echo "DUAL_RESOURCE_FRONT_READY_HTTP=$status"
+          test "$status" = 200
           test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/.well-known/oauth-protected-resource/mcp)" = 403
           test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/__synthetic_seed -X POST -d '{}')" = 404
           test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8792/.well-known/oauth-authorization-server)" = 403
