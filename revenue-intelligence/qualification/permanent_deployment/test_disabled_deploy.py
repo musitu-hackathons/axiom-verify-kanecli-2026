@@ -58,4 +58,70 @@ class Sequence(unittest.TestCase):
             self.assertEqual(api.closed,closed)
             self.assertEqual(api.calls.count(('create','backend')),1)
             self.assertNotIn(('create','resource'),api.calls)
+class ProviderTransport(unittest.TestCase):
+    def fixture(self):
+        m,forms=fixture();return m,forms
+    def test_exact_create_only_and_readback(self):
+        import io,json,urllib.error
+        from disabled_deploy import Provider
+        m,forms=self.fixture();raw,ct=forms['issuer']
+        class Response:
+            def __init__(self,result,status=200,ctype='application/json'):
+                self.status=status;self.headers={'Content-Type':ctype};self.data=result if isinstance(result,bytes) else json.dumps({'success':True,'errors':[],'result':result}).encode()
+            def __enter__(self):return self
+            def __exit__(self,*a):pass
+            def read(self,n):return self.data[:n]
+        class Op:
+            def __init__(self):self.requests=[]
+            def open(self,req,timeout):
+                self.requests.append(req)
+                suffix=req.full_url.split('/workers/scripts',1)[1]
+                if req.get_method()=='PUT':return Response({'id':NAMES['issuer'],'etag':'a'*64})
+                if suffix=='':return Response([{'id':NAMES['issuer'],'etag':'a'*64}])
+                if suffix.endswith('/subdomain'):return Response({'enabled':False,'previews_enabled':False})
+                if suffix.endswith('/settings'):return Response({'bindings':[],'compatibility_date':'2026-09-04','compatibility_flags':[]})
+                return Response(raw,ctype=ct)
+        op=Op();p=Provider('a'*32,'T'*48,forms,lambda:None,opener=op)
+        r=p.create('issuer',raw,ct)
+        self.assertEqual(r,{'name':NAMES['issuer'],'etag':'a'*64})
+        self.assertEqual(op.requests[0].get_header('If-none-match'),'*')
+        self.assertEqual(op.requests[0].data,raw)
+        p.close('issuer',r)
+        self.assertEqual([x.get_method() for x in op.requests],['PUT','GET','POST','GET'])
+        self.assertEqual(json.loads(op.requests[2].data),{'enabled':False,'previews_enabled':False})
+        with self.assertRaises(ValueError):p.create('issuer',raw+b'x',ct)
+        self.assertEqual(len(op.requests),4)
+    def test_identity_mismatch_never_closes(self):
+        import json
+        from disabled_deploy import Provider
+        _,forms=self.fixture()
+        class Response:
+            status=200
+            def __enter__(self):return self
+            def __exit__(self,*a):pass
+            def read(self,n):return json.dumps({'success':True,'errors':[],'result':[{'id':NAMES['backend'],'etag':'b'*64}]}).encode()
+        class Op:
+            def __init__(self):self.requests=[]
+            def open(self,req,timeout):self.requests.append(req);return Response()
+        op=Op();p=Provider('a'*32,'T'*48,forms,lambda:None,opener=op)
+        with self.assertRaises(RuntimeError):p.close('backend',{'name':NAMES['backend'],'etag':'a'*64})
+        self.assertEqual([x.get_method() for x in op.requests],['GET'])
+    def test_exact_binding_projection_rejects_wrong_targets(self):
+        from disabled_deploy import binding_match
+        want=[{'name':'REVENUE_BRIDGE_DB','type':'d1','id':'db'},{'name':'BRIDGE_ENABLED','type':'plain_text','text':'false'},{'name':'MCP_BACKEND','type':'service','service':NAMES['backend']}]
+        rows=[{'name':'REVENUE_BRIDGE_DB','type':'d1','database_id':'db'},{'name':'BRIDGE_ENABLED','type':'plain_text','text':'false'},{'name':'MCP_BACKEND','type':'service','service':NAMES['backend'],'environment':'production'}]
+        self.assertTrue(binding_match(want,rows,NAMES['resource']))
+        for key,value in [('database_id','wrong'),('id','wrong')]:
+            bad=[dict(x) for x in rows];bad[0][key]=value
+            self.assertFalse(binding_match(want,bad,NAMES['resource']))
+        bad=[dict(x) for x in rows];bad[2]['environment']='staging'
+        self.assertFalse(binding_match(want,bad,NAMES['resource']))
+        self.assertFalse(binding_match(want,rows+[{'name':'SECRET','type':'secret_text'}],NAMES['resource']))
+    def test_sqlite_migration_and_namespace_readback(self):
+        from disabled_deploy import sqlite_match
+        entry={'id':NAMES['backend'],'migration_tag':'v1','exports':{'TenantReviewState':{'type':'durable-object','storage':'sqlite','state':'created'}}}
+        binding={'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState','namespace_id':'n'}
+        self.assertTrue(sqlite_match(entry,[binding],[{'id':'n','class':'TenantReviewState','script':NAMES['backend']}]))
+        self.assertFalse(sqlite_match(dict(entry,migration_tag='v0'),[binding],[{'id':'n','class':'TenantReviewState','script':NAMES['backend']}]))
+        self.assertFalse(sqlite_match(entry,[binding],[{'id':'n','class':'TenantReviewState','script':'foreign'}]))
 if __name__=='__main__':unittest.main(verbosity=2)
