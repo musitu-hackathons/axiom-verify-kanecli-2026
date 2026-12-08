@@ -25,3 +25,36 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/intended_probe
           python3 -m unittest -v test_activation_guard
+  owner-one-shot:
+    needs: contract
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && contains(github.event.head_commit.added, 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json')
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    concurrency:
+      group: revenue-intended-account-create-only-one-shot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate exact owner activation, reviews, pinned receipt and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py guard
+      - name: Fresh intended-account read and isolated create-only collision qualification
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py execute
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: intended-create-only-result-${{ github.sha }}
+          path: ${{ runner.temp }}/intended-probe-result.json
+          if-no-files-found: error
+          retention-days: 30
