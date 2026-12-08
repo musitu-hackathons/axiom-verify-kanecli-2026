@@ -52,10 +52,10 @@ def binding_match(want,rows,name):
 def sqlite_match(entry,bindings,rows):
     if not isinstance(entry,dict) or entry.get('id')!=NAMES['backend'] or entry.get('migration_tag')!='v1' or not isinstance(rows,list):return False
     export=entry.get('exports',{}).get('TenantReviewState',{})
-    if not isinstance(export,dict) or export.get('type')!='durable-object' or export.get('storage')!='sqlite' or export.get('state')!='created':return False
+    if not isinstance(export,dict) or export.get('type')!='durable-object' or export.get('storage')!='sqlite' or export.get('state','created')!='created':return False
     if not binding_match([{'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState'}],bindings,NAMES['backend']):return False
     candidates=[r for r in rows if isinstance(r,dict) and r.get('script')==NAMES['backend'] and r.get('class')=='TenantReviewState']
-    return len(candidates)==1 and candidates[0].get('id')==bindings[0]['namespace_id']
+    return len(candidates)==1 and candidates[0].get('id')==bindings[0]['namespace_id'] and candidates[0].get('use_sqlite',True) is True
 
 class Provider:
     """Only exact supplied first-create forms, fixed three names, and closed ingress operations.
@@ -73,7 +73,7 @@ class Provider:
         elif kind=='namespaces' and role=='backend':method,path='GET','/durable_objects/namespaces?page=1&per_page=100'
         else:
             need(role in ORDER and kind in ('absent','settings','create','close','ingress','content'))
-            method,suffix={'absent':('GET','/settings'),'settings':('GET','/settings'),'create':('PUT',''),'close':('POST','/subdomain'),'ingress':('GET','/subdomain'),'content':('GET','')}[kind]
+            method,suffix={'absent':('GET','/settings'),'settings':('GET','/settings'),'create':('PUT',''),'close':('POST','/subdomain'),'ingress':('GET','/subdomain'),'content':('GET','/content/v2')}[kind]
             path='/scripts/'+NAMES[role]+suffix
         headers={'Authorization':'Bearer '+self._token,'Content-Type':ctype,'Accept':'application/json'}
         if kind=='content':headers['Accept']='multipart/form-data'
