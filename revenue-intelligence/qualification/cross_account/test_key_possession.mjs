@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {possession} from './key_possession.mjs';
+import {possession,verifyPossession} from './key_possession.mjs';
 const now=1796746800, role='issuer', host='proof.example.invalid', nonce='a'.repeat(64);
 const key=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
 const b64=b=>Buffer.from(b).toString('base64');
@@ -30,4 +30,13 @@ test('missing or malformed key fails closed without disclosure',async()=>{
  for(const e of [{},{BRIDGE_SIGNING_PKCS8_B64:'invalid'}]){
   const r=await possession(request(),e,scope,now);assert.equal(r.status,503);assert.equal(await r.text(),'');
  }
+});
+
+test('external verifier binds the signature to exact retained public pin and role',async()=>{
+ const d=await (await possession(request(),env,scope,now)).json();
+ const spki=b64(await crypto.subtle.exportKey('spki',key.publicKey));
+ assert.equal(await verifyPossession(d,scope,spki,now),true);
+ const foreign=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+ const other=b64(await crypto.subtle.exportKey('spki',foreign.publicKey));
+ for(const [proof,s,pub,time] of [[d,scope,other,now],[{...d,role:'resource'},scope,spki,now],[{...d,signature:'a'.repeat(88)},scope,spki,now],[d,scope,spki,now+46],[d,{...scope,host:'other.invalid'},spki,now],[{...d,extra:true},scope,spki,now]])assert.equal(await verifyPossession(proof,s,pub,time),false);
 });
