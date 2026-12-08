@@ -4,10 +4,14 @@ on:
     branches: [review/revenue-permanent-live-activation-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/live_inputs.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/live_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_live_activation.py'
       - '.github/workflows/revenue-permanent-live-inputs.yml'
   pull_request:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/live_inputs.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/live_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_live_activation.py'
       - '.github/workflows/revenue-permanent-live-inputs.yml'
 permissions:
   contents: read
@@ -22,6 +26,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Permanent activation regression
+        run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_live_activation test_disabled_deploy test_probe_receipt
       - name: Authenticate actual probe and original immutable deployment bodies
         env:
           GH_TOKEN: ${{ github.token }}
