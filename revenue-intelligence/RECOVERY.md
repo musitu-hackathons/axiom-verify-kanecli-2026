@@ -1,3 +1,7 @@
+## Latest verified continuation — 2026-12-08 (actual capacity inventory PASS; billing UNKNOWN)
+
+PR25 independently approved/merged `919a2e5add82224ff808e2c723e361d4ac93eaa0`. Actual live run 48031336933 job 147356887289 SUCCESS: 3 Workers, 2 namespaces, all 3 proposed names absent, exact D1 and replay schema, zero admission/nonces. Missing total_pages resolved. Artifact 16154557332 exact downloaded hashes verified; plan UNKNOWN, witness inputs false, authority NONE. PR26 exact head `60006dc9ea722136b63199f15c23e959a9a6072c` billing shape diagnostics 14/14 focused tests, independent review requested. No provider writes. [Full evidence](qualification/2026-12-08/CONTINUATION-31.md). V2 RELEASE WITHHELD.
+
 ## Latest verified continuation — 2026-12-08 (PR24 merged; null errors confirmed; pagination candidate)
 
 PR24 independently approved/merged `845e1fa388def4b4ed94fd1edb48a3f6dca4bcd2`. Actual live run 48029256514 job 147349783874 confirmed namespace null errors and valid HTTP200 success/list/dict, then failed line57 on required pagination fields. PR25 head `607faae5b45b207df3089edaa67c1f79405b24ed` validates optional metadata, 12/12 focused tests; independent review requested. Billing/capacity still unverified. No provider writes. [Full evidence](qualification/2026-12-08/CONTINUATION-30.md). V2 RELEASE WITHHELD.
