@@ -23,6 +23,15 @@ def main():
         allowed=('/workers/scripts','/workers/subdomain','/subscriptions','/d1/database/'+DB,'/d1/database/'+DB+'/query')
         assert path in allowed or re.fullmatch(r'/workers/durable_objects/namespaces\?page=[0-9]+&per_page=100',path) or path in ['/workers/scripts/'+x+'/settings' for x in PROPOSED]
         assert query is None or (path=='/d1/database/'+DB+'/query' and query in QUERIES.values())
+        if query is not None:
+            stage='D1_'+next(k.upper() for k,v in QUERIES.items() if v==query)
+        elif path=='/d1/database/'+DB:stage='EXACT_D1'
+        elif path=='/workers/subdomain':stage='ACCOUNT_SUBDOMAIN'
+        elif path=='/workers/scripts':stage='WORKER_INVENTORY'
+        elif path=='/subscriptions':stage='SUBSCRIPTIONS'
+        elif absent:stage='ABSENCE_'+next(n.upper().replace('-','_') for n in PROPOSED if path=='/workers/scripts/'+n+'/settings')
+        else:stage='DURABLE_NAMESPACE_INVENTORY'
+        print('ORIGIN_READ_STAGE='+stage,flush=True)
         req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+token,'Accept':'application/json','Content-Type':'application/json'},data=json.dumps({'sql':query}).encode() if query is not None else None,method='POST' if query is not None else 'GET')
         try:
             with opener.open(req,timeout=20) as r:status,raw=r.status,r.read(2000001)
@@ -33,7 +42,12 @@ def main():
             print('BILLING_READ_UNAVAILABLE_NO_PERMISSION_CHANGE');return None,{}
         assert len(raw)<=2000000
         body=json.loads(raw);assert isinstance(body,dict)
-        errors=body.get('errors',[]);assert isinstance(errors,list)
+        errors=body.get('errors',[])
+        if isinstance(errors,list) and len(errors)<=100 and all(isinstance(x,dict) and type(x.get('code')) is int and 0<=x['code']<=1000000000 for x in errors):
+            codes=str([x['code'] for x in errors])
+        else:codes='INVALID'
+        print('ORIGIN_READ_HTTP='+str(status)+' CODES='+codes,flush=True)
+        assert isinstance(errors,list),'PROVIDER_ERROR_ENVELOPE_INVALID'
         if absent:
             assert status==404 and body.get('success') is False and body.get('result') is None and len(errors)==1 and errors[0].get('code')==10007,'ORIGIN_NAME_NOT_PROVEN_ABSENT'
             return None,{}
@@ -77,5 +91,9 @@ def main():
 if __name__=='__main__':
     try:main()
     except Exception as e:
+        import traceback
+        frames=traceback.extract_tb(e.__traceback__)
+        own=[x.lineno for x in frames if Path(x.filename).name=='read_live.py']
         print('ORIGIN_CAPACITY_READ_FAILURE_TYPE='+type(e).__name__,flush=True)
+        if own:print('ORIGIN_CAPACITY_READ_FAILURE_LINE='+str(own[-1]),flush=True)
         raise SystemExit(1)
