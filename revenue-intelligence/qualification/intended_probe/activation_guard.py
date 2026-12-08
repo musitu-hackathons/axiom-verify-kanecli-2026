@@ -78,6 +78,25 @@ def github_reader():
         return raw if archive else json.loads(raw)
     return read
 def git(*args):return subprocess.check_output(['git',*args],stderr=subprocess.DEVNULL).decode().strip()
+def verify_pinned_receipt(read,now):
+    run=read('actions/runs/'+str(RECEIPT_RUN))
+    require(run['id']==RECEIPT_RUN and run['head_sha']==RECEIPT_HEAD and run['head_branch']==BRANCH and run['event']=='push' and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success' and run['repository']['id']==REPO and run['head_repository']['id']==REPO and run['actor']['id']==OWNER and run['triggering_actor']['id']==OWNER)
+    require(run['path'].split('@',1)[0]=='.github/workflows/revenue-origin-capacity.yml' and datetime.timedelta(0)<=now-stamp(run['created_at'])<=datetime.timedelta(hours=24))
+    jobs=read('actions/runs/'+str(RECEIPT_RUN)+'/jobs?per_page=100');require(jobs['total_count']==2 and len(jobs['jobs'])==2)
+    by={j['name']:j for j in jobs['jobs']};require(set(by)=={'contract','live-readonly'})
+    for j in by.values():require(j['run_id']==RECEIPT_RUN and j['head_sha']==RECEIPT_HEAD and j['status']=='completed' and j['conclusion']=='success')
+    live=by['live-readonly'];require(live['id']==RECEIPT_JOB)
+    for n in ('Verify exact associated merged PR and independent approval before reading provider','Read exact intended-account capacity and budget posture only','Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f'):
+        steps=[s for s in live['steps'] if s['name']==n];require(len(steps)==1 and steps[0]['conclusion']=='success')
+    artifact=read('actions/artifacts/'+str(RECEIPT_ARTIFACT))
+    require(artifact['id']==RECEIPT_ARTIFACT and artifact['name']=='intended-origin-capacity-'+RECEIPT_HEAD and artifact['expired'] is False and artifact['size_in_bytes']==380 and artifact['digest']=='sha256:'+RECEIPT_ARCHIVE)
+    wr=artifact['workflow_run'];require(wr['id']==RECEIPT_RUN and wr['repository_id']==REPO and wr['head_repository_id']==REPO and wr['head_sha']==RECEIPT_HEAD and wr['head_branch']==BRANCH)
+    raw=read('actions/artifacts/'+str(RECEIPT_ARTIFACT)+'/zip',archive=True);require(len(raw)==380 and sha(raw)==RECEIPT_ARCHIVE)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        require(z.namelist()==['origin-capacity.json'] and z.testzip() is None)
+        body=z.read('origin-capacity.json');require(sha(body)==RECEIPT_JSON and exact(json.loads(body),EVIDENCE))
+    print('AUTHENTICATED_PINNED_CAPACITY_RECEIPT_VERIFIED_MACHINE_UNKNOWN',flush=True)
+    return True
 def guard():
     now=utc();head=os.environ['GITHUB_SHA']
     event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
@@ -101,22 +120,8 @@ def guard():
     require(not git('diff','--name-only',record['executor_merge'],head,'--',*paths))
     require(git('hash-object','revenue-intelligence/qualification/intended_probe/intended_probe.py')=='f575ea792f51c4cd1fb4a09127d39148abf86167')
     require(git('hash-object','revenue-intelligence/qualification/origin_capacity/read_live.py')=='c20d5828667c0e534f5e50b385317de3a1bc4ac2')
-    run=read('actions/runs/'+str(RECEIPT_RUN))
-    require(run['id']==RECEIPT_RUN and run['head_sha']==RECEIPT_HEAD and run['head_branch']==BRANCH and run['event']=='push' and run['run_attempt']==1 and run['status']=='completed' and run['conclusion']=='success' and run['repository']['id']==REPO and run['head_repository']['id']==REPO and run['actor']['id']==OWNER and run['triggering_actor']['id']==OWNER)
-    require(run['path'].split('@',1)[0]=='.github/workflows/revenue-origin-capacity.yml' and datetime.timedelta(0)<=now-stamp(run['created_at'])<=datetime.timedelta(hours=24))
-    jobs=read('actions/runs/'+str(RECEIPT_RUN)+'/jobs?per_page=100');require(jobs['total_count']==2 and len(jobs['jobs'])==2)
-    by={j['name']:j for j in jobs['jobs']};require(set(by)=={'contract','live-readonly'})
-    for j in by.values():require(j['run_id']==RECEIPT_RUN and j['head_sha']==RECEIPT_HEAD and j['status']=='completed' and j['conclusion']=='success')
-    live=by['live-readonly'];require(live['id']==RECEIPT_JOB)
-    for n in ('Verify exact associated merged PR and independent approval before reading provider','Read exact intended-account capacity and budget posture only','Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f'):
-        steps=[s for s in live['steps'] if s['name']==n];require(len(steps)==1 and steps[0]['conclusion']=='success')
-    artifact=read('actions/artifacts/'+str(RECEIPT_ARTIFACT))
-    require(artifact['id']==RECEIPT_ARTIFACT and artifact['name']=='intended-origin-capacity-'+RECEIPT_HEAD and artifact['expired'] is False and artifact['size_in_bytes']==380 and artifact['digest']=='sha256:'+RECEIPT_ARCHIVE)
-    wr=artifact['workflow_run'];require(wr['id']==RECEIPT_RUN and wr['repository_id']==REPO and wr['head_repository_id']==REPO and wr['head_sha']==RECEIPT_HEAD and wr['head_branch']==BRANCH)
-    raw=read('actions/artifacts/'+str(RECEIPT_ARTIFACT)+'/zip',archive=True);require(len(raw)==380 and sha(raw)==RECEIPT_ARCHIVE)
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        require(z.namelist()==['origin-capacity.json'] and z.testzip() is None)
-        body=z.read('origin-capacity.json');require(sha(body)==RECEIPT_JSON and exact(json.loads(body),EVIDENCE))
+    require(git('hash-object','revenue-intelligence/qualification/origin_capacity/readiness.py')=='dcc02a7336b44063b498c9a2c27e36d504fa07ab')
+    verify_pinned_receipt(read,now)
     receipt={'activation_sha':head,'record_sha256':sha(pathlib.Path(ACTIVATION_PATH).read_bytes()),'classification':MANUAL,'authority':'NONE','deployable':False,'production_admission':False}
     (pathlib.Path(os.environ['RUNNER_TEMP'])/'intended-probe-guard.json').write_text(json.dumps(receipt,sort_keys=True)+'\n')
     print('ONE_SHOT_OWNER_AND_INDEPENDENT_SCOPE_VERIFIED',flush=True)
@@ -145,8 +150,9 @@ def execute():
     print('INTENDED_ACCOUNT_CREATE_ONLY_PRECONDITION_PASS_INGRESS_CLOSED',flush=True)
 if __name__=='__main__':
     try:
-        require(len(sys.argv)==2 and sys.argv[1] in ('guard','execute'))
-        {'guard':guard,'execute':execute}[sys.argv[1]]()
+        require(len(sys.argv)==2 and sys.argv[1] in ('guard','execute','verify-receipt'))
+        if sys.argv[1]=='verify-receipt':verify_pinned_receipt(github_reader(),utc())
+        else:{'guard':guard,'execute':execute}[sys.argv[1]]()
     except BaseException as e:
         print('INTENDED_PROBE_STOP='+type(e).__name__,flush=True)
         raise SystemExit(1)
