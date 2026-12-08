@@ -1,0 +1,5 @@
+# Revenue Intelligence V2 — owner-controlled engineering
+
+Owner decision, 2026-12-08: remove mandatory independent approval for prospective V2 engineering changes. Normal authenticated owner merges, exact source and repository identity, required CI, immutable evidence, and narrowly scoped provider operations replace repeated independent PR approvals. Historical review evidence remains unchanged and must still authenticate historical actions. No self-authored independent reviews, forged approvals, administrative bypass of active GitHub rules, or replay of consumed activation records. This decision does not alter AXIOM G1 or unrelated repositories. No provider overwrite/delete, spending, public ingress, customer admission, or plugin release follows from this policy alone. Independent recovery custody remains a distinct technical gate, not a PR review requirement.
+
+PR38 applies the policy to existing-backend GET-only recovery. Further prospective V2 workflows must explicitly use equivalent owner authority and continue fail-closed technical checks. Previously consumed deployment workflows remain frozen.

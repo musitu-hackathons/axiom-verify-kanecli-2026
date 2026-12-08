@@ -1,14 +1,16 @@
 name: Revenue permanent backend read-only recovery
 on:
   push:
-    branches: [review/revenue-permanent-backend-recovery-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-permanent-backend-recovery-20261208, review/revenue-backend-sqlite-evidence-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/backend_recovery.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/disabled_deploy.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_backend_recovery.py'
       - '.github/workflows/revenue-permanent-backend-recovery.yml'
   pull_request:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/backend_recovery.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/disabled_deploy.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_backend_recovery.py'
       - '.github/workflows/revenue-permanent-backend-recovery.yml'
 permissions:
@@ -44,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Authenticate exact merged independent recovery review and immutable inputs
+      - name: Authenticate exact owner-merged recovery scope and immutable inputs
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 revenue-intelligence/qualification/permanent_deployment/backend_recovery.py guard

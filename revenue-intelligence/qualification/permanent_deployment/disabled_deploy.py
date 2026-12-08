@@ -51,11 +51,13 @@ def binding_match(want,rows,name):
 
 def sqlite_match(entry,bindings,rows):
     if not isinstance(entry,dict) or entry.get('id')!=NAMES['backend'] or entry.get('migration_tag')!='v1' or not isinstance(rows,list):return False
-    export=entry.get('exports',{}).get('TenantReviewState',{})
-    if not isinstance(export,dict) or export.get('type')!='durable-object' or export.get('storage')!='sqlite' or export.get('state','created')!='created':return False
+    exports=entry.get('exports')
+    export=exports.get('TenantReviewState',{}) if isinstance(exports,dict) else None
+    explicit_export=isinstance(export,dict) and export.get('type')=='durable-object' and export.get('storage')=='sqlite' and export.get('state','created')=='created'
+    if exports is not None and not explicit_export:return False
     if not binding_match([{'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState'}],bindings,NAMES['backend']):return False
     candidates=[r for r in rows if isinstance(r,dict) and r.get('script')==NAMES['backend'] and r.get('class')=='TenantReviewState']
-    return len(candidates)==1 and candidates[0].get('id')==bindings[0]['namespace_id'] and candidates[0].get('use_sqlite',True) is True
+    return len(candidates)==1 and candidates[0].get('id')==bindings[0]['namespace_id'] and candidates[0].get('use_sqlite',explicit_export) is True
 
 class Provider:
     """Only exact supplied first-create forms, fixed three names, and closed ingress operations.

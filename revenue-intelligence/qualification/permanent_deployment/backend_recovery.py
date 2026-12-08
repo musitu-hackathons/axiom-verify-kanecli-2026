@@ -13,7 +13,7 @@ from probe_receipt import unique
 REPO=1464287806
 OWNER=285482095
 BRANCH='engineering/revenue-intelligence-v2'
-REVIEW_BRANCH='review/revenue-permanent-backend-recovery-20261208'
+REVIEW_BRANCH='review/revenue-backend-sqlite-evidence-20261208'
 PARTIAL_HEAD='932194a8fba76d6846dc0566c36e1cc05e3134e0'
 PARTIAL_RUN=48087306902
 PARTIAL_JOB=147551333695
@@ -81,12 +81,20 @@ def verify_partial(read):
     print('AUTHENTICATED_ORIGINAL_PARTIAL_RECEIPT_NO_RETRY',flush=True)
 def git(*args):return subprocess.check_output(['git',*args],stderr=subprocess.DEVNULL).decode().strip()
 def ancestor(a,b):return subprocess.run(['git','merge-base','--is-ancestor',a,b],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+def owner_merged(p,number,head,merge,branch):
+    """Prospective V2 engineering policy: authenticated owner merge, not reviewer approval.
+    Historical independent approvals are still checked where they established past authority.
+    """
+    try:
+        return (type(number) is int and number>=38 and isinstance(head,str) and re.fullmatch('[a-f0-9]{40}',head) is not None and isinstance(merge,str) and re.fullmatch('[a-f0-9]{40}',merge) is not None and p['number']==number and p['merged'] is True and p['merge_commit_sha']==merge and p['merged_by']['id']==OWNER and p['head']['sha']==head and p['head']['ref']==branch and p['head']['repo']['id']==REPO and p['base']['ref']==BRANCH and p['base']['repo']['id']==REPO)
+    except (KeyError,TypeError,AttributeError):return False
+
 def guard():
     head=os.environ['GITHUB_SHA'];need(os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_REF']=='refs/heads/'+BRANCH and int(os.environ['GITHUB_ACTOR_ID'])==OWNER and int(os.environ['GITHUB_RUN_ATTEMPT'])==1 and git('rev-parse','HEAD')==head)
     read=reader();matches=[p for p in read('commits/'+head+'/pulls') if p.get('head',{}).get('ref')==REVIEW_BRANCH and p.get('base',{}).get('ref')==BRANCH]
     need(len(matches)==1)
     p=read('pulls/'+str(matches[0]['number']));n=p['number'];h=p['head']['sha']
-    need(reviewed(p,read('pulls/'+str(n)+'/reviews?per_page=100'),n,h,head,REVIEW_BRANCH))
+    need(owner_merged(p,n,h,head,REVIEW_BRANCH))
     verify_partial(read)
     _,m,forms=inputs(read,datetime.datetime.now(datetime.timezone.utc))
     root=pathlib.Path(os.environ['RUNNER_TEMP'])/'backend-recovery';root.mkdir(mode=0o700)
@@ -94,7 +102,7 @@ def guard():
     (root/'manifest.json').write_bytes(manifest)
     for role,(body,_) in forms.items():(root/(role+'.bin')).write_bytes(body)
     (root/'guard.json').write_text(json.dumps({'head':head,'partial_artifact':PARTIAL_ART,'manifest_sha256':MANIFEST_SHA},sort_keys=True))
-    print('INDEPENDENT_RECOVERY_READ_ONLY_SCOPE_VERIFIED',flush=True)
+    print('OWNER_MERGED_RECOVERY_READ_ONLY_SCOPE_VERIFIED',flush=True)
 class RecoveryProvider(Provider):
     def __init__(self,account,token,forms):super().__init__(account,token,forms,lambda:None,opener=ReadOnlyOpener())
     def _page(self,page):
