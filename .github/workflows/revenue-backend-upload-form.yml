@@ -1,0 +1,238 @@
+name: Revenue permanent backend credential-free upload form qualification
+on:
+  push:
+    branches: [review/revenue-backend-upload-form-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-backend-upload-form.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/revenue-backend-upload-form.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  form:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Authenticate exact retained locked build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,pathlib,stat,urllib.error,urllib.request,zipfile
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16147955475/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2000001)
+          except urllib.error.HTTPError as e:
+              try:
+                  assert e.code==302
+                  loc=e.headers.get('Location','');u=urlsplit(loc)
+                  assert u.scheme=='https' and u.hostname and not u.username and not u.password and not u.port and any(u.hostname.endswith(s) for s in ('.blob.core.windows.net','.actions.githubusercontent.com','.githubusercontent.com'))
+              finally:e.close()
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2000001)
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          assert len(raw)==179327 and h(raw)=='00cceefa09f20585e2d17e8db34d4abd43a7f1071dbd6dbf97479e17c09fc88d'
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.namelist()==['exact-locked-build.zip'] and z.testzip() is None
+              raw=z.read('exact-locked-build.zip')
+          assert len(raw)==188981 and h(raw)=='8f860b9312494e82be87816760725e6b239b88e63dadd2c6479e2ebb61286ac4'
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'permanent-backend';root.mkdir()
+          source=pathlib.Path('revenue-intelligence/source')
+          sm=(source/'SOURCE-SHA256.json').read_bytes()
+          assert h(sm)=='924d3b6b34a1b85c63dea8a48ee8c02ac694532f7e35abd001fa77242ec13839'
+          assert all(h((source/n).read_bytes())==d for n,d in json.loads(sm).items())
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              m=z.read('BUILD-SHA256.json');assert h(m)=='ddc73c8598b0b48bd32ffe64fde364a04b4a647bce75d5f575dca6a727b9e5db'
+              rows=json.loads(m);assert len(rows)==89 and set(z.namelist())==set(rows)|{'BUILD-SHA256.json'} and len(z.namelist())==90
+              assert all(h(z.read(n))==d for n,d in rows.items())
+              oauth=[n for n in rows if n.startswith('oauth/')];assert len(oauth)==41
+              for n in oauth:
+                  if '/' not in n.removeprefix('oauth/'):
+                      code=z.read(n);assert code==(source/'verification'/n.removeprefix('oauth/')).read_bytes()
+                      (root/n.removeprefix('oauth/')).write_bytes(code)
+              for n in ('package.json','package-lock.json','pyproject.toml','uv.lock'):(root/n).write_bytes(z.read('locks/'+n))
+              cfg=z.read('locks/oauth.wrangler.toml')
+              old=b'name = "musitu-revenue-oauth-staging"';new=b'name = "musitu-revenue-v2-resource-backend"'
+              assert cfg.count(old)==1 and b'workers_dev = false' in cfg and b'preview_urls = false' in cfg
+              (root/'wrangler.toml').write_bytes(cfg.replace(old,new))
+              (root/'archived-oauth-sha256.json').write_text(json.dumps({n.removeprefix('oauth/'):rows[n] for n in oauth},sort_keys=True))
+          print('ACTUAL_RETAINED_BUILD_AND_PERMANENT_NAME_VERIFIED')
+          PY
+      - name: Generate actual dry-run provider upload form without credentials
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          test -z "${CLOUDFLARE_API_TOKEN:-}${CLOUDFLARE_ACCOUNT_ID:-}${CLOUDFLARE_API_KEY:-}${CF_TOKEN:-}"
+          cd "$RUNNER_TEMP/permanent-backend"
+          python3 -m pip install --user uv==0.12.3
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          npm ci --ignore-scripts --no-audit --no-fund
+          uv sync --locked --python 3.13
+          uv run --locked pywrangler deploy --dry-run --outdir "$RUNNER_TEMP/backend-dry" --outfile "$RUNNER_TEMP/backend-form.bin" > "$RUNNER_TEMP/backend-dry.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/backend-dry.log"; exit 1; }
+          tail -n 12 "$RUNNER_TEMP/backend-dry.log"
+          test -s "$RUNNER_TEMP/backend-form.bin"
+      - name: Inspect actual upload form, no provider action
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re
+          from email import policy
+          from email.parser import BytesParser
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          raw=(root/'backend-form.bin').read_bytes()
+          assert 0<len(raw)<=64*1024*1024
+          first=raw.split(b'\r\n',1)[0]
+          assert re.fullmatch(rb'--[A-Za-z0-9_-]{10,100}',first),'FORM_BOUNDARY_UNVERIFIED'
+          boundary=first[2:]
+          msg=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary='+boundary+b'\r\nMIME-Version: 1.0\r\n\r\n'+raw)
+          assert msg.is_multipart() and not msg.defects
+          parts={}
+          for p in msg.iter_parts():
+              name=p.get_param('name',header='content-disposition')
+              assert isinstance(name,str) and len(name)<=512 and name not in parts and not p.defects
+              body=p.get_payload(decode=True);assert isinstance(body,bytes)
+              parts[name]=(p.get_content_type(),body)
+          assert 'metadata' in parts
+          meta=json.loads(parts['metadata'][1]);assert isinstance(meta,dict)
+          assert meta.get('main_module')=='cloudflare_oauth_gateway.py' and meta.get('compatibility_date')=='2026-09-04' and meta.get('compatibility_flags')==['python_workers']
+          bindings=meta.get('bindings');assert isinstance(bindings,list) and len(bindings)==1 and bindings[0].get('name')=='REVIEW_STATE' and bindings[0].get('type')=='durable_object_namespace' and bindings[0].get('class_name')=='TenantReviewState'
+          # Wrangler dry-run omits the migration because it does not consult live state.
+          # Construct only the first-create migration from the pinned exact TOML, not from guesses.
+          import tomllib
+          config=tomllib.loads((root/'permanent-backend/wrangler.toml').read_text())
+          assert config['name']=='musitu-revenue-v2-resource-backend' and config['workers_dev'] is False and config['preview_urls'] is False
+          assert config['migrations']==[{'tag':'v1','new_sqlite_classes':['TenantReviewState']}]
+          migration={'new_tag':'v1','steps':[{'new_sqlite_classes':['TenantReviewState']}]}
+          assert 'migrations' not in meta or meta['migrations']==migration,'UNEXPECTED_MIGRATION'
+          original_meta=parts['metadata'][1]
+          meta['migrations']=migration
+          updated=json.dumps(meta,sort_keys=True,separators=(',',':')).encode()
+          # Replace exactly the metadata part, leaving every module and boundary byte intact.
+          needle=b'\r\n\r\n'+original_meta+b'\r\n--'+boundary
+          assert raw.count(needle)==1,'METADATA_REPLACEMENT_UNVERIFIED'
+          candidate=raw.replace(needle,b'\r\n\r\n'+updated+b'\r\n--'+boundary,1)
+          check=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary='+boundary+b'\r\nMIME-Version: 1.0\r\n\r\n'+candidate)
+          assert check.is_multipart() and not check.defects
+          verified={}
+          for p in check.iter_parts():
+              n=p.get_param('name',header='content-disposition');assert n not in verified and not p.defects
+              verified[n]=(p.get_content_type(),p.get_payload(decode=True))
+          assert set(verified)==set(parts) and all(verified[n]==parts[n] for n in parts if n!='metadata')
+          assert json.loads(verified['metadata'][1])==meta
+          print('FIRST_CREATE_SQLITE_MIGRATION_EXACT_FROM_LOCKED_CONFIG')
+          print('ALL_MODULE_BYTES_UNCHANGED_AFTER_METADATA_REPAIR')
+          expected=json.loads((root/'permanent-backend/archived-oauth-sha256.json').read_text())
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          # Verify exact archived runtime files where represented as individual form modules.
+          source=[n for n in expected if '/' not in n]
+          print('SOURCE_MODULES_PRESENT='+str(sum(n in parts for n in source))+' EXPECTED='+str(len(source)))
+          print('SOURCE_MODULES_HASH_MATCH='+str(sum(n in parts and h(parts[n][1])==expected[n] for n in source)))
+          print('SOURCE_MODULE_MIME_TYPES='+json.dumps(sorted({parts[n][0] for n in source if n in parts})))
+          assert all(n in parts and parts[n][0]=='text/x-python' and h(parts[n][1])==expected[n] for n in source),'SOURCE_MODULE_BYTES_UNVERIFIED'
+          # The default dry run includes build-time .venv tooling. Retain only the 41 previously
+          # qualified and hash-pinned runtime files; no arbitrary exclusion heuristics.
+          assert len(expected)==41
+          missing=sorted(set(expected)-set(parts))
+          mismatched=sorted(n for n in expected if n in parts and h(parts[n][1])!=expected[n])
+          print('LOCKED_RUNTIME_MODULES_PRESENT='+str(len(expected)-len(missing))+' HASH_MATCH='+str(len(expected)-len(missing)-len(mismatched)))
+          print('LOCKED_RUNTIME_MISSING='+json.dumps(missing)+' MISMATCHED='+json.dumps(mismatched))
+          assert not missing and not mismatched,'EXACT_LOCKED_RUNTIME_MODULES_UNVERIFIED'
+          assert all(not any(x.startswith('test_') or x in ('tests','.venv','.venv-workers','resource_probe.py','oauth_probe.py','gateway_probe.py') for x in pathlib.PurePosixPath(n).parts) for n in expected)
+          assert all(re.fullmatch(r'[A-Za-z0-9_./+-]{1,512}',n) and not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts and re.fullmatch(r'[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+',parts[n][0]) for n in expected)
+          config_bindings=config['durable_objects']['bindings']
+          assert config_bindings==[{'name':'REVIEW_STATE','class_name':'TenantReviewState'}]
+          meta={'main_module':config['main'],'compatibility_date':config['compatibility_date'],'compatibility_flags':config['compatibility_flags'],'bindings':[{'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState'}],'migrations':migration}
+          updated=json.dumps(meta,sort_keys=True,separators=(',',':')).encode()
+          fixed=b'musitu-first-create-'+h(updated).encode()[:40]
+          def multipart(name,typ,b,filename=None):
+              assert b'\r\n--'+fixed not in b
+              head=b'--'+fixed+b'\r\nContent-Disposition: form-data; name="'+name.encode()+b'"'
+              if filename:head+=b'; filename="'+filename.encode()+b'"'
+              return head+b'\r\nContent-Type: '+typ.encode()+b'\r\n\r\n'+b+b'\r\n'
+          candidate=multipart('metadata','application/json',updated)
+          for n in sorted(expected):
+              typ,body=parts[n];candidate+=multipart(n,typ,body,n)
+          candidate+=b'--'+fixed+b'--\r\n'
+          check=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary='+fixed+b'\r\nMIME-Version: 1.0\r\n\r\n'+candidate)
+          assert check.is_multipart() and not check.defects
+          verified={}
+          for p in check.iter_parts():
+              n=p.get_param('name',header='content-disposition');assert n not in verified and not p.defects
+              verified[n]=(p.get_content_type(),p.get_payload(decode=True))
+          assert set(verified)==set(expected)|{'metadata'} and verified['metadata']==('application/json',updated)
+          assert all(verified[n]==parts[n] and h(verified[n][1])==expected[n] for n in expected)
+          result={'classification':'EXACT_LOCKED_FIRST_CREATE_FORM_NONDEPLOYABLE','authority':'NONE','production_admission':False,'deployable':False,'provider_mutations':False,'raw_dry_run_bytes':len(raw),'raw_dry_run_sha256':h(raw),'candidate_bytes':len(candidate),'candidate_sha256':h(candidate),'content_type':'multipart/form-data; boundary='+fixed.decode(),'metadata_sha256':h(updated),'first_create_requires_live_name_absence':True,'first_create_migration':migration,'part_count':len(verified),'runtime_module_count':len(expected),'excluded_unqualified_modules':len(parts)-len(verified),'parts':{n:{'mime':typ,'bytes':len(b),'sha256':h(b)} for n,(typ,b) in sorted(verified.items())},'source_hashes_verified':len(source),'expected_ingress':{'enabled':False,'previews_enabled':False}}
+          out=root/'backend-form-evidence';out.mkdir()
+          (out/'receipt.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          (out/'first-create-candidate.bin').write_bytes(candidate)
+          print('PERMANENT_BACKEND_EXACT_LOCKED_FIRST_CREATE_FORM_VERIFIED_NO_DEPLOYMENT')
+          print('FORM_PART_COUNT='+str(len(verified))+' FORM_BYTES='+str(len(candidate))+' EXCLUDED_UNQUALIFIED_MODULES='+str(result['excluded_unqualified_modules']))
+          PY
+      - name: Start exact extracted first-create runtime with no credentials
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          from email import policy
+          from email.parser import BytesParser
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          ev=root/'backend-form-evidence'
+          r=json.loads((ev/'receipt.json').read_text())
+          raw=(ev/'first-create-candidate.bin').read_bytes()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          assert h(raw)==r['candidate_sha256']
+          msg=BytesParser(policy=policy.default).parsebytes(('Content-Type: '+r['content_type']+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+raw)
+          clean=root/'exact-disabled-backend';clean.mkdir()
+          count=0
+          for part in msg.iter_parts():
+              n=part.get_param('name',header='content-disposition')
+              b=part.get_payload(decode=True)
+              assert h(b)==r['parts'][n]['sha256']
+              if n=='metadata':continue
+              p=clean/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);count+=1
+          assert count==41
+          (clean/'wrangler.toml').write_bytes((root/'permanent-backend/wrangler.toml').read_bytes())
+          print('EXACT_FORM_RUNTIME_EXTRACTED_41_FILES')
+          PY
+          cd "$RUNNER_TEMP/exact-disabled-backend"
+          test ! -e .venv && test ! -e node_modules
+          wrangler="$RUNNER_TEMP/permanent-backend/node_modules/.bin/wrangler"
+          (exec "$wrangler" dev --local --ip 127.0.0.1 --port 8793 --persist-to "$RUNNER_TEMP/exact-disabled-state") > "$RUNNER_TEMP/exact-disabled.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          status=000
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid"; then tail -n 35 "$RUNNER_TEMP/exact-disabled.log"; exit 1; fi
+            status="$(curl -s --max-time 2 -o "$RUNNER_TEMP/disabled-response.json" -w '%{http_code}' http://127.0.0.1:8793/mcp || true)"
+            if test "$status" = 503; then break; fi
+            sleep 1
+          done
+          echo "EXACT_DISABLED_BACKEND_HTTP=$status"
+          if test "$status" != 503; then tail -n 35 "$RUNNER_TEMP/exact-disabled.log"; exit 1; fi
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          assert json.loads((root/'disabled-response.json').read_bytes())=={'error':'request unavailable'}
+          ev=root/'backend-form-evidence';r=json.loads((ev/'receipt.json').read_text())
+          (ev/'local-disabled-smoke.json').write_text(json.dumps({'classification':'ACTUAL_EXACT_EXTRACTED_RUNTIME_LOCAL_DISABLED_PASS','candidate_sha256':r['candidate_sha256'],'http_status':503,'authority':'NONE','provider_mutations':False},sort_keys=True)+'\n')
+          print('ACTUAL_EXACT_EXTRACTED_BACKEND_LOCAL_DISABLED_DENIAL_PASS')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: permanent-backend-upload-form-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/backend-form-evidence/
+          if-no-files-found: error
+          retention-days: 30
