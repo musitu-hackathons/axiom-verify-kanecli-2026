@@ -1,14 +1,16 @@
 name: Revenue intended-account one-shot probe activation
 on:
   push:
-    branches: [review/revenue-intended-probe-activation-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-intended-probe-activation-20261208, review/revenue-single-scope-policy-20261208, engineering/revenue-intelligence-v2]
     paths:
+      - 'revenue-intelligence/qualification/intended_probe/SINGLE-SCOPE-POLICY.md'
       - 'revenue-intelligence/qualification/intended_probe/activation_guard.py'
       - 'revenue-intelligence/qualification/intended_probe/test_activation_guard.py'
       - 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json'
       - '.github/workflows/revenue-intended-probe-activation.yml'
   pull_request:
     paths:
+      - 'revenue-intelligence/qualification/intended_probe/SINGLE-SCOPE-POLICY.md'
       - 'revenue-intelligence/qualification/intended_probe/activation_guard.py'
       - 'revenue-intelligence/qualification/intended_probe/test_activation_guard.py'
       - '.github/workflows/revenue-intended-probe-activation.yml'
