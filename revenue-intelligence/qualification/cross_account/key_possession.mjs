@@ -26,4 +26,20 @@ export async function possession(req,env,scope,now=Math.floor(Date.now()/1000)){
  }catch{return fail(503)}
 }
 
-export async function verifyPossession(proof,scope,spki,now){return false}
+export async function verifyPossession(proof,scope,spki,now){
+ try{
+  if(!validScope(scope,now)||!proof||Object.keys(proof).sort().join(',')!=='challenge_sha256,expires,public_pin,role,signature')return false;
+  if(proof.challenge_sha256!==scope.challenge_sha256||proof.expires!==scope.expires||proof.public_pin!==scope.public_pin||proof.role!==scope.role)return false;
+  const canonicalB64=(v,len)=>{
+   if(typeof v!=='string'||v.length>256||!/^[A-Za-z0-9+/]+={0,2}$/.test(v))throw Error('invalid base64');
+   const raw=Uint8Array.from(atob(v),c=>c.charCodeAt(0));
+   if(raw.length!==len||btoa(String.fromCharCode(...raw))!==v)throw Error('invalid size or encoding');
+   return raw;
+  };
+  const pub=canonicalB64(spki,44),sig=canonicalB64(proof.signature,64);
+  if(await hash(pub)!==scope.public_pin)return false;
+  const key=await crypto.subtle.importKey('spki',pub,'Ed25519',false,['verify']);
+  const msg=enc.encode(JSON.stringify(['musitu-edge-key-possession-v1',scope.role,scope.host,scope.challenge_sha256,scope.public_pin,scope.expires]));
+  return await crypto.subtle.verify('Ed25519',key,sig,msg);
+ }catch{return false}
+}
