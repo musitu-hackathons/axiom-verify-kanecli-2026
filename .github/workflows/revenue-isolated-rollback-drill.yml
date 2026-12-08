@@ -1,0 +1,33 @@
+name: Revenue isolated rollback drill
+on:
+  push:
+    branches: [review/revenue-isolated-rollback-drill-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/rollback_drill.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_rollback_drill.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/ROLLBACK-DRILL-ONCE.json'
+      - '.github/workflows/revenue-isolated-rollback-drill.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/rollback_drill.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_rollback_drill.py'
+      - '.github/workflows/revenue-isolated-rollback-drill.yml'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-isolated-rollback-drill-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_rollback_drill
