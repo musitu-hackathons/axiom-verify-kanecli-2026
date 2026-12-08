@@ -47,20 +47,30 @@ def main():
             codes=str([x['code'] for x in errors])
         else:codes='INVALID'
         print('ORIGIN_READ_HTTP='+str(status)+' CODES='+codes,flush=True)
-        # Only the namespace-list endpoint has exhibited a non-list error envelope.
-        # Support explicit null only when the full successful pagination envelope is coherent.
-        if errors is None and stage=='DURABLE_NAMESPACE_INVENTORY':
+        # This endpoint actually returns null errors; pagination fields are optional.
+        # Validate all supplied fields, never treat an ambiguous response as complete.
+        if stage=='DURABLE_NAMESPACE_INVENTORY' and (errors is None or errors==[]):
             page=int(re.search(r'page=([0-9]+)',path).group(1))
             result=body.get('result');info=body.get('result_info')
-            assert status==200 and body.get('success') is True and isinstance(result,list) and isinstance(info,dict),'NAMESPACE_NULL_ENVELOPE_UNVERIFIED'
-            required=('page','per_page','count','total_count','total_pages')
-            assert all(type(info.get(k)) is int and info[k]>=0 for k in required),'NAMESPACE_NULL_PAGINATION_UNVERIFIED'
-            assert info['page']==page and info['per_page']==100 and info['count']==len(result) and len(result)<=100,'NAMESPACE_NULL_PAGE_UNVERIFIED'
-            total=info['total_count'];pages=info['total_pages']
-            assert pages==(total+99)//100 or (total==0 and pages==1),'NAMESPACE_NULL_TOTAL_UNVERIFIED'
-            assert page<=max(pages,1) and len(result)==min(100,max(0,total-(page-1)*100)),'NAMESPACE_NULL_COUNT_UNVERIFIED'
+            fields=('page','per_page','count','total_count','total_pages')
+            shape={k:('MISSING' if k not in info else type(info[k]).__name__) for k in fields} if isinstance(info,dict) else {'info_type':type(info).__name__}
+            print('NAMESPACE_PAGINATION_SHAPE='+json.dumps(shape,sort_keys=True),flush=True)
+            assert status==200 and body.get('success') is True and isinstance(result,list) and isinstance(info,dict),'NAMESPACE_ENVELOPE_UNVERIFIED'
+            assert len(result)<=100 and all(k not in info or info[k] is None or (type(info[k]) is int and info[k]>=0) for k in fields),'NAMESPACE_METADATA_UNVERIFIED'
+            if info.get('page') is not None:assert info['page']==page,'NAMESPACE_PAGE_UNVERIFIED'
+            if info.get('per_page') is not None:assert info['per_page']==100,'NAMESPACE_PAGE_SIZE_UNVERIFIED'
+            if info.get('count') is not None:assert info['count']==len(result),'NAMESPACE_COUNT_UNVERIFIED'
+            total=info.get('total_count');pages=info.get('total_pages')
+            if total is not None:
+                assert total<=10000 and (pages is None or pages==(total+99)//100 or (total==0 and pages==1)),'NAMESPACE_TOTAL_UNVERIFIED'
+                assert page<=max((total+99)//100,1) and len(result)==min(100,max(0,total-(page-1)*100)),'NAMESPACE_TOTAL_COUNT_UNVERIFIED'
+            elif pages is not None:
+                assert pages<=100 and page<=max(pages,1),'NAMESPACE_TOTAL_PAGES_UNVERIFIED'
+                assert (pages!=0 or not result) and (page>=pages or len(result)==100) and (pages<=1 or page!=pages or bool(result)),'NAMESPACE_PAGE_COUNT_UNVERIFIED'
+            else:
+                assert info.get('page')==page and info.get('per_page')==100 and info.get('count')==len(result),'NAMESPACE_TERMINAL_PAGE_EVIDENCE_REQUIRED'
             errors=[]
-            print('NAMESPACE_NULL_ERRORS_COMPATIBILITY_VERIFIED',flush=True)
+            print('NAMESPACE_RESPONSE_PAGE_VERIFIED',flush=True)
         elif not isinstance(errors,list):
             print('ORIGIN_READ_ERRORS_KIND='+type(errors).__name__,flush=True)
         assert isinstance(errors,list),'PROVIDER_ERROR_ENVELOPE_INVALID'
@@ -75,17 +85,31 @@ def main():
     w,info=get('/workers/scripts')
     assert isinstance(w,list) and (info.get('total_count') in (None,len(w))) and info.get('total_pages',1)<=1,'WORKER_INVENTORY_INCOMPLETE'
     for name in PROPOSED:get('/workers/scripts/'+name+'/settings',absent=True)
-    ns=[]
+    ns=[];known_total=None;known_pages=None;expect_empty=False
     for page in range(1,102):
         rows,i=get('/workers/durable_objects/namespaces?page='+str(page)+'&per_page=100')
         assert isinstance(rows,list) and len(rows)<=100 and isinstance(i,dict)
+        if expect_empty:assert not rows,'NAMESPACE_SHORT_PAGE_NOT_TERMINAL'
         ns.extend(rows)
-        if type(i.get('total_pages')) is int:
-            if page>=i['total_pages']:break
-        elif type(i.get('total_count')) is int:
-            if len(ns)==i['total_count']:break
-            assert len(ns)<i['total_count'] and rows,'NAMESPACE_INCOMPLETE'
-        elif len(rows)<100:break
+        assert len(ns)<=99,'INSUFFICIENT_CONSERVATIVE_CAPACITY'
+        total=i.get('total_count');pages=i.get('total_pages')
+        if total is not None:
+            assert known_total is None or known_total==total,'NAMESPACE_TOTAL_CHANGED'
+            known_total=total
+        if pages is not None:
+            assert known_pages is None or known_pages==pages,'NAMESPACE_PAGE_TOTAL_CHANGED'
+            known_pages=pages
+        if known_total is not None:
+            assert len(ns)<=known_total,'NAMESPACE_TOTAL_MISMATCH'
+            if len(ns)==known_total:break
+            assert rows and len(rows)==100,'NAMESPACE_INCOMPLETE'
+        elif known_pages is not None:
+            if page>=known_pages:break
+            assert len(rows)==100,'NAMESPACE_INCOMPLETE'
+        else:
+            # Count-only pagination needs an explicit empty terminal page, not just a short first page.
+            if not rows and (page==1 or expect_empty):break
+            expect_empty=len(rows)<100
     else:raise ValueError('NAMESPACE_PAGINATION_BOUND')
     for name,sql in QUERIES.items():
         r,_=get('/d1/database/'+DB+'/query',query=sql)
