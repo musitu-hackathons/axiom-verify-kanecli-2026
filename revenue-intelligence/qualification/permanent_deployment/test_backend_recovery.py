@@ -41,4 +41,12 @@ class ExplicitSqliteEvidence(unittest.TestCase):
         self.assertFalse(sqlite_match(dict(entry,migration_tag='v0'),[binding],[row]))
         self.assertFalse(sqlite_match(entry,[dict(binding,namespace_id='foreign')],[row]))
         self.assertFalse(sqlite_match(dict(entry,exports={'TenantReviewState':{'type':'durable-object','storage':'kv'}}),[binding],[row]))
+class OwnerAuthorization(unittest.TestCase):
+    def test_exact_owner_merge_without_reviewer(self):
+        from backend_recovery import owner_merged,REPO,OWNER,BRANCH,REVIEW_BRANCH
+        h='a'*40;m='b'*40
+        p={'number':38,'merged':True,'merge_commit_sha':m,'merged_by':{'id':OWNER},'head':{'sha':h,'ref':REVIEW_BRANCH,'repo':{'id':REPO}},'base':{'ref':BRANCH,'repo':{'id':REPO}}}
+        self.assertTrue(owner_merged(p,38,h,m,REVIEW_BRANCH))
+        for change in ({'merged':False},{'merged_by':{'id':362307020}},{'merged_by':None},{'merge_commit_sha':'c'*40},{'head':dict(p['head'],sha='c'*40)},{'head':dict(p['head'],repo={'id':1})},{'base':dict(p['base'],ref='main')}):
+            self.assertFalse(owner_merged(dict(p,**change),38,h,m,REVIEW_BRANCH))
 if __name__=='__main__':unittest.main(verbosity=2)
