@@ -1,0 +1,8 @@
+{
+  "action": "QUALIFY_RETAINED_DENY_ALL_CANARY_RUNTIME",
+  "executor_pr": 43,
+  "executor_head": "8f757fb1d66fb8ff4ba8d233c525130f8872a133",
+  "executor_merge": "2d6b010624db7acb6f80ef985a93471f1ad0eca6",
+  "control_artifact": 16198005774,
+  "expires_at": "2026-12-09T10:09:36Z"
+}
