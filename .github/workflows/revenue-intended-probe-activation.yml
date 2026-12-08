@@ -16,6 +16,9 @@ permissions:
   contents: read
 jobs:
   contract:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -25,6 +28,10 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/intended_probe
           python3 -m unittest -v test_activation_guard
+      - name: Authenticate pinned actual capacity receipt without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py verify-receipt
   owner-one-shot:
     needs: contract
     if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && contains(github.event.head_commit.added, 'revenue-intelligence/qualification/intended_probe/ACTIVATE-ONCE.json')
