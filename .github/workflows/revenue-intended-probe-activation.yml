@@ -47,6 +47,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py verify-receipt
+      - name: Authenticate original skipped attempt without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/intended_probe/activation_guard.py verify-skipped
   owner-one-shot:
     needs: contract
     if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1 && needs.contract.outputs.activation == 'true'
