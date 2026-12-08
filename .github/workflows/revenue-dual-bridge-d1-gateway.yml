@@ -1,0 +1,224 @@
+name: Revenue dual signed bridges D1 and Python gateway
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2, review/revenue-dual-bridge-d1-gateway-20261208]
+    paths:
+      - '.github/workflows/revenue-dual-bridge-d1-gateway.yml'
+      - 'revenue-intelligence/qualification/dual_bridge/**'
+  pull_request:
+    paths:
+      - '.github/workflows/revenue-dual-bridge-d1-gateway.yml'
+      - 'revenue-intelligence/qualification/dual_bridge/**'
+concurrency:
+  group: revenue-dual-bridge-d1-gateway
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read exact qualified dependency evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,io,json,os,urllib.error,urllib.request,zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16076705898/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(2_000_001)
+          except urllib.error.HTTPError as e:
+              assert e.code==302
+              loc=e.headers.get('Location','');u=urlsplit(loc)
+              assert u.scheme=='https' and u.hostname and not u.username and not u.password and (u.hostname.endswith('.blob.core.windows.net') or u.hostname.endswith('.actions.githubusercontent.com') or u.hostname.endswith('.githubusercontent.com'))
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2_000_001)
+          assert hashlib.sha256(raw).hexdigest()=='782955886b148e2fc93920ef0525b8e2fc4dcdb70eb656fad9e7483580de18ce'
+          with zipfile.ZipFile(io.BytesIO(raw)) as wrapper:
+              assert wrapper.namelist()==['original-lock-evidence.zip'] and wrapper.testzip() is None
+              raw=wrapper.read('original-lock-evidence.zip')
+          assert hashlib.sha256(raw).hexdigest()=='b51610335a645c86ac2a9e3a05a150b3b71f3f2c46b981c668bec28d3134f291'
+          print('RENEWED_LOCK_ARCHIVE_EXACT_ORIGINAL_BYTES_VERIFIED')
+          root=Path(os.environ['RUNNER_TEMP'])/'revenue-locks';root.mkdir()
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              results=json.loads(z.read('osv-results.json'));assert results['complete'] and results['queried']==102 and not any(x['advisories'] for x in results['results'])
+              for n,d in {'package-lock.json':'53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419','uv.lock':'30aca41976a4c0867deffaf1dba876f6eda25559ed0f7c75ec91586b083bfb81'}.items():
+                  assert hashlib.sha256(z.read(n)).hexdigest()==d
+              for n in ['package.json','package-lock.json','pyproject.toml','uv.lock','osv-results.json','resolved-dependency-inventory.json']:(root/n).write_bytes(z.read(n))
+          print('EXACT_PATCHED_LOCK_ARTIFACT_VERIFIED')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 56c996ba03829f403c607c36137191f6bcadc7ee
+          path: canonical-issuer
+          persist-credentials: false
+      - name: Prepare isolated real issuer and resource runtimes
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          test "$(git -C canonical-issuer rev-parse HEAD)" = 56c996ba03829f403c607c36137191f6bcadc7ee
+          test "$(git -C canonical-issuer hash-object auth/issuer_do.mjs)" = c833b31ca77222e481fc28d3a04fc9ceecedac74
+          test "$(git -C canonical-issuer hash-object auth/issuer_do_qualification.mjs)" = 56cff9d30970ca589b6a7cb2b105d780f086c29f
+          test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_worker.mjs)" = a4efe7c5f0ca28b47a39c44ce25a5b8b7569cdf0
+          test "$(git -C canonical-issuer hash-object auth/revenue_v2_oauth_schema.sql)" = 604353f5908c63bfdabdd8f9a5909831b705e12e
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('revenue-intelligence/source')
+          raw=(root/'SOURCE-SHA256.json').read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='924d3b6b34a1b85c63dea8a48ee8c02ac694532f7e35abd001fa77242ec13839'
+          assert all(hashlib.sha256((root/n).read_bytes()).hexdigest()==d for n,d in json.loads(raw).items())
+          PY
+          root="$RUNNER_TEMP/revenue-gateway"
+          issuer="$RUNNER_TEMP/revenue-issuer"
+          mkdir -p "$issuer"
+          cp canonical-issuer/auth/{issuer_do.mjs,issuer_do_qualification.mjs,revenue_v2_oauth_worker.mjs,revenue_v2_oauth_schema.sql} "$issuer/"
+          cp revenue-intelligence/qualification/integrated/issuer_transport.mjs "$issuer/"
+          python3 - <<'PY'
+          import sqlite3,json,os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'revenue-issuer'
+          acc='';statements=[]
+          for line in (root/'revenue_v2_oauth_schema.sql').read_text().splitlines(keepends=True):
+              acc+=line
+              if sqlite3.complete_statement(acc):statements.append(acc.strip());acc=''
+          assert not acc.strip()
+          (root/'fixture_schema.mjs').write_text('export const SCHEMA='+json.dumps(statements)+';\n')
+          PY
+          mkdir -p "$root" "$RUNNER_TEMP/revenue-synthetic-keys"
+          for module in cloudflare_entry cloudflare_port cloudflare_witness trust_boundary recovery_anchor review_history review_cli evidence commercial pipeline procurement ledger witness verify cloudflare_oauth_gateway oauth_resource; do cp "revenue-intelligence/source/verification/$module.py" "$root/"; done
+          cp revenue-intelligence/qualification/oauth/oauth_probe.py "$root/"
+          cp revenue-intelligence/qualification/integrated/resource_probe.py "$root/"
+          cd "$root"
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/revenue-synthetic-keys/private.pem"
+          openssl pkey -in "$RUNNER_TEMP/revenue-synthetic-keys/private.pem" -pubout -out "$RUNNER_TEMP/revenue-synthetic-keys/public.pem"
+          cat > pyproject.toml <<'TOML'
+          [project]
+          name = "musitu-revenue-gateway-probe"
+          version = "0.0.1"
+          requires-python = ">=3.13"
+          dependencies = []
+          [dependency-groups]
+          dev = ["workers-py==1.17.5", "workers-runtime-sdk==1.9.2"]
+          TOML
+          cat > wrangler.toml <<'TOML'
+          name = "musitu-revenue-local-oauth"
+          main = "resource_probe.py"
+          compatibility_date = "2026-09-04"
+          compatibility_flags = ["python_workers"]
+          workers_dev = false
+          preview_urls = false
+          [[durable_objects.bindings]]
+          name = "REVIEW_STATE"
+          class_name = "ProbeReview"
+          [[durable_objects.bindings]]
+          name = "PROBE"
+          class_name = "ProbeWitness"
+          [[migrations]]
+          tag = "v1"
+          new_sqlite_classes = ["ProbeReview", "ProbeWitness"]
+          [[services]]
+          binding = "LOCAL_ISSUER"
+          service = "revenue-local-integrated-issuer"
+          TOML
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          pem=(Path(os.environ['RUNNER_TEMP'])/'revenue-synthetic-keys/public.pem').read_bytes()
+          with open('wrangler.toml','a') as f:
+              print('[vars]',file=f)
+              policy={'issuer':'https://revenue-v2-auth.mftintelligence.com','resource':'https://revenue-v2-stage.mftintelligence.com/mcp','clients':['qual_integrated'],'subjects':{'subject-a':'tenant-a','subject-b':'tenant-b'},'tenants':{'tenant-a':'stream-a','tenant-b':'stream-b'}}
+              configs={t:{'stream':s,'pem':pem.decode('ascii'),'pin':hashlib.sha256(pem).hexdigest(),'minimum_sequence':1,'witness_url':'https://'+t+'.invalid/advance','witness_token':k*48} for (t,s),k in zip(policy['tenants'].items(),['w','z'])}
+              for k,v in {'OAUTH_POLICY_JSON':json.dumps(policy),'TENANT_REVIEW_CONFIG_JSON':json.dumps(configs),'OAUTH_INTROSPECTION_URL':'https://revenue-v2-auth.mftintelligence.com/oauth/introspect','OAUTH_RESOURCE_CLIENT_ID':'resource-client','OAUTH_RESOURCE_CLIENT_SECRET':'s'*64}.items():
+                  print(k+' = '+json.dumps(v),file=f)
+          PY
+          python3 -m pip install --user --upgrade uv==0.12.3
+          export PATH="$HOME/.local/bin:$PATH"
+          cp "$RUNNER_TEMP/revenue-locks/"{package.json,package-lock.json,pyproject.toml,uv.lock} .
+          npm ci --ignore-scripts --no-audit --no-fund
+          uv sync --locked --python 3.13
+      - name: Actual local issuer to resource authorization lifecycle
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/revenue-intelligence/source/verification"
+          cases="$GITHUB_WORKSPACE/revenue-intelligence/qualification/integrated/integrated_cases.py"
+          cd "$RUNNER_TEMP/revenue-gateway"
+          export PATH="$HOME/.local/bin:$PWD/node_modules/.bin:$PATH"
+          python3 "$GITHUB_WORKSPACE/revenue-intelligence/qualification/dual_bridge/prepare.py"
+          bridge="$RUNNER_TEMP/revenue-bridge-python"
+          wrangler="$RUNNER_TEMP/revenue-gateway/node_modules/.bin/wrangler"
+          (cd "$bridge/origin"; "$wrangler" d1 execute bridge-python-local-db --local --persist-to "$bridge/state-origin" --file schema.sql)
+          issuer="$RUNNER_TEMP/revenue-issuer-dual"
+          (cd "$issuer/origin"; "$wrangler" d1 execute dual-issuer-local-db --local --persist-to "$issuer/state" --file schema.sql)
+          (cd "$issuer/origin"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8792 --persist-to "$issuer/state") > "$RUNNER_TEMP/issuer-origin.log" 2>&1 &
+          iopid=$!
+          trap 'kill "$iopid" 2>/dev/null || true' EXIT
+          # Start and verify the origin before registering the front service binding.
+          for i in $(seq 1 40); do
+            kill -0 "$iopid"
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8792/.well-known/oauth-authorization-server || true)"
+            if test "$status" = 403; then break; fi
+            sleep 1
+          done
+          echo "DUAL_ISSUER_ORIGIN_READY_HTTP=$status"
+          test "$status" = 403
+          (cd "$issuer/front"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8788) > "$RUNNER_TEMP/issuer.log" 2>&1 &
+          ipid=$!
+          uv run --locked pywrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol https > "$RUNNER_TEMP/oauth.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 "$ipid" "$iopid" 2>/dev/null; then echo 'LOCAL_ISSUER_START_FAILED'; exit 1; fi
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/.well-known/oauth-authorization-server || true)"
+            if test "$status" = 200; then break; fi
+            sleep 1
+          done
+          echo "DUAL_ISSUER_FRONT_READY_HTTP=$status"
+          test "$status" = 200
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then echo 'LOCAL_OAUTH_START_FAILED'; exit 1; fi
+            if curl -ks --max-time 10 https://127.0.0.1:8787/ -o /dev/null; then break; fi
+            sleep 2
+          done
+          (cd "$bridge/origin"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8790 --persist-to "$bridge/state-origin") > "$RUNNER_TEMP/bridge-origin.log" 2>&1 &
+          opid=$!
+          trap 'kill "$opid" "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            kill -0 "$opid"
+            status="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/.well-known/oauth-protected-resource/mcp || true)"
+            if test "$status" = 403; then break; fi
+            sleep 1
+          done
+          echo "DUAL_RESOURCE_ORIGIN_READY_HTTP=$status"
+          test "$status" = 403
+          (cd "$bridge/front"; exec "$wrangler" dev --local --ip 127.0.0.1 --port 8789) > "$RUNNER_TEMP/bridge-front.log" 2>&1 &
+          fpid=$!
+          # Never print synthetic private keys or runtime configuration from bridge logs.
+          trap 'kill "$fpid" "$opid" "$pid" "$ipid" "$iopid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            kill -0 "$opid" "$fpid"
+            status="$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/.well-known/oauth-protected-resource/mcp || true)"
+            if test "$status" = 200; then break; fi
+            sleep 1
+          done
+          echo "DUAL_RESOURCE_FRONT_READY_HTTP=$status"
+          test "$status" = 200
+          test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/.well-known/oauth-protected-resource/mcp)" = 403
+          test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8789/__synthetic_seed -X POST -d '{}')" = 404
+          test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8792/.well-known/oauth-authorization-server)" = 403
+          test "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:8788/__revenue_qualification -X POST -d enroll)" = 404
+          PYTHONPATH="$src" python3 "$RUNNER_TEMP/bridge_integrated_cases.py"
+          echo 'DUAL_SIGNED_BRIDGE_ACTUAL_D1_ISSUER_PYTHON_MCP_TENANT_REVOCATION_PASS_LOCAL_ONLY'
