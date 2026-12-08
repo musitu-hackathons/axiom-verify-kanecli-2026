@@ -1,7 +1,7 @@
 name: Revenue disabled resource and backend exact payload
 on:
   push:
-    branches: [review/revenue-disabled-resource-payload-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-disabled-resource-payload-20261208, review/revenue-build-retention-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/resource_payload/**'
       - '.github/workflows/revenue-disabled-resource-payload.yml'
@@ -33,12 +33,12 @@ jobs:
           test "$(git hash-object "$root/origin_handoff/LIVE-CUSTODY-OBSERVED.json")" = 2ee58842319599fcea1cfda748b433e4c3174cd4
           python3 "$root/origin_handoff/read_live_custody.py"
           python3 - <<'PY'
-          import hashlib,os,pathlib,urllib.error,urllib.request
+          import hashlib,io,os,pathlib,stat,urllib.error,urllib.request,zipfile
           from urllib.parse import urlsplit
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*a,**kw):return None
           op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16090112955/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16147955475/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
           try:
               with op.open(req,timeout=20) as r:raw=r.read(2000001)
           except urllib.error.HTTPError as e:
@@ -48,6 +48,14 @@ jobs:
                   assert u.scheme=='https' and u.hostname and not u.username and not u.password and not u.port and any(u.hostname.endswith(s) for s in ('.blob.core.windows.net','.actions.githubusercontent.com','.githubusercontent.com'))
               finally:e.close()
               with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(2000001)
+          assert len(raw)==179327 and hashlib.sha256(raw).hexdigest()=='00cceefa09f20585e2d17e8db34d4abd43a7f1071dbd6dbf97479e17c09fc88d'
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              members=z.infolist()
+              assert len(members)==1
+              m=members[0]
+              assert m.filename=='exact-locked-build.zip' and not m.is_dir() and not m.flag_bits&1 and stat.S_IFMT(m.external_attr>>16) in (0,stat.S_IFREG) and m.file_size==188981
+              with z.open(m) as stream:raw=stream.read(188982)
+          print('RETAINED_WRAPPER_EXACT_BYTES_VERIFIED')
           assert len(raw)==188981 and hashlib.sha256(raw).hexdigest()=='8f860b9312494e82be87816760725e6b239b88e63dadd2c6479e2ebb61286ac4'
           (pathlib.Path(os.environ['RUNNER_TEMP'])/'exact-locked-build.zip').write_bytes(raw)
           print('ACTUAL_LOCKED_BUILD_ARCHIVE_EXACT_BYTES_VERIFIED')
