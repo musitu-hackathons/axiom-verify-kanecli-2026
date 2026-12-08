@@ -139,18 +139,48 @@ jobs:
           print('SOURCE_MODULES_HASH_MATCH='+str(sum(n in parts and h(parts[n][1])==expected[n] for n in source)))
           print('SOURCE_MODULE_MIME_TYPES='+json.dumps(sorted({parts[n][0] for n in source if n in parts})))
           assert all(n in parts and parts[n][0]=='text/x-python' and h(parts[n][1])==expected[n] for n in source),'SOURCE_MODULE_BYTES_UNVERIFIED'
-          flagged=[n for n in parts if any(x.startswith('test_') or x in ('tests','resource_probe.py','oauth_probe.py','gateway_probe.py') for x in pathlib.PurePosixPath(n).parts)]
-          print('FORM_FLAGGED_MODULES='+json.dumps(sorted(flagged)[:100]))
-          assert not flagged,'FORM_TEST_OR_PROBE_MODULE_PRESENT'
-          result={'classification':'ACTUAL_DRY_RUN_UPLOAD_FORM_NONDEPLOYABLE','authority':'NONE','production_admission':False,'deployable':False,'provider_mutations':False,'form_bytes':len(raw),'form_sha256':h(raw),'metadata_sha256':h(parts['metadata'][1]),'first_create_candidate_sha256':h(candidate),'first_create_metadata_sha256':h(updated),'first_create_requires_live_name_absence':True,'first_create_migration':migration,'part_count':len(parts),'parts':{n:{'mime':typ,'bytes':len(b),'sha256':h(b)} for n,(typ,b) in sorted(parts.items())},'source_hashes_verified':len(source),'expected_ingress':{'enabled':False,'previews_enabled':False}}
+          # The default dry run includes build-time .venv tooling. Retain only the 41 previously
+          # qualified and hash-pinned runtime files; no arbitrary exclusion heuristics.
+          assert len(expected)==41
+          missing=sorted(set(expected)-set(parts))
+          mismatched=sorted(n for n in expected if n in parts and h(parts[n][1])!=expected[n])
+          print('LOCKED_RUNTIME_MODULES_PRESENT='+str(len(expected)-len(missing))+' HASH_MATCH='+str(len(expected)-len(missing)-len(mismatched)))
+          print('LOCKED_RUNTIME_MISSING='+json.dumps(missing)+' MISMATCHED='+json.dumps(mismatched))
+          assert not missing and not mismatched,'EXACT_LOCKED_RUNTIME_MODULES_UNVERIFIED'
+          assert all(not any(x.startswith('test_') or x in ('tests','.venv','.venv-workers','resource_probe.py','oauth_probe.py','gateway_probe.py') for x in pathlib.PurePosixPath(n).parts) for n in expected)
+          assert all(re.fullmatch(r'[A-Za-z0-9_./+-]{1,512}',n) and not pathlib.PurePosixPath(n).is_absolute() and '..' not in pathlib.PurePosixPath(n).parts and re.fullmatch(r'[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+',parts[n][0]) for n in expected)
+          config_bindings=config['durable_objects']['bindings']
+          assert config_bindings==[{'name':'REVIEW_STATE','class_name':'TenantReviewState'}]
+          meta={'main_module':config['main'],'compatibility_date':config['compatibility_date'],'compatibility_flags':config['compatibility_flags'],'bindings':[{'name':'REVIEW_STATE','type':'durable_object_namespace','class_name':'TenantReviewState'}],'migrations':migration}
+          updated=json.dumps(meta,sort_keys=True,separators=(',',':')).encode()
+          fixed=b'musitu-first-create-'+h(updated).encode()[:40]
+          def multipart(name,typ,b,filename=None):
+              assert b'\r\n--'+fixed not in b
+              head=b'--'+fixed+b'\r\nContent-Disposition: form-data; name="'+name.encode()+b'"'
+              if filename:head+=b'; filename="'+filename.encode()+b'"'
+              return head+b'\r\nContent-Type: '+typ.encode()+b'\r\n\r\n'+b+b'\r\n'
+          candidate=multipart('metadata','application/json',updated)
+          for n in sorted(expected):
+              typ,body=parts[n];candidate+=multipart(n,typ,body,n)
+          candidate+=b'--'+fixed+b'--\r\n'
+          check=BytesParser(policy=policy.default).parsebytes(b'Content-Type: multipart/form-data; boundary='+fixed+b'\r\nMIME-Version: 1.0\r\n\r\n'+candidate)
+          assert check.is_multipart() and not check.defects
+          verified={}
+          for p in check.iter_parts():
+              n=p.get_param('name',header='content-disposition');assert n not in verified and not p.defects
+              verified[n]=(p.get_content_type(),p.get_payload(decode=True))
+          assert set(verified)==set(expected)|{'metadata'} and verified['metadata']==('application/json',updated)
+          assert all(verified[n]==parts[n] and h(verified[n][1])==expected[n] for n in expected)
+          result={'classification':'EXACT_LOCKED_FIRST_CREATE_FORM_NONDEPLOYABLE','authority':'NONE','production_admission':False,'deployable':False,'provider_mutations':False,'raw_dry_run_bytes':len(raw),'raw_dry_run_sha256':h(raw),'candidate_bytes':len(candidate),'candidate_sha256':h(candidate),'content_type':'multipart/form-data; boundary='+fixed.decode(),'metadata_sha256':h(updated),'first_create_requires_live_name_absence':True,'first_create_migration':migration,'part_count':len(verified),'runtime_module_count':len(expected),'excluded_unqualified_modules':len(parts)-len(verified),'parts':{n:{'mime':typ,'bytes':len(b),'sha256':h(b)} for n,(typ,b) in sorted(verified.items())},'source_hashes_verified':len(source),'expected_ingress':{'enabled':False,'previews_enabled':False}}
           out=root/'backend-form-evidence';out.mkdir()
           (out/'receipt.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-          print('PERMANENT_BACKEND_ACTUAL_DRY_RUN_FORM_VERIFIED_NO_DEPLOYMENT')
-          print('FORM_PART_COUNT='+str(len(parts))+' FORM_BYTES='+str(len(raw)))
+          (out/'first-create-candidate.bin').write_bytes(candidate)
+          print('PERMANENT_BACKEND_EXACT_LOCKED_FIRST_CREATE_FORM_VERIFIED_NO_DEPLOYMENT')
+          print('FORM_PART_COUNT='+str(len(verified))+' FORM_BYTES='+str(len(candidate))+' EXCLUDED_UNQUALIFIED_MODULES='+str(result['excluded_unqualified_modules']))
           PY
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: permanent-backend-upload-form-evidence-${{ github.sha }}
-          path: ${{ runner.temp }}/backend-form-evidence/receipt.json
+          path: ${{ runner.temp }}/backend-form-evidence/
           if-no-files-found: error
           retention-days: 30
