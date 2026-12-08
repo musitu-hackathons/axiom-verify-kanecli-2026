@@ -1,0 +1,78 @@
+name: Revenue intended origin capacity contract
+on:
+  push:
+    branches: [review/revenue-origin-capacity-20261208, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/origin_capacity/**'
+      - '.github/workflows/revenue-origin-capacity.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/origin_capacity/**'
+      - '.github/workflows/revenue-origin-capacity.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/origin_capacity
+          python3 -m py_compile readiness.py read_live.py test_readiness.py
+          python3 -m unittest -v test_readiness
+  live-readonly:
+    needs: contract
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact associated merged PR and independent approval before reading provider
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          base='https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          def read(path):
+              req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+              with op.open(req,timeout=15) as r:
+                  assert r.status==200
+                  data=r.read(1000001);assert len(data)<=1000000
+                  return json.loads(data)
+          sha=os.environ['GITHUB_SHA']
+          candidates=read('commits/'+sha+'/pulls')
+          prs=[p for p in candidates if p.get('merge_commit_sha')==sha and p['base']['ref']=='engineering/revenue-intelligence-v2' and p['base']['repo']['id']==1464287806 and p['head']['ref']=='review/revenue-origin-capacity-20261208' and p['head']['repo']['id']==1464287806]
+          assert len(prs)==1
+          p=read('pulls/'+str(prs[0]['number']))
+          assert p['merged'] is True and p['merge_commit_sha']==sha
+          reviews=read('pulls/'+str(p['number'])+'/reviews?per_page=100')
+          assert len(reviews)<100
+          relevant=[r for r in reviews if r['user']['id']==362307020 and r['commit_id']==p['head']['sha'] and r['state'] in ('APPROVED','CHANGES_REQUESTED','DISMISSED')]
+          assert relevant and relevant[-1]['state']=='APPROVED'
+          print('INDEPENDENT_READ_ONLY_CHANGE_APPROVAL_VERIFIED')
+          PY
+      - name: Read exact intended-account capacity and budget posture only
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WITNESS_TOKEN: ${{ secrets.WITNESS_CLOUDFLARE_API_TOKEN }}
+          WITNESS_ACCOUNT: ${{ secrets.WITNESS_CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/origin_capacity/read_live.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: intended-origin-capacity-${{ github.sha }}
+          path: ${{ runner.temp }}/origin-capacity.json
+          if-no-files-found: error
+          retention-days: 30
