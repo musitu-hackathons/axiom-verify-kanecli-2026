@@ -30,3 +30,10 @@ def qualify(api,name,marker):
         api.verify(name,second)
         api.close(name)
         raise RuntimeError('CREATE_ONLY_UNVERIFIED')
+
+class Provider:
+    def __init__(self,account,token,name,*,opener=None):pass
+    def absent(self,name):pass
+    def upload(self,name,marker):pass
+    def verify(self,name,marker):pass
+    def close(self,name):pass
