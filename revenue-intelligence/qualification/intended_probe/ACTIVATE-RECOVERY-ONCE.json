@@ -1,0 +1,9 @@
+{
+  "action": "QUALIFY_INTENDED_ACCOUNT_CREATE_ONLY",
+  "executor_pr": 35,
+  "executor_head": "9c6acf26254179061cf62355b83ef0507b81bab8",
+  "executor_merge": "b1cf29ec78d822b247567e1aa7dce9afbb7fc027",
+  "probe_name": "musitu-revenue-v2-create-probe-b1cf29ec78d822b247567e1a",
+  "receipt_artifact": 16154869567,
+  "expires_at": "2026-12-09T10:09:36Z"
+}
