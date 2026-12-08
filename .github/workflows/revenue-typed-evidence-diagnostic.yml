@@ -1,0 +1,23 @@
+name: Revenue typed evidence diagnostic
+on:
+  push:
+    branches: [review/revenue-evidence-lint-pilot-20261208]
+    paths:
+      - 'revenue-intelligence/qualification/typed_evidence/**'
+      - '.github/workflows/revenue-typed-evidence-diagnostic.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-typed-evidence-diagnostic
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify diagnostic typed timestamp contract
+        working-directory: revenue-intelligence/qualification/typed_evidence
+        run: python3 -m unittest -v test_temporal_contract
