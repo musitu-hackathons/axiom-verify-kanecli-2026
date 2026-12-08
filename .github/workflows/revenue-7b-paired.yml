@@ -1,0 +1,86 @@
+name: Revenue paired six-case 7B diagnostic
+on:
+  push:
+    branches: [review/revenue-model-7b-paired-20261208]
+    paths:
+      - '.github/workflows/revenue-7b-paired.yml'
+      - 'revenue-intelligence/qualification/model_7b/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-7b-paired
+  cancel-in-progress: false
+jobs:
+  campaign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download exact retained original evaluation without modifying it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,os,pathlib,urllib.error,urllib.request
+          from urllib.parse import urlsplit
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**kw):return None
+          op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+          req=urllib.request.Request('https://api.github.com/repos/musitu-hackathons/axiom-verify-kanecli-2026/actions/artifacts/16077733929/zip',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'})
+          try:
+              with op.open(req,timeout=20) as r:raw=r.read(300001)
+          except urllib.error.HTTPError as e:
+              try:
+                  assert e.code==302
+                  loc=e.headers.get('Location','');u=urlsplit(loc)
+                  assert u.scheme=='https' and u.hostname and not u.username and not u.password and not u.port and any(u.hostname.endswith(s) for s in ('.blob.core.windows.net','.actions.githubusercontent.com','.githubusercontent.com'))
+              finally:e.close()
+              with op.open(urllib.request.Request(loc),timeout=30) as r:raw=r.read(300001)
+          assert len(raw)==257383 and hashlib.sha256(raw).hexdigest()=='575217e5f29818889c9fd4bf85440182a8355e1057cd2630760e80385b3085f8'
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'retained-400.zip').write_bytes(raw)
+          PY
+      - name: Verify exact public CPU binary and model bytes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/llama"
+          curl --fail --location --proto '=https' --proto-redir '=https' --max-time 120 --retry 1 --output "$RUNNER_TEMP/llama.tar.gz" 'https://github.com/ggml-org/llama.cpp/releases/download/b13032/llama-b13032-bin-ubuntu-x64.tar.gz'
+          echo "97539080fca98323d9deb1400531edcfaa600955f908894715dbfb0d07ac900d  $RUNNER_TEMP/llama.tar.gz" | sha256sum -c -
+          python3 - <<'PY'
+          import os,tarfile,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          with tarfile.open(root/'llama.tar.gz','r:gz') as t:t.extractall(root/'llama',filter='data')
+          PY
+          for shard in 00001 00002; do
+            name="qwen2.5-7b-instruct-q4_k_m-${shard}-of-00002.gguf"
+            curl --fail --location --proto '=https' --proto-redir '=https' --max-time 360 --retry 1 --output "$RUNNER_TEMP/$name" "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f/$name"
+          done
+          echo "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db  $RUNNER_TEMP/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf" | sha256sum -c -
+          echo "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a  $RUNNER_TEMP/qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf" | sha256sum -c -
+          echo 'EXACT_CPU_BINARY_AND_MODEL_SHA256_VERIFIED'
+      - name: Execute six selected fictional cases using identical sampling on local CPU
+        run: |
+          set -euo pipefail
+          exe="$(find "$RUNNER_TEMP/llama" -type f -name llama-server -print -quit)"
+          test -n "$exe"
+          export LD_LIBRARY_PATH="$(dirname "$exe")"
+          "$exe" --host 127.0.0.1 --port 8081 --model "$RUNNER_TEMP/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf" --alias revenue-qwen-7b-q4 --ctx-size 8192 --threads 4 --parallel 1 --n-gpu-layers 0 > "$RUNNER_TEMP/llama.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; tail -n 40 "$RUNNER_TEMP/llama.log"' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if ! kill -0 "$pid" 2>/dev/null; then exit 1; fi
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8081/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          python3 revenue-intelligence/qualification/model_7b/run_paired.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: revenue-nonindependent-six-case-7b-diagnostic-${{ github.sha }}
+          path: ${{ runner.temp }}/model-7b-diagnostic/
+          if-no-files-found: error
+          retention-days: 30
