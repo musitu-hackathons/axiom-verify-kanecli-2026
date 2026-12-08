@@ -1,14 +1,16 @@
 name: Revenue permanent backend read-only recovery
 on:
   push:
-    branches: [review/revenue-permanent-backend-recovery-20261208, engineering/revenue-intelligence-v2]
+    branches: [review/revenue-permanent-backend-recovery-20261208, review/revenue-backend-sqlite-evidence-20261208, engineering/revenue-intelligence-v2]
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/backend_recovery.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/disabled_deploy.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_backend_recovery.py'
       - '.github/workflows/revenue-permanent-backend-recovery.yml'
   pull_request:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/backend_recovery.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/disabled_deploy.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_backend_recovery.py'
       - '.github/workflows/revenue-permanent-backend-recovery.yml'
 permissions:
