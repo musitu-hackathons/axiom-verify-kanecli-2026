@@ -10,7 +10,11 @@ def receipt():
 class LiveActivation(unittest.TestCase):
     def test_recorded_independent_pin_decision(self):
         self.assertTrue(pin_decision([rev()],HEAD))
-        for rows in ([],[rev('')],[rev(actor=285482095)],[rev(head='b'*40)],[rev(state='DISMISSED')],[rev(),rev('',state='CHANGES_REQUESTED')],[rev(),rev('')]):
+        # Exact-head approval of the explicitly scoped policy needs no review-body phrase.
+        self.assertTrue(pin_decision([rev('')],HEAD))
+        self.assertTrue(pin_decision([rev(),rev('')],HEAD))
+        self.assertTrue(pin_decision([rev('Reviewed deployment scope and pinned inputs.')],HEAD))
+        for rows in ([],[rev(actor=285482095)],[rev(head='b'*40)],[rev(state='DISMISSED')],[rev(),rev('',state='CHANGES_REQUESTED')],[rev(),rev('',state='DISMISSED')],[rev('',state='COMMENTED')]):
             self.assertFalse(pin_decision(rows,HEAD))
     def test_post_probe_inventory_only(self):
         bill={'result_type':'list','row_count':0,'rows':[]}
