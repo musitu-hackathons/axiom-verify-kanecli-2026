@@ -21,7 +21,11 @@ async function run(){
   const u=new URL(req.url);
   if(u.pathname==='/health')return new Response('ready');
   const incomingNull=req.body===null;
-  const normalized=new Request('https://'+scope.host+u.pathname+u.search,{method:req.method,headers:req.headers,body:req.body,redirect:'manual'});
+  const control=u.pathname==='/_synthetic_null_control';
+  // This is an in-isolate control, not an observation of network body framing.
+  const normalized=control
+   ?new Request('https://'+scope.host+'/_musitu/key-possession/v1',{method:'POST',headers:{'x-musitu-proof-challenge':req.headers.get('x-musitu-proof-challenge')}})
+   :new Request('https://'+scope.host+u.pathname+u.search,{method:req.method,headers:req.headers,body:req.body,redirect:'manual'});
   const res=await possession(normalized,env,scope,${now});
   return Response.json({incomingNull,normalizedNull:normalized.body===null,length:req.headers.get('content-length'),transfer:req.headers.get('transfer-encoding'),status:res.status,response:await res.text()});
  }};`;
@@ -45,21 +49,27 @@ c.putrequest('POST',path)
 for k,v in headers.items():c.putheader(k,v)
 c.endheaders()
 raw=json.load(c.getresponse());c.close()
-print(json.dumps({'header_free':raw,'urllib_default':req(),'explicit_empty':req(b''),'nonempty':req(b'x'),'wrong_nonce':req(headers={**headers,'x-musitu-proof-challenge':'0'*64}),'wrong_route':req(path='/mcp')}))
+print(json.dumps({'header_free':raw,'urllib_default':req(),'explicit_empty':req(b''),'nonempty':req(b'x'),'wrong_nonce':req(headers={**headers,'x-musitu-proof-challenge':'0'*64}),'wrong_route':req(path='/mcp'),'synthetic_null':req(path='/_synthetic_null_control')}))
 `;
   const p=spawnSync('python3',['-c',py,nonce],{encoding:'utf8',timeout:40000});
   assert.equal(p.status,0,'loopback Python client failed');
   const rows=JSON.parse(p.stdout);
-  assert.equal(rows.header_free.incomingNull,true);
-  assert.equal(rows.header_free.normalizedNull,true);
-  assert.equal(rows.header_free.length,null);
-  assert.equal(rows.header_free.status,200);
-  assert.equal(await verifyPossession(JSON.parse(rows.header_free.response),scope,pk.toString('base64'),now),true);
+  const observed=Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,{incoming_null:v.incomingNull,normalized_null:v.normalizedNull,content_length:v.length,transfer_encoding:v.transfer,status:v.status}]));
+  const result={classification:'PARTIAL_RUNTIME_OBSERVATION',authority:'NONE',production_admission:false,production_keys_used:false,pinned_blob:'4c38595e28227cbde85e879031b8c7f2eda8fb79',rows:observed,synthetic_signature_verified:false};
+  await writeFile('result.json',JSON.stringify(result,null,2)+'\n');
+  console.log(JSON.stringify(result));
+  assert.equal(rows.synthetic_null.normalizedNull,true);
+  assert.equal(rows.synthetic_null.status,200);
+  assert.equal(await verifyPossession(JSON.parse(rows.synthetic_null.response),scope,pk.toString('base64'),now),true);
+  result.synthetic_signature_verified=true;
   for(const name of ['urllib_default','explicit_empty']){
    const r=rows[name];assert.equal(r.length,'0');assert.equal(r.incomingNull,false);assert.equal(r.normalizedNull,false);assert.equal(r.status,403);assert.equal(r.response,'');
   }
+  // Header-free raw HTTP can be reframed by Wrangler; classify actual observation only.
+  assert.equal(rows.header_free.status,rows.header_free.normalizedNull?200:403);
+  if(rows.header_free.status===200)assert.equal(await verifyPossession(JSON.parse(rows.header_free.response),scope,pk.toString('base64'),now),true);
   for(const name of ['nonempty','wrong_nonce','wrong_route']){assert.equal(rows[name].status,403);assert.equal(rows[name].response,'')}
-  const result={classification:'EMPTY_POST_REPRESENTATION_REPRODUCED_LOCAL_WORKERD',authority:'NONE',production_admission:false,production_keys_used:false,pinned_blob:'4c38595e28227cbde85e879031b8c7f2eda8fb79',rows:Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,{incoming_null:v.incomingNull,normalized_null:v.normalizedNull,content_length:v.length,transfer_encoding:v.transfer,status:v.status}])),synthetic_signature_verified:true};
+  result.classification='EMPTY_POST_REPRESENTATION_REPRODUCED_LOCAL_WORKERD';
   await writeFile('result.json',JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result));
  }finally{

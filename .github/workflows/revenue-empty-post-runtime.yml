@@ -63,6 +63,7 @@ jobs:
           test "$(sha256sum package-lock.json | cut -d' ' -f1)" = 53cba591036e388970c1db878c187be67020e320a50bc1b7d133ec31f753b419
           node empty_post_runtime.mjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
         with:
           name: revenue-empty-post-runtime-${{ github.sha }}
           path: ${{ runner.temp }}/empty-post-runtime/result.json
