@@ -1,7 +1,7 @@
 name: Revenue cross-account bridge qualification
 on:
   push:
-    branches: [engineering/revenue-intelligence-v2, review/revenue-cross-account-bridge-20261207]
+    branches: [engineering/revenue-intelligence-v2, review/revenue-cross-account-bridge-20261207, review/revenue-bridge-post-claim-freshness-20261209]
     paths: ['revenue-intelligence/qualification/cross_account/**','.github/workflows/revenue-cross-account-bridge.yml']
 permissions:
   contents: read
