@@ -80,6 +80,7 @@ export async function origin(req,c,key,claim,backend,t=time){
   // Claim only after signature validation. The unique database constraint rejects races and replays.
   const after=clock();if(!Number.isInteger(after)||Math.abs(after-stamp)>SKEW)return fail(403);
   if(!await claim(c.role+':'+n,stamp+SKEW+1))return fail(403);
+  const claimed=clock();if(!Number.isInteger(claimed)||Math.abs(claimed-stamp)>SKEW)return fail(403);
   const dest=new URL(c.publicOrigin);dest.pathname=u.pathname;dest.search=u.search;
   return response(await backend(forwarded(dest.href,req.method,h,b)));
  }catch(e){return fail(e instanceof RangeError?413:503)}
