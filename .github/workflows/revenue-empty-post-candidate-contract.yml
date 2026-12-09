@@ -1,0 +1,23 @@
+name: Revenue zero-body proof candidate contract (synthetic keys only)
+on:
+  push:
+    branches: [review/revenue-empty-post-runtime-20261209]
+    paths:
+      - 'revenue-intelligence/qualification/cross_account/key_possession_zero_body_candidate.mjs'
+      - 'revenue-intelligence/qualification/cross_account/test_key_possession_zero_body_candidate.mjs'
+      - '.github/workflows/revenue-empty-post-candidate-contract.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify old module unchanged and run focused synthetic contract
+        run: |
+          set -euo pipefail
+          test "$(git hash-object revenue-intelligence/qualification/cross_account/key_possession.mjs)" = 4c38595e28227cbde85e879031b8c7f2eda8fb79
+          node --test revenue-intelligence/qualification/cross_account/test_key_possession_zero_body_candidate.mjs
