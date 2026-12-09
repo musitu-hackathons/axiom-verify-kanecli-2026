@@ -1,0 +1,7 @@
+{
+  "action": "VERIFY_ORIGIN_PREVIEW_INVENTORY_GET_ONLY",
+  "pr": 50,
+  "head": "9a49d18457621dad6ca3a945a747e95fec293eb0",
+  "merge": "816b905e1e2c29b4c3529464c291c8922e451049",
+  "expires_at": "2026-12-09T21:12:00Z"
+}
