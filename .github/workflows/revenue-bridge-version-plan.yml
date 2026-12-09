@@ -1,0 +1,30 @@
+name: Revenue bridge exact version plan contract
+on:
+  push:
+    branches: [review/revenue-bridge-version-plan-20261209, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_version_plan.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_version_plan.py'
+      - '.github/workflows/revenue-bridge-version-plan.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_version_plan.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_version_plan.py'
+      - '.github/workflows/revenue-bridge-version-plan.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test exact preserved origin forms and edge inheritance without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_version_plan
