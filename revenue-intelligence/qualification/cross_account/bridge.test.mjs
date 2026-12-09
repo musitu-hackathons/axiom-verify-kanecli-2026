@@ -114,3 +114,18 @@ test('deployment entrypoints deny disabled admission and invalid public-key pin 
  assert.equal((await originHandler(captured.clone(),{...active,BRIDGE_VERIFY_SPKI_SHA256:'0'.repeat(64)},backend)).status,503);
  assert.equal(called,0);
 });
+
+test('fresh signature that expires during atomic replay claim cannot reach backend',async()=>{
+ const f=fixture();let captured,clock=now,claims=0;
+ await f.issue(new Request(pub+'/.well-known/oauth-authorization-server'),async req=>{captured=req;return new Response('ok')});
+ const claim=async(n,e)=>{claims++;const accepted=await f.claim(n,e);clock=now+31;return accepted};
+ const r=await origin(captured,config,pair.publicKey,claim,f.backend,()=>clock);
+ assert.equal(r.status,403);assert.equal(claims,1);assert.equal(f.calls.length,0);
+});
+test('atomic replay claim completed at inclusive freshness boundary permits request',async()=>{
+ const f=fixture();let captured,clock=now,claims=0;
+ await f.issue(new Request(pub+'/.well-known/oauth-authorization-server'),async req=>{captured=req;return new Response('ok')});
+ const claim=async(n,e)=>{claims++;const accepted=await f.claim(n,e);clock=now+30;return accepted};
+ const r=await origin(captured,config,pair.publicKey,claim,f.backend,()=>clock);
+ assert.equal(r.status,200);assert.equal(claims,1);assert.equal(f.calls.length,1);
+});
