@@ -43,7 +43,11 @@ def evidence(read):
     for role,row in baseline.items():
         need(role in POINTERS)
         for key,value in POINTERS[role].items():
-            if row.get(key)!=value:raise ValueError('PINNED_POINTER_MISMATCH_'+role+'_'+key)
+            observed=row.get(key)
+            if observed!=value:
+                valid=lambda v:isinstance(v,str) and re.fullmatch('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',v)
+                print('PINNED_POINTER_COMPARISON='+json.dumps({'role':role,'field':key,'expected':value,'observed':observed if valid(observed) else 'INVALID'},sort_keys=True),flush=True)
+                raise ValueError('PINNED_POINTER_MISMATCH_'+role+'_'+key)
     print('ORIGINAL_POINTERS_PINNED',flush=True)
     manifest,forms=bundle(read('actions/artifacts/'+str(UPLOAD_ID)),read('actions/artifacts/'+str(UPLOAD_ID)+'/zip',True))
     need(set(baseline)==set(forms)==set(NAMES))
