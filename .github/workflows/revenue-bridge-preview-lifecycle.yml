@@ -1,0 +1,26 @@
+name: Revenue scoped bridge preview lifecycle contract
+on:
+  push:
+    branches: [review/revenue-bridge-preview-lifecycle-20261209, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_preview_lifecycle.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_preview_lifecycle.py'
+      - '.github/workflows/revenue-bridge-preview-lifecycle.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_preview_lifecycle.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_preview_lifecycle.py'
+      - '.github/workflows/revenue-bridge-preview-lifecycle.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_preview_lifecycle
