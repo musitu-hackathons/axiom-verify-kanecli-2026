@@ -1,0 +1,65 @@
+name: Revenue origin preflight owner activation contract
+on:
+  push:
+    branches: [review/revenue-origin-preflight-owner-activation-20261209, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_origin_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_origin_activation.py'
+      - '.github/workflows/revenue-bridge-origin-owner-activation.yml'
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-PREFLIGHT-ACTIVATE-ONCE.json'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_origin_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_origin_activation.py'
+      - '.github/workflows/revenue-bridge-origin-owner-activation.yml'
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-PREFLIGHT-ACTIVATE-ONCE.json'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-bridge-origin-preflight-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_origin_activation
+      - name: Authenticate actual skipped origin activation and retained baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_activation.py receipt
+  live-read-only:
+    needs: contract
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate exact independent review and separate owner activation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_activation.py guard
+      - name: Verify three existing permanent Workers using GET only
+        id: live
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_activation.py live
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.live.outcome != 'skipped'
+        with:
+          name: bridge-origin-owner-preflight-${{ github.sha }}
+          path: ${{ runner.temp }}/bridge-origin-preflight-result.json
+          if-no-files-found: error
+          retention-days: 30
