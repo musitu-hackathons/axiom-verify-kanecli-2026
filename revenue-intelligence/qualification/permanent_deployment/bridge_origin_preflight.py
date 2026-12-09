@@ -40,9 +40,14 @@ POINTERS={
 'resource':{'deployment_id':'00e4e8db-3563-4275-acfa-d2f779aee299','version_id':'12acd139-e5aa-47f9-b39d-865b5157e33e'}}
 def evidence(read):
     baseline=verify_baseline(read)
-    need(all({k:v[k] for k in POINTERS[r]}==POINTERS[r] for r,v in baseline.items()))
+    for role,row in baseline.items():
+        need(role in POINTERS)
+        for key,value in POINTERS[role].items():
+            if row.get(key)!=value:raise ValueError('PINNED_POINTER_MISMATCH_'+role+'_'+key)
+    print('ORIGINAL_POINTERS_PINNED',flush=True)
     manifest,forms=bundle(read('actions/artifacts/'+str(UPLOAD_ID)),read('actions/artifacts/'+str(UPLOAD_ID)+'/zip',True))
     need(set(baseline)==set(forms)==set(NAMES))
+    print('EXACT_ORIGIN_UPLOAD_FORMS_AUTHENTICATED',flush=True)
     return baseline,manifest,forms
 def root():return pathlib.Path(os.environ['RUNNER_TEMP'])/'bridge-origin-preflight'
 def guard():
@@ -75,4 +80,8 @@ if __name__=='__main__':
         need(len(sys.argv)==2 and sys.argv[1] in ('receipt','guard','live'))
         {'receipt':lambda:evidence(reader()),'guard':guard,'live':live}[sys.argv[1]]()
     except Exception as e:
-        print('ORIGIN_PREFLIGHT_STOP='+type(e).__name__,flush=True);raise SystemExit(1)
+        import traceback
+        print('ORIGIN_PREFLIGHT_STOP='+type(e).__name__,flush=True)
+        print('ORIGIN_PREFLIGHT_FRAME='+','.join(pathlib.Path(x.filename).stem+':'+x.name+':'+str(x.lineno) for x in traceback.extract_tb(e.__traceback__) if pathlib.Path(x.filename).stem in ('bridge_origin_preflight','live_inputs','prepare','rollback_drill','backend_recovery')),flush=True)
+        if isinstance(e,ValueError) and re.fullmatch(r'PINNED_POINTER_MISMATCH_(issuer|resource|backend)_(deployment_id|version_id)',str(e)):print(str(e),flush=True)
+        raise SystemExit(1)
