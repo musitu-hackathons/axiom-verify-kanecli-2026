@@ -37,7 +37,7 @@ REVIEW_BRANCH='review/revenue-bridge-origin-preflight-20261209'
 POINTERS={
 'backend':{'deployment_id':'da25df15-eeea-4220-b771-adfa2c2287ee','version_id':'b6222b01-f95d-4a9c-9f7e-a830726f52d8'},
 'issuer':{'deployment_id':'165eb4e4-f08f-4bce-9eaf-62134ffb5242','version_id':'b058fbb7-39c7-45cc-85d8-214e889a8b88'},
-'resource':{'deployment_id':'00e4e8db-3563-4275-acfa-d2f779aee299','version_id':'12acd139-e5aa-47f9-b39d-865b5157e33e'}}
+'resource':{'deployment_id':'00e4a8db-3563-4275-acfa-d2f779aee299','version_id':'12acd139-e5aa-47f9-b39d-865b5157e33e'}}
 def evidence(read):
     baseline=verify_baseline(read)
     for role,row in baseline.items():
