@@ -1,0 +1,26 @@
+name: Revenue scoped bridge transport executor contract
+on:
+  push:
+    branches: [review/revenue-bridge-transport-executor-20261209, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_transport_executor.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_transport_executor.py'
+      - '.github/workflows/revenue-bridge-transport-executor.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_transport_executor.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_transport_executor.py'
+      - '.github/workflows/revenue-bridge-transport-executor.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_transport_executor
