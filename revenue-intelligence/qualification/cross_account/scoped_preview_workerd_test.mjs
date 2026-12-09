@@ -41,7 +41,7 @@ async function qualify(role){
   const edgeSource="import {frontProbe} from './scoped_preview_probe.mjs';\nconst scope="+JSON.stringify(scope)+";export default {async fetch(req,env){"+translation(edge)+"return frontProbe(req,env,scope,"+JSON.stringify(upstream)+",r=>env.ORIGIN.fetch(r));}};";
   await writeFile(originDir+'/entry.mjs',originSource);await writeFile(frontDir+'/entry.mjs',edgeSource);
   const dbid=randomUUID(),db='scoped-local-'+role;
-  await writeFile(originDir+'/wrangler.toml',config(originName,{...common,BRIDGE_VERIFY_SPKI_B64:pk.toString('base64'),BRIDGE_VERIFY_SPKI_SHA256:pin},'[[d1_databases]]\nbinding = "REVENUE_OAUTH_DB"\ndatabase_name = "'+db+'"\ndatabase_id = "'+dbid+'"\n[[d1_databases]]\nbinding = "REVENUE_BRIDGE_DB"\ndatabase_name = "'+db+'"\ndatabase_id = "'+dbid+'"'));
+  await writeFile(originDir+'/wrangler.toml',config(originName,{...common,REVENUE_INTROSPECTION_CLIENT_ID:'synthetic_scoped_runtime_client',REVENUE_INTROSPECTION_SECRET_SHA256:hash(randomBytes(32)),BRIDGE_VERIFY_SPKI_B64:pk.toString('base64'),BRIDGE_VERIFY_SPKI_SHA256:pin},'[[d1_databases]]\nbinding = "REVENUE_OAUTH_DB"\ndatabase_name = "'+db+'"\ndatabase_id = "'+dbid+'"\n[[d1_databases]]\nbinding = "REVENUE_BRIDGE_DB"\ndatabase_name = "'+db+'"\ndatabase_id = "'+dbid+'"'));
   await writeFile(frontDir+'/wrangler.toml',config(frontName,{...common,BRIDGE_CUSTODY_PIN:pin,BRIDGE_SIGNING_PKCS8_B64:sk},'[[services]]\nbinding = "ORIGIN"\nservice = "'+originName+'"'));
   const schema=JSON.parse(await readFile('schema.json','utf8'));
   await writeFile(originDir+'/schema.sql',[...schema,'CREATE TABLE revenue_bridge_nonces(nonce TEXT PRIMARY KEY,expires INTEGER NOT NULL);','CREATE INDEX revenue_bridge_nonce_expiry ON revenue_bridge_nonces(expires);'].join('\n'));
