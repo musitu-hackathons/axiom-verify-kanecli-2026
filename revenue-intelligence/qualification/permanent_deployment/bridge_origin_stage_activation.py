@@ -67,7 +67,11 @@ def _verify_primary_plan(get,record,now):
         need(j['total_count']==1 and len(j['jobs'])==1)
         v=j['jobs'][0];need(type(v['id']) is int and v['id']>0 and v['name']=='owner-coordinator' and v['run_id']==rid and v['head_sha']==h and v['status']=='in_progress' and v['conclusion'] is None)
         for name,status,outcome in (('Prepare exact public plan and private one-use challenge','completed','success'),('Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f','completed','success'),('Authenticate actual closed origin staging and compute edge plan','in_progress',None)):
-            rows=[v for v in v['steps'] if v['name']==name];need(len(rows)==1 and rows[0]['status']==status and rows[0]['conclusion']==outcome)
+            rows=[row for row in v['steps'] if row['name']==name]
+            if name.startswith('Run actions/upload-artifact@'):
+                need(all(row['status']=='completed' and row['conclusion']=='success' or row['status'] in ('queued','pending') and row['conclusion'] is None for row in rows))
+                rows=[row for row in rows if row['status']=='completed']
+            need(len(rows)==1 and rows[0]['status']==status and rows[0]['conclusion']==outcome)
         return v['id']
     job=active()
     rows=get('actions/runs/'+str(rid)+'/artifacts?per_page=100')
