@@ -72,6 +72,12 @@ class Tests(unittest.TestCase):
     def test_closure_before_interruption_refused(self):
         self.db['origin','actions/runs/401/jobs?per_page=100']['jobs'][0]['steps'][2]['completed_at']=iso(self.start+1)
         with self.assertRaises(ValueError):self.go()
+    def test_probe_step_can_wait_until_window(self):
+        probe=self.db['edge','actions/runs/300/jobs?per_page=100']['jobs'][0]['steps'][2]
+        probe['started_at']=iso(self.start-10)
+        self.assertEqual(self.go()['gate2'],'HOLD')
+        probe['completed_at']=iso(self.start-1)
+        with self.assertRaises(ValueError):self.go()
     def test_no_grade_before_deadline(self):
         self.now=self.end-1
         with self.assertRaises(ValueError):self.go()
