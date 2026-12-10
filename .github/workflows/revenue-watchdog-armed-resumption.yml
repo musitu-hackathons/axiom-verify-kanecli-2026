@@ -1,0 +1,29 @@
+name: Revenue armed watchdog resumption contract
+on:
+  push:
+    branches: [review/revenue-watchdog-armed-resumption-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_preview_watchdog.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_watchdog_armed_resumption.py'
+      - '.github/workflows/revenue-watchdog-armed-resumption.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_preview_watchdog.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_watchdog_armed_resumption.py'
+      - '.github/workflows/revenue-watchdog-armed-resumption.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-armed-resumption-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_bridge_preview_watchdog test_bridge_watchdog_armed_resumption
