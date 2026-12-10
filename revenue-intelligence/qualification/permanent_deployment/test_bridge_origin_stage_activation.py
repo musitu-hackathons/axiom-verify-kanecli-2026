@@ -39,12 +39,12 @@ class Tests(unittest.TestCase):
 class PrimaryPlanTests(unittest.TestCase):
     def setUp(self):
         f=Tests('test_valid_exact_record');f.setUp();self.now=f.now;self.record=f.r
-        self.head='b14ce2bc82094768d00e5e95e14cd4f5d831b261';self.rid=300;self.aid=301
+        self.head='bb2315a4369820b35eb61c0b29cdd98680bc11d9';self.rid=300;self.aid=301
         self.run={'id':300,'head_sha':self.head,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'status':'in_progress','conclusion':None,'repository':{'id':1356837528},'head_repository':{'id':1356837528},'actor':{'id':285482095},'triggering_actor':{'id':285482095},'path':'.github/workflows/revenue-v2-private-bridge-coordinator-live.yml'}
         self.job={'id':400,'name':'owner-coordinator','run_id':300,'head_sha':self.head,'status':'in_progress','conclusion':None,'steps':[{'name':'Prepare exact public plan and private one-use challenge','status':'completed','conclusion':'success'},{'name':'Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f','status':'completed','conclusion':'success'},{'name':'Authenticate actual closed origin staging and compute edge plan','status':'in_progress','conclusion':None}]}
-        self.pr={'number':319,'merged':True,'merge_commit_sha':self.head,'merged_by':{'id':285482095},'head':{'sha':'c4a65e7c9392b70cb86ed75199b676449330b541','ref':'review/revenue-v2-edge-stage-activation-20261210','repo':{'id':1356837528}},'base':{'ref':'main','repo':{'id':1356837528}}}
+        self.pr={'number':320,'merged':True,'merge_commit_sha':self.head,'merged_by':{'id':285482095},'head':{'sha':'29cb743bbaa8076023716129474043b8b1218418','ref':'review/revenue-v2-edge-stage-activation-20261210','repo':{'id':1356837528}},'base':{'ref':'main','repo':{'id':1356837528}}}
         self.reviews=[{'user':{'id':362307020},'state':'APPROVED','commit_id':self.pr['head']['sha']}]
-        self.doc={'classification':'PRIVATE_COORDINATOR_SCOPE_PUBLISHED_NO_ADMISSION','authority':'NONE','production_admission':False,'head':self.head,'primary_run_id':300,'executor_pr':319,'scope':self.record['scope'],'origin_plan_sha256':self.record['plan_sha256']}
+        self.doc={'classification':'PRIVATE_COORDINATOR_SCOPE_PUBLISHED_NO_ADMISSION','authority':'NONE','production_admission':False,'head':self.head,'primary_run_id':300,'executor_pr':320,'scope':self.record['scope'],'origin_plan_sha256':self.record['plan_sha256']}
         self.meta={'id':301,'name':'coordinator-origin-plan-300','expired':False,'workflow_run':{'id':300,'head_sha':self.head,'head_branch':'main','repository_id':1356837528,'head_repository_id':1356837528}}
         self.raw=b'';self.rehash=True;self.calls=0;self.stop=False
     def get(self,path,binary=False):
@@ -53,8 +53,8 @@ class PrimaryPlanTests(unittest.TestCase):
             self.calls+=1
             return {**self.run,'status':'completed','conclusion':'failure'} if self.stop and self.calls>1 else self.run
         if path=='actions/runs/300/jobs?per_page=100':return {'total_count':1,'jobs':[self.job]}
-        if path=='pulls/319':return self.pr
-        if path=='pulls/319/reviews?per_page=100':return self.reviews
+        if path=='pulls/320':return self.pr
+        if path=='pulls/320/reviews?per_page=100':return self.reviews
         if path=='actions/runs/300/artifacts?per_page=100':return {'total_count':1,'artifacts':[self.meta]}
         if path=='actions/artifacts/301':return self.meta
         if path=='actions/artifacts/301/zip' and binary:return self.raw

@@ -40,8 +40,8 @@ def validate_authority(record,head,before,pr,reviews,diff,prior,ancestor,changed
     need(ancestor(record['merge'],before))
     return True
 
-CANONICAL_HEAD='b14ce2bc82094768d00e5e95e14cd4f5d831b261'
-CANONICAL_REVIEW_HEAD='c4a65e7c9392b70cb86ed75199b676449330b541'
+CANONICAL_HEAD='bb2315a4369820b35eb61c0b29cdd98680bc11d9'
+CANONICAL_REVIEW_HEAD='29cb743bbaa8076023716129474043b8b1218418'
 PRIMARY_WORKFLOW='.github/workflows/revenue-v2-private-bridge-coordinator-live.yml'
 
 def verify_primary_plan(get,record,now):
@@ -51,10 +51,10 @@ def verify_primary_plan(get,record,now):
 def _verify_primary_plan(get,record,now):
     validate_record(record,now)
     need(now<record['scope']['not_before']-420)
-    h=CANONICAL_HEAD;n=319
-    p=get('pulls/319')
+    h=CANONICAL_HEAD;n=320
+    p=get('pulls/320')
     need(p['number']==n and p['merged'] is True and p['merge_commit_sha']==h and p['merged_by']['id']==OWNER and p['head']['sha']==CANONICAL_REVIEW_HEAD and p['head']['ref']=='review/revenue-v2-edge-stage-activation-20261210' and p['head']['repo']['id']==p['base']['repo']['id']==1356837528 and p['base']['ref']=='main')
-    reviews=get('pulls/319/reviews?per_page=100');need(isinstance(reviews,list) and len(reviews)<100)
+    reviews=get('pulls/320/reviews?per_page=100');need(isinstance(reviews,list) and len(reviews)<100)
     rs=[v for v in reviews if v['user']['id']==362307020 and v['state']!='COMMENTED']
     need(rs and rs[-1]['state']=='APPROVED' and rs[-1]['commit_id']==CANONICAL_REVIEW_HEAD)
     runs=get('actions/workflows/revenue-v2-private-bridge-coordinator-live.yml/runs?event=workflow_dispatch&per_page=100')
