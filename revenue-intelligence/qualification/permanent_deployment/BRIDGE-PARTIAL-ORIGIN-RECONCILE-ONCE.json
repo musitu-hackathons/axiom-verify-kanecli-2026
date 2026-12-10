@@ -1,0 +1,7 @@
+{
+  "action": "RECONCILE_EXACT_PARTIAL_ORIGIN_GET_ONLY",
+  "pr": 68,
+  "head": "4d81e41e7e91642866d75c9b9856ea5c74b85484",
+  "merge": "f3a4dc2a35091eb2f24a4519113f21e99b9e61b0",
+  "source_artifact": 16405158419
+}
