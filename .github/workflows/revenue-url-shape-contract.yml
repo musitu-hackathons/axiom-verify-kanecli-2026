@@ -26,6 +26,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          fetch-depth: 0
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment/
           python3 -m unittest -v test_bridge_url_shape_reconcile
+      - name: Authenticate both actual retained receipts and exact historical plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_url_shape_reconcile.py receipt
