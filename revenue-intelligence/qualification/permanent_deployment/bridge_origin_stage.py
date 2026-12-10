@@ -87,8 +87,13 @@ class StageProvider(Provider):
     def __init__(self,account,token,role,expected_digest,opener=None):
         super().__init__(account,token,'origin',role,opener)
         need(isinstance(expected_digest,str) and re.fullmatch('[a-f0-9]{64}',expected_digest))
-        self.role=role;self._expected=expected_digest;self._used=False
+        self.role=role;self._expected=expected_digest;self._used=False;self._post_sent=False
     def _request(self,path,method,body=None):
+        if method=='GET':
+            need(path=='/subdomain' and body is None)
+        else:
+            need(method=='POST' and path=='/workers/'+self._name+'/versions?deploy=false' and self._used and not self._post_sent and isinstance(body,bytes) and hashlib.sha256(body).hexdigest()==self._expected)
+            self._post_sent=True
         req=urllib.request.Request(self._base+path,method=method,data=body,headers={'Authorization':'Bearer '+self._token,'Accept':'application/json','Content-Type':'application/json'})
         with self._open(req,timeout=20) as r:
             need(r.status==200);raw=r.read(2000001)
