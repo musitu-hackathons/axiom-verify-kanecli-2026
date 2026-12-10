@@ -1,4 +1,4 @@
-import hashlib,json,unittest,copy
+import hashlib,json,unittest,io,zipfile
 from bridge_split_handoff import verify
 from prepare import PINS
 class Tests(unittest.TestCase):
@@ -12,8 +12,14 @@ class Tests(unittest.TestCase):
         self.receipt={'classification':'ORIGIN_CANDIDATE_STAGED_CLOSED','authority':'NONE','production_admission':False,'head':self.head,'run_id':100,'role':'issuer','scope':self.scope,'active_version':self.active,'candidate_version':self.version,'plan_sha256':'c'*64,'preview_url':'https://12345678-musitu-revenue-v2-issuer-origin.musitu-revenue-intelligence.workers.dev','ingress_closed':True}
         self.run={'id':100,'head_sha':self.head,'head_branch':'engineering/revenue-intelligence-v2','event':'push','run_attempt':1,'status':'completed','conclusion':'success','repository':{'id':1464287806},'head_repository':{'id':1464287806},'actor':{'id':285482095},'triggering_actor':{'id':285482095},'path':'.github/workflows/revenue-origin-bridge-stage.yml'}
         self.artifact={'id':101,'name':'revenue-origin-stage-100-issuer','expired':False,'workflow_run':{'id':100,'repository_id':1464287806,'head_repository_id':1464287806,'head_sha':self.head,'head_branch':'engineering/revenue-intelligence-v2'}}
+    def archive(self,body,extra=False):
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+            z.writestr('origin-stage-result.json',body)
+            if extra:z.writestr('unexpected.txt','not allowed')
+        return out.getvalue()
     def call(self,raw=None,rehash=True):
-        if raw is None:raw=json.dumps(self.receipt,sort_keys=True).encode()
+        if raw is None:raw=self.archive(json.dumps(self.receipt,sort_keys=True).encode())
         if rehash:self.artifact.update(size_in_bytes=len(raw),digest='sha256:'+hashlib.sha256(raw).hexdigest())
         return verify(raw,self.artifact,self.run,self.expected,self.now)
     def test_valid_staged_handoff_only(self):
@@ -50,7 +56,9 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):self.call()
         del self.receipt['challenge']
         raw=json.dumps(self.receipt).encode().replace(b'{',b'{"role":"issuer",',1)
-        with self.assertRaises(ValueError):self.call(raw)
+        with self.assertRaises(ValueError):self.call(self.archive(raw))
+    def test_extra_archive_member(self):
+        with self.assertRaises(ValueError):self.call(self.archive(json.dumps(self.receipt).encode(),extra=True))
     def test_wrong_artifact_provenance(self):
         self.artifact['workflow_run']['head_sha']='d'*40
         with self.assertRaises(ValueError):self.call()
