@@ -103,6 +103,11 @@ class Stage(unittest.TestCase):
         self.assertEqual(json.loads(req.data),p)
         with self.assertRaises(ValueError):api.create(p)
         self.assertEqual(len(op.calls),1)
+    def test_private_transport_cannot_be_used_to_deploy_or_open_ingress(self):
+        plan=qualification_plan(self.role,self.forms,self.s,SOURCES);op=Opener();api=StageProvider(ACCOUNT,TOKEN,self.role,plan_digest(plan),op)
+        for path,method,body in (('/scripts/musitu-revenue-v2-issuer-origin/subdomain','POST',b'{}'),('/scripts/musitu-revenue-v2-issuer-origin/deployments','POST',b'{}'),('/workers/musitu-revenue-v2-issuer-origin/versions?deploy=true','POST',b'{}'),('/subdomain','DELETE',None),('/workers/musitu-revenue-v2-resource-origin/versions?deploy=false','POST',b'{}'),('/workers/musitu-revenue-v2-issuer-origin/versions?deploy=false','POST',b'{}')):
+            with self.assertRaises(ValueError):api._request(path,method,body)
+        self.assertEqual(op.calls,[])
     def test_transport_ambiguity_and_tamper_fail_closed(self):
         p=qualification_plan(self.role,self.forms,self.s,SOURCES);op=Opener();api=StageProvider(ACCOUNT,TOKEN,self.role,plan_digest(p),op)
         with self.assertRaises(ValueError):api.create({**p,'main_module':'other.mjs'})
