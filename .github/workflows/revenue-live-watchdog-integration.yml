@@ -1,0 +1,46 @@
+name: Revenue live watchdog integration contract
+on:
+  push:
+    branches: [review/revenue-live-watchdog-integration-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_live_watchdog.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_origin_live.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_live_watchdog.py'
+      - '.github/workflows/revenue-live-watchdog-integration.yml'
+      - '.github/workflows/revenue-origin-preview-watchdog-live.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_live_watchdog.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_origin_live.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_live_watchdog.py'
+      - '.github/workflows/revenue-live-watchdog-integration.yml'
+      - '.github/workflows/revenue-origin-preview-watchdog-live.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-live-watchdog-integration-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_bridge_live_watchdog
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 6b03a489042f8f27795b2a1e3454404f407e1f3c
+          path: reviewed-canonical
+          persist-credentials: false
+      - name: Verify real origin watchdog entry point imports exact canonical dependencies without provider access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: revenue-intelligence/qualification/permanent_deployment
+        run: |
+          python3 -m py_compile revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_origin_live.py
+          python3 -c 'import bridge_watchdog_origin_live as live; live.load_canonical(); print("ORIGIN_WATCHDOG_LIVE_ENTRYPOINT_IMPORT_PASS_NO_PROVIDER_ACTION")'
