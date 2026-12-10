@@ -26,6 +26,14 @@ class Tests(unittest.TestCase):
         return verify_arm(self.read,self.expected,self.now)
     def test_authenticate_actual_running_watchdog_contract(self):
         self.assertEqual(self.go(),{'side':'origin','role':'issuer','watchdog_run_id':202,'artifact_id':303,'scope_sha256':'c'*64,'expires':self.lease['expires'],'authority':'NONE'})
+    def test_edge_protected_dispatch_uses_distinct_repo_and_path(self):
+        self.lease['side']='edge'
+        self.run.update(head_branch='main',event='workflow_dispatch',path='.github/workflows/revenue-v2-edge-preview-watchdog-live.yml',repository={'id':1356837528},head_repository={'id':1356837528})
+        self.meta['name']='revenue-watchdog-armed-202-edge-issuer'
+        self.meta['workflow_run'].update(repository_id=1356837528,head_repository_id=1356837528,head_branch='main')
+        self.assertEqual(self.go()['side'],'edge')
+        self.run['event']='push'
+        with self.assertRaises(ValueError):self.go()
     def test_wrong_run_actor_or_path(self):
         for k,v in [('run_attempt',2),('triggering_actor',{'id':362307020}),('path','.github/workflows/revenue-watchdog-fixture-secondary.yml'),('status','completed')]:
             old=self.run[k];self.run[k]=v
