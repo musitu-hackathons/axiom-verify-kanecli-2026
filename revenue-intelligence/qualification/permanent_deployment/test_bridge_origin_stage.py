@@ -15,7 +15,7 @@ def original_detail(role,forms):
     return {'id':POINTERS[role]['version_id'],**m,'modules':[{'name':n,'content_type':t,'content_base64':base64.b64encode(raw).decode()} for n,(t,raw) in o.items()]}
 class Fake:
     def __init__(self,role,forms):
-        self.role=role;self.forms=forms;self.created=0;self.plan=None;self.open=False;self.drift=False;self.unknown=False;self.ambiguous=False;self.altered=False
+        self.role=role;self.forms=forms;self.created=0;self.plan=None;self.open=False;self.drift=False;self.unknown=False;self.ambiguous=False;self.altered=False;self.route_urls=None
     def subdomain(self):return 'musitu-revenue-intelligence'
     def call(self,kind,**kw):
         base=POINTERS[self.role]
@@ -28,6 +28,7 @@ class Fake:
         if kind=='detail':
             if kw['vid']==base['version_id']:return original_detail(self.role,self.forms),{}
             d=detail_from(self.plan,V);d['urls']=['https://12345678-musitu-revenue-v2-'+self.role+'-origin.musitu-revenue-intelligence.workers.dev']
+            if self.route_urls is not None:d['urls']=self.route_urls
             if self.altered:d['modules'][0]['content_base64']='YQ=='
             return d,{}
         raise AssertionError('unexpected kind')
@@ -71,6 +72,14 @@ class Stage(unittest.TestCase):
         self.assertEqual(result['candidate_version'],V);self.assertEqual(result['active_version'],POINTERS['issuer']['version_id'])
         self.assertEqual(result['preview_url'],'https://12345678-musitu-revenue-v2-issuer-origin.musitu-revenue-intelligence.workers.dev')
         self.assertEqual([r['stage'] for r in self.records],['create_attempt','candidate_observed','closed_verified'])
+    def test_closed_staging_accepts_empty_routable_urls_without_opening(self):
+        self.api.route_urls=[]
+        try:result=self.go()
+        except ValueError as e:self.fail('closed stage incorrectly demanded routable URL: '+str(e))
+        self.assertEqual(result['preview_url'],'https://12345678-musitu-revenue-v2-issuer-origin.musitu-revenue-intelligence.workers.dev')
+        self.assertIs(result['ingress_closed'],True)
+        self.assertEqual(self.api.created,1)
+        self.assertEqual(self.records[-1]['stage'],'closed_verified')
     def test_wrong_plan_digest_denied_before_write(self):
         with self.assertRaises(ValueError):self.go('f'*64)
         self.assertEqual(self.api.created,0)
