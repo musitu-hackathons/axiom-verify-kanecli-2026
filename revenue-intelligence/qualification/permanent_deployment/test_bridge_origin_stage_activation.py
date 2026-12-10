@@ -1,5 +1,5 @@
-import copy,unittest
-from bridge_origin_stage_activation import validate_record,validate_authority
+import copy,unittest,io,json,zipfile,hashlib
+from bridge_origin_stage_activation import validate_record,validate_authority,verify_primary_plan
 from prepare import PINS
 from bridge_origin_preflight import POINTERS
 ACT='revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-STAGE-ACTIVATE-ONCE.json'
@@ -36,4 +36,65 @@ class Tests(unittest.TestCase):
     def test_reject_wrong_repo_or_merge(self):
         for pr in ({**self.pr,'merged':False},{**self.pr,'merge_commit_sha':'0'*40},{**self.pr,'head':{**self.pr['head'],'repo':{'id':1356837528}}}):
             with self.assertRaises(ValueError):self.auth(pr=pr)
+class PrimaryPlanTests(unittest.TestCase):
+    def setUp(self):
+        f=Tests('test_valid_exact_record');f.setUp();self.now=f.now;self.record=f.r
+        self.head='bb2315a4369820b35eb61c0b29cdd98680bc11d9';self.rid=300;self.aid=301
+        self.run={'id':300,'head_sha':self.head,'head_branch':'main','event':'workflow_dispatch','run_attempt':1,'status':'in_progress','conclusion':None,'repository':{'id':1356837528},'head_repository':{'id':1356837528},'actor':{'id':285482095},'triggering_actor':{'id':285482095},'path':'.github/workflows/revenue-v2-private-bridge-coordinator-live.yml'}
+        self.job={'id':400,'name':'owner-coordinator','run_id':300,'head_sha':self.head,'status':'in_progress','conclusion':None,'steps':[{'name':'Prepare exact public plan and private one-use challenge','status':'completed','conclusion':'success'},{'name':'Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f','status':'completed','conclusion':'success'},{'name':'Authenticate actual closed origin staging and compute edge plan','status':'in_progress','conclusion':None}]}
+        self.pr={'number':320,'merged':True,'merge_commit_sha':self.head,'merged_by':{'id':285482095},'head':{'sha':'29cb743bbaa8076023716129474043b8b1218418','ref':'review/revenue-v2-edge-stage-activation-20261210','repo':{'id':1356837528}},'base':{'ref':'main','repo':{'id':1356837528}}}
+        self.reviews=[{'user':{'id':362307020},'state':'APPROVED','commit_id':self.pr['head']['sha']}]
+        self.doc={'classification':'PRIVATE_COORDINATOR_SCOPE_PUBLISHED_NO_ADMISSION','authority':'NONE','production_admission':False,'head':self.head,'primary_run_id':300,'executor_pr':320,'scope':self.record['scope'],'origin_plan_sha256':self.record['plan_sha256']}
+        self.meta={'id':301,'name':'coordinator-origin-plan-300','expired':False,'workflow_run':{'id':300,'head_sha':self.head,'head_branch':'main','repository_id':1356837528,'head_repository_id':1356837528}}
+        self.raw=b'';self.rehash=True;self.calls=0;self.stop=False
+    def get(self,path,binary=False):
+        if path=='actions/workflows/revenue-v2-private-bridge-coordinator-live.yml/runs?event=workflow_dispatch&per_page=100':return {'total_count':1,'workflow_runs':[self.run]}
+        if path=='actions/runs/300':
+            self.calls+=1
+            return {**self.run,'status':'completed','conclusion':'failure'} if self.stop and self.calls>1 else self.run
+        if path=='actions/runs/300/jobs?per_page=100':return {'total_count':1,'jobs':[self.job]}
+        if path=='pulls/320':return self.pr
+        if path=='pulls/320/reviews?per_page=100':return self.reviews
+        if path=='actions/runs/300/artifacts?per_page=100':return {'total_count':1,'artifacts':[self.meta]}
+        if path=='actions/artifacts/301':return self.meta
+        if path=='actions/artifacts/301/zip' and binary:return self.raw
+        raise AssertionError(path)
+    def go(self):
+        if self.rehash:
+            out=io.BytesIO()
+            with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:z.writestr('coordinator-origin-plan.json',json.dumps(self.doc))
+            self.raw=out.getvalue();self.meta.update(size_in_bytes=len(self.raw),digest='sha256:'+hashlib.sha256(self.raw).hexdigest())
+        self.calls=0
+        return verify_primary_plan(self.get,self.record,self.now)
+    def test_exact_active_coordinator_and_plan(self):
+        self.assertEqual(self.go(),{'primary_run_id':300,'plan_artifact_id':301,'canonical_head':self.head,'authority':'NONE'})
+    def test_wrong_scope_or_plan_or_raw_challenge_rejected(self):
+        for key,val in [('origin_plan_sha256','1'*64),('scope',{**self.record['scope'],'challenge_sha256':'1'*64}),('production_admission',True),('raw_challenge','secret')]:
+            old=dict(self.doc);self.doc[key]=val
+            with self.assertRaises(ValueError):self.go()
+            self.doc=old
+    def test_stopped_or_wrong_actor_or_replayed_primary_rejected(self):
+        for key,val in [('status','completed'),('actor',{'id':362307020}),('run_attempt',2)]:
+            old=self.run[key];self.run[key]=val
+            with self.assertRaises(ValueError):self.go()
+            self.run[key]=old
+        self.stop=True
+        with self.assertRaises(ValueError):self.go()
+    def test_stale_review_or_wrong_step_or_late_window_rejected(self):
+        self.reviews[0]['commit_id']='0'*40
+        with self.assertRaises(ValueError):self.go()
+        self.reviews[0]['commit_id']=self.pr['head']['sha']
+        self.job['steps'][2]['status']='completed'
+        with self.assertRaises(ValueError):self.go()
+        self.job['steps'][2]['status']='in_progress'
+        self.now=self.record['scope']['not_before']-420
+        with self.assertRaises(ValueError):self.go()
+    def test_pending_later_uploads_do_not_hide_completed_plan_upload(self):
+        self.job['steps'].append({'name':'Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f','status':'queued','conclusion':None})
+        self.assertEqual(self.go()['primary_run_id'],300)
+        self.job['steps'][-1].update(status='completed',conclusion='success')
+        with self.assertRaises(ValueError):self.go()
+    def test_tampered_archive_rejected(self):
+        self.go();self.raw=b'tampered';self.rehash=False
+        with self.assertRaises(ValueError):self.go()
 if __name__=='__main__':unittest.main()

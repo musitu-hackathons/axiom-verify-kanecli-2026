@@ -34,6 +34,17 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment
           python3 -m unittest -v test_bridge_origin_stage_activation
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: bb2315a4369820b35eb61c0b29cdd98680bc11d9
+          path: reviewed-canonical
+          persist-credentials: false
+      - name: Verify exact canonical plan-reader import without provider credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: revenue-intelligence/qualification/permanent_deployment
+        run: python3 -c 'import bridge_origin_stage_activation as s; assert callable(s.canonical_reader()); print("EXACT_CANONICAL_PLAN_READER_IMPORT_PASS_NO_PROVIDER_ACTION")'
       - name: Authenticate retained three-Worker inventory receipt
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +71,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: bb2315a4369820b35eb61c0b29cdd98680bc11d9
+          path: reviewed-canonical
+          persist-credentials: false
       - name: Authenticate independent review and exact fresh owner activation
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +84,7 @@ jobs:
       - name: Verify all originals and stage one exact undeployed origin candidate
         id: stage
         env:
+          GH_TOKEN: ${{ github.token }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py execute
