@@ -1,0 +1,29 @@
+name: Revenue private challenge custody contract
+on:
+  push:
+    branches: [review/revenue-private-challenge-probe-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_private_challenge.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_private_challenge.py'
+      - '.github/workflows/revenue-private-challenge-probe.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_private_challenge.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_private_challenge.py'
+      - '.github/workflows/revenue-private-challenge-probe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: revenue-private-challenge-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_bridge_private_challenge
