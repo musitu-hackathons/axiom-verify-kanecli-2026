@@ -18,12 +18,12 @@ def need(ok):
     if not ok:raise ValueError('WATCHDOG_ARM_UNVERIFIED')
 def pin(v,n):return isinstance(v,str) and re.fullmatch('[a-f0-9]{'+str(n)+'}',v) is not None
 
-def verify_arm(read,expected,now):
-    try:return _verify(read,expected,now)
+def verify_arm(read,expected,now,*,during_window=False):
+    try:return _verify(read,expected,now,during_window)
     except (KeyError,TypeError,AttributeError,OverflowError,OSError,RuntimeError,zipfile.BadZipFile):
         raise ValueError('WATCHDOG_ARM_UNVERIFIED') from None
 
-def _verify(read,e,now):
+def _verify(read,e,now,during_window):
     need(isinstance(e,dict) and set(e)=={'head','artifact_id','lease'} and pin(e['head'],40) and type(e['artifact_id']) is int and e['artifact_id']>0)
     l=e['lease']
     need(isinstance(l,dict) and set(l)=={'action','side','role','active_version','candidate_version','deployment_id','history','primary_run_id','watchdog_run_id','scope_sha256','not_before','expires'})
@@ -35,7 +35,8 @@ def _verify(read,e,now):
     p,rid=l['primary_run_id'],l['watchdog_run_id']
     need(all(type(v) is int and v>0 for v in (p,rid)) and p!=rid and pin(l['scope_sha256'],64))
     start,end=l['not_before'],l['expires']
-    need(all(type(v) is int for v in (now,start,end)) and 1000000000<=now<start<end<=now+1800 and end-start<=300)
+    need(type(during_window) is bool and all(type(v) is int for v in (now,start,end)) and 1000000000<=start<end and 1000000000<=now<end<=now+1800 and end-start<=300)
+    need(start<=now if during_window else now<start)
     repo,branch,event,path=SIDES[side];head,aid=e['head'],e['artifact_id']
     def active():
         r=read('actions/runs/'+str(rid))
