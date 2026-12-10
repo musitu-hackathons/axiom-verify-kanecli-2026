@@ -27,3 +27,7 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment/
           python3 -m unittest -v test_bridge_recovery_evidence
+      - name: Authenticate actual successful URL-shape receipt and original plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_recovery_evidence.py receipt
