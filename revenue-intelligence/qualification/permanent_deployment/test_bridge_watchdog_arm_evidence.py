@@ -34,6 +34,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.go()['side'],'edge')
         self.run['event']='push'
         with self.assertRaises(ValueError):self.go()
+    def test_probe_reauthentication_during_window_not_open_authority(self):
+        self.now=self.lease['not_before']+1
+        with self.assertRaises(ValueError):self.go()
+        self.raw=self.archive();self.meta.update(size_in_bytes=len(self.raw),digest='sha256:'+hashlib.sha256(self.raw).hexdigest())
+        self.assertEqual(verify_arm(self.read,self.expected,self.now,during_window=True)['authority'],'NONE')
+        self.now=self.lease['expires']
+        with self.assertRaises(ValueError):verify_arm(self.read,self.expected,self.now,during_window=True)
     def test_wrong_run_actor_or_path(self):
         for k,v in [('run_attempt',2),('triggering_actor',{'id':362307020}),('path','.github/workflows/revenue-watchdog-fixture-secondary.yml'),('status','completed')]:
             old=self.run[k];self.run[k]=v
