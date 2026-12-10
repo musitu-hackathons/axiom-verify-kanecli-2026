@@ -6,7 +6,7 @@ Neither this module nor its receipt grants authority to open ingress.
 """
 import base64,hashlib,json,re,urllib.request
 from bridge_version_plan import origin_plan,canonical
-from bridge_preview_provider import version_matches,preview_url
+from bridge_preview_provider import version_matches,closed_preview_locator
 from bridge_transport_executor import Provider
 from bridge_origin_preflight import POINTERS
 from prepare import parse_form
@@ -77,7 +77,7 @@ def stage_closed(api,role,forms,scope,sources,expected_digest,clock,record):
     need(uuid(candidate) and candidate!=base)
     record({'stage':'candidate_observed','role':role,'candidate_version':candidate})
     d,_=api.call('detail',vid=candidate);need(version_matches(d,plan,candidate))
-    url=preview_url(d,role,'origin',candidate)
+    url=closed_preview_locator(d,role,'origin',candidate)
     closed_state(api,role,original,{base,candidate});fresh()
     record({'stage':'closed_verified','role':role,'candidate_version':candidate})
     return {'classification':'ORIGIN_CANDIDATE_STAGED_CLOSED','authority':'NONE','production_admission':False,'role':role,'scope':dict(scope),'active_version':base,'candidate_version':candidate,'plan_sha256':digest,'preview_url':url,'ingress_closed':True}

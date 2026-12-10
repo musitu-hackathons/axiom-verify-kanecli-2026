@@ -8,7 +8,7 @@ This module cannot open previews and does not establish independent custody.
 import json,re,urllib.request
 from bridge_transport_executor import Provider
 from bridge_origin_stage import exact_history
-from bridge_preview_provider import preview_url
+from bridge_preview_provider import closed_preview_locator
 from rollback_baseline import uuid,deployment_pointer
 from probe_receipt import unique
 
@@ -95,7 +95,7 @@ class CloseOnly(Provider):
         d,_=self.call('deployments')
         need(deployment_pointer(d)=={'deployment_id':l['deployment_id'],'version_id':l['active_version']})
         exact_history(self,set(l['history']))
-        d,_=self.call('detail',vid=l['candidate_version']);preview_url(d,self.role,self.side,l['candidate_version'])
+        d,_=self.call('detail',vid=l['candidate_version']);closed_preview_locator(d,self.role,self.side,l['candidate_version'])
         self.verify_closed()
         d,_=self.call('deployments')
         need(deployment_pointer(d)=={'deployment_id':l['deployment_id'],'version_id':l['active_version']})

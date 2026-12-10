@@ -8,7 +8,7 @@ import json,urllib.request
 from bridge_transport_executor import Provider
 from bridge_preview_watchdog import validate_lease
 from bridge_origin_stage import exact_history
-from bridge_preview_provider import preview_url
+from bridge_preview_provider import closed_preview_locator
 from rollback_baseline import deployment_pointer
 from probe_receipt import unique
 
@@ -33,7 +33,7 @@ class ReconcileReadOnly(Provider):
         closed()
         exact_history(self,set(l['history']))
         d,_=self.call('detail',vid=l['candidate_version'])
-        preview_url(d,l['role'],l['side'],l['candidate_version'])
+        closed_preview_locator(d,l['role'],l['side'],l['candidate_version'])
         closed()
 
 def reconcile(account,token,lease,clock,sleep,opener=None):
