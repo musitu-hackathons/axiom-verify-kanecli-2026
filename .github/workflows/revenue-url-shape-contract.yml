@@ -26,7 +26,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          fetch-depth: 0
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment/
           python3 -m unittest -v test_bridge_url_shape_reconcile
