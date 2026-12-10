@@ -1,0 +1,17 @@
+{
+  "action": "STAGE_ONE_CLOSED_ORIGIN_VERSION",
+  "pr": 66,
+  "head": "41fb487312384cd92909cd829d2836877ed924d7",
+  "merge": "05146b0a3737545f38e5257d29b2e9125121035d",
+  "role": "issuer",
+  "scope": {
+    "challenge_sha256": "9b8a417c5c7edac8cabedcd531e9198a1a94b4b13a144947f6e4ef402931015f",
+    "expires": 1796907161,
+    "not_before": 1796906921,
+    "public_pin": "bd457aa6f051259faa6091f7b0d7db7e2cf4a041be1092179f05425314599733",
+    "role": "issuer"
+  },
+  "plan_sha256": "bdbbe392e3edcd77287c429a31963794fb7a5a9f2b5f54a8e9b8e8ccfb8eaf61",
+  "expires_at": 1796907161,
+  "inventory_artifact": 16332478872
+}
