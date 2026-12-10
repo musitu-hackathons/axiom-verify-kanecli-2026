@@ -1,0 +1,31 @@
+name: Revenue partial origin reconciliation contract
+on:
+  push:
+    branches: [review/revenue-partial-origin-reconcile-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_partial_origin_reconcile.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_partial_origin_reconcile.py'
+      - '.github/workflows/revenue-partial-origin-reconcile-contract.yml'
+      - '.github/workflows/revenue-partial-origin-reconcile-live.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_partial_origin_reconcile.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_partial_origin_reconcile.py'
+      - '.github/workflows/revenue-partial-origin-reconcile-contract.yml'
+      - '.github/workflows/revenue-partial-origin-reconcile-live.yml'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_partial_origin_reconcile
