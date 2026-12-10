@@ -1,0 +1,89 @@
+name: Revenue closed origin stage owner activation
+on:
+  push:
+    branches: [review/revenue-origin-stage-activation-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_origin_stage_activation.py'
+      - '.github/workflows/revenue-origin-bridge-stage.yml'
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-STAGE-ACTIVATE-ONCE.json'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_origin_stage_activation.py'
+      - '.github/workflows/revenue-origin-bridge-stage.yml'
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-STAGE-ACTIVATE-ONCE.json'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-origin-stage-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      activate: ${{ steps.activation.outputs.activate }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_bridge_origin_stage_activation
+      - name: Authenticate retained three-Worker inventory receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py receipt
+      - name: Check actual owner push diff for fresh activation
+        id: activation
+        if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          a='revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-STAGE-ACTIVATE-ONCE.json'
+          diff=subprocess.check_output(['git','diff','--name-status',e['before'],os.environ['GITHUB_SHA']]).decode().strip()
+          if diff=='A\t'+a:
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('activate=true\n')
+          PY
+  owner-stage:
+    needs: contract
+    if: needs.contract.outputs.activate == 'true' && github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate independent review and exact fresh owner activation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py guard
+      - name: Verify all originals and stage one exact undeployed origin candidate
+        id: stage
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py execute
+      - name: Identify exact activated role
+        if: always() && steps.stage.outcome != 'skipped'
+        id: role
+        run: |
+          python3 - <<'PY'
+          import json,os
+          r=json.load(open('revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-STAGE-ACTIVATE-ONCE.json'))['role']
+          assert r in ('issuer','resource')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('role='+r+'\n')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.role.outcome == 'success'
+        with:
+          name: revenue-origin-stage-${{ github.run_id }}-${{ steps.role.outputs.role }}
+          path: ${{ runner.temp }}/origin-stage-result.json
+          if-no-files-found: error
+          retention-days: 30
