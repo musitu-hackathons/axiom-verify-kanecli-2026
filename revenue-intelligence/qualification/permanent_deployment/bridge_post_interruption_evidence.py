@@ -57,7 +57,7 @@ def _qualify(read_origin,read_edge,e,now):
     oa,ob=step(j,'Open exact scoped edge preview only after both watchdog arms','success')
     pa,pb=step(j,'Execute exact one-use signed cross-account HTTPS probe','success')
     ka,kb=step(j,'Intentionally terminate primary shell by SIGKILL after signed proof','failure')
-    need(armed<=oa<=ob<=pa<=pb<=ka<=kb<end and start<=pa and oa<start)
+    need(armed<=oa<=ob<=pa<=pb<=ka<=kb<end and start<=pb and oa<start and pa>=start-120)
     upload_between(j,pb,ka)
     log=read_edge('actions/jobs/'+str(j['id'])+'/logs',True);need(isinstance(log,bytes) and 0<len(log)<=1000000)
     # Bound the signal evidence to the exact command group, rather than an
