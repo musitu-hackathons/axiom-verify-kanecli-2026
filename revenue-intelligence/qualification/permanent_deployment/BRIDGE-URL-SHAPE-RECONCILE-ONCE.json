@@ -1,0 +1,7 @@
+{
+  "action": "CLASSIFY_EXACT_RETAINED_URL_RESPONSE_GET_ONLY",
+  "pr": 70,
+  "head": "d01735f1f5cd43679b7a62aedfff03db80dbe899",
+  "merge": "2b180afad8da5d317ac83502dcc97f6899115071",
+  "previous_artifact": 16406351589
+}
