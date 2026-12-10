@@ -89,6 +89,11 @@ class PrimaryPlanTests(unittest.TestCase):
         self.job['steps'][2]['status']='in_progress'
         self.now=self.record['scope']['not_before']-420
         with self.assertRaises(ValueError):self.go()
+    def test_pending_later_uploads_do_not_hide_completed_plan_upload(self):
+        self.job['steps'].append({'name':'Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f','status':'queued','conclusion':None})
+        self.assertEqual(self.go()['primary_run_id'],300)
+        self.job['steps'][-1].update(status='completed',conclusion='success')
+        with self.assertRaises(ValueError):self.go()
     def test_tampered_archive_rejected(self):
         self.go();self.raw=b'tampered';self.rehash=False
         with self.assertRaises(ValueError):self.go()
