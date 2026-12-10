@@ -40,6 +40,9 @@ def validate_authority(record,head,before,pr,reviews,diff,prior,ancestor,changed
     need(ancestor(record['merge'],before))
     return True
 
+def verify_primary_plan(get,record,now):
+    return None
+
 def historical(read):
     baseline,manifest,forms=evidence(read)
     r=read('actions/runs/'+str(INVENTORY_RUN))

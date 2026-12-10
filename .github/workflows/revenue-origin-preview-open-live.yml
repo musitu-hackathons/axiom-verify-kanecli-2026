@@ -1,0 +1,47 @@
+name: Revenue origin scoped preview opening
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-ORIGIN-OPEN-ACTIVATE-ONCE.json'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-origin-scoped-preview-open
+  cancel-in-progress: false
+jobs:
+  owner-open:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.triggering_actor == 'evansmusitu' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 6b03a489042f8f27795b2a1e3454404f407e1f3c
+          path: reviewed-canonical
+          persist-credentials: false
+      - name: Authenticate exact reviewed opening and both active arms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_open_live.py guard
+      - name: Open exact scoped origin preview only
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_open_live.py execute
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.open.outcome != 'skipped'
+        with:
+          name: revenue-origin-open-${{ github.run_id }}
+          path: ${{ runner.temp }}/origin-open-result.json
+          if-no-files-found: error
+          retention-days: 30
