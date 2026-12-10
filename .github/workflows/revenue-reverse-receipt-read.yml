@@ -1,0 +1,43 @@
+name: Revenue reverse cross-repository receipt read qualification
+on:
+  push:
+    branches: [review/revenue-reverse-receipt-read-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - '.github/workflows/revenue-reverse-receipt-read.yml'
+  pull_request:
+    paths:
+      - '.github/workflows/revenue-reverse-receipt-read.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-reverse-receipt-read-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  read-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 78a41bfa3b57666c33ad1b144fbb8f79d5b14cbf
+          path: reviewed-canonical
+          persist-credentials: false
+      - name: Run unchanged independently reviewed canonical receipt verifier with engineering-local token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,pathlib,subprocess,sys
+          path=pathlib.Path('reviewed-canonical/.github/workflows/revenue-v2-cross-repo-receipt-read.yml')
+          raw=path.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='715525c0ba64fa4c4be0ae1eb699c73ef1ee09b1'
+          lines=raw.decode('utf-8').splitlines()
+          start=next(i for i,x in enumerate(lines) if x.strip()=="python3 - <<'PY'")
+          end=next(i for i,x in enumerate(lines) if i>start and x.strip()=='PY')
+          source='\n'.join(x[10:] for x in lines[start+1:end])+'\n'
+          assert 'CROSS_REPOSITORY_ARTIFACT_READ_PASS_NO_PROVIDER_ACTION' in source
+          subprocess.run([sys.executable,'-c',source],check=True)
+          print('ENGINEERING_LOCAL_TOKEN_REVERSE_CANONICAL_RECEIPT_READ_PASS_NO_PROVIDER_ACTION',flush=True)
+          PY
