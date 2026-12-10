@@ -60,6 +60,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: b14ce2bc82094768d00e5e95e14cd4f5d831b261
+          path: reviewed-canonical
+          persist-credentials: false
       - name: Authenticate independent review and exact fresh owner activation
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +73,7 @@ jobs:
       - name: Verify all originals and stage one exact undeployed origin candidate
         id: stage
         env:
+          GH_TOKEN: ${{ github.token }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_origin_stage_activation.py execute
