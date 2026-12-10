@@ -1,0 +1,41 @@
+name: Revenue exact retained URL shape GET-only reconciliation
+on:
+  push:
+    branches: [engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/BRIDGE-URL-SHAPE-RECONCILE-ONCE.json'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: revenue-url-shape-reconcile
+  cancel-in-progress: false
+jobs:
+  owner-read-only:
+    if: github.repository_id == '1464287806' && github.ref == 'refs/heads/engineering/revenue-intelligence-v2' && github.event_name == 'push' && github.actor_id == '285482095' && github.triggering_actor == 'evansmusitu' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Authenticate exact independent review and retained receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_url_shape_reconcile.py guard
+      - name: Classify retained provider URL metadata GET only
+        id: readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_url_shape_reconcile.py live
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always() && steps.readback.outcome != 'skipped'
+        with:
+          name: url-shape-reconcile-${{ github.run_id }}
+          path: ${{ runner.temp }}/url-shape-result.json
+          if-no-files-found: error
+          retention-days: 30
