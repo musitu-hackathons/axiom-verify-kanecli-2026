@@ -29,3 +29,7 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment/
           python3 -m unittest -v test_bridge_partial_origin_reconcile
+      - name: Authenticate actual consumed partial receipt and exact historical plan without Cloudflare credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_partial_origin_reconcile.py receipt
