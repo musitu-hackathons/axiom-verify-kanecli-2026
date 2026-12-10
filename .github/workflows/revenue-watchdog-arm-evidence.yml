@@ -5,11 +5,13 @@ on:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_arm_evidence.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_watchdog_arm_evidence.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/verify_watchdog_runner_fixture.py'
       - '.github/workflows/revenue-watchdog-arm-evidence.yml'
   pull_request:
     paths:
       - 'revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_arm_evidence.py'
       - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_watchdog_arm_evidence.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/verify_watchdog_runner_fixture.py'
       - '.github/workflows/revenue-watchdog-arm-evidence.yml'
 permissions:
   contents: read
@@ -28,3 +30,7 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment
           python3 -m unittest -v test_bridge_watchdog_arm_evidence
+      - name: Authenticate actual synthetic separate-runner evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/verify_watchdog_runner_fixture.py
