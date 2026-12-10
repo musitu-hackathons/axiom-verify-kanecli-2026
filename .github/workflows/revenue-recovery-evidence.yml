@@ -1,0 +1,29 @@
+name: Revenue recovery evidence contract
+on:
+  push:
+    branches: [review/revenue-recovery-evidence-20261210, engineering/revenue-intelligence-v2]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_recovery_evidence.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_recovery_evidence.py'
+      - '.github/workflows/revenue-recovery-evidence.yml'
+  pull_request:
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_recovery_evidence.py'
+      - 'revenue-intelligence/qualification/permanent_deployment/test_bridge_recovery_evidence.py'
+      - '.github/workflows/revenue-recovery-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          cd revenue-intelligence/qualification/permanent_deployment/
+          python3 -m unittest -v test_bridge_recovery_evidence
