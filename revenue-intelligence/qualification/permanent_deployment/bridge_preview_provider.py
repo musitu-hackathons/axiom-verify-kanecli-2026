@@ -27,9 +27,20 @@ def version_matches(detail,plan,vid):
         else:
             need(w.get('type') in ('plain_text','d1','service') and binding_match([w],[a],''))
     return True
-def preview_url(detail,role,side,vid):
-    need(role in ('issuer','resource') and side in ('origin','edge') and uuid(vid) and detail.get('id')==vid)
+def expected_version_locator(detail,role,side,vid):
+    need(isinstance(detail,dict) and role in ('issuer','resource') and side in ('origin','edge') and uuid(vid) and detail.get('id')==vid)
     suffix='mft-education-nexus-93f395f5' if side=='edge' else 'musitu-revenue-intelligence'
-    expected='https://'+vid[:8]+'-musitu-revenue-v2-'+role+'-'+side+'.'+suffix+'.workers.dev'
+    return 'https://'+vid[:8]+'-musitu-revenue-v2-'+role+'-'+side+'.'+suffix+'.workers.dev'
+
+def closed_preview_locator(detail,role,side,vid):
+    """Planned locator only. Caller must separately verify closed ingress,
+    exact history/pointer and candidate identity. Never establishes routability."""
+    expected=expected_version_locator(detail,role,side,vid)
+    need(detail.get('urls') in ([],[expected]))
+    return expected
+
+def preview_url(detail,role,side,vid):
+    """Strict provider-advertised version URL; required for actual opening."""
+    expected=expected_version_locator(detail,role,side,vid)
     need(detail.get('urls')==[expected])
     return expected

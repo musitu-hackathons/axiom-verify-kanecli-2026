@@ -4,7 +4,7 @@ from bridge_preview_watchdog import validate_lease
 from test_bridge_preview_watchdog import A,C,D,ACCOUNT,TOKEN,Response
 class Opener:
     def __init__(self):
-        self.calls=[];self.samples=0;self.reopen=False;self.drift=False;self.extra=False
+        self.calls=[];self.samples=0;self.reopen=False;self.drift=False;self.extra=False;self.urls=None
     def __call__(self,req,timeout):
         self.calls.append((req.get_method(),req.full_url,req.data))
         url=req.full_url;info={}
@@ -20,6 +20,7 @@ class Opener:
         elif '/versions/'+C+'?include=modules' in url:
             result={'id':C,'urls':['https://abcdef01-musitu-revenue-v2-issuer-origin.musitu-revenue-intelligence.workers.dev']}
         else:raise AssertionError('unexpected URL '+url)
+        if '/versions/'+C+'?include=modules' in url and self.urls is not None:result['urls']=self.urls
         return Response(json.dumps({'success':True,'errors':[],'result':result,'result_info':info}).encode())
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -36,6 +37,15 @@ class Tests(unittest.TestCase):
         self.assertEqual(d['gate2'],'HOLD')
         self.assertEqual(self.op.samples,2)
         self.assertTrue(self.op.calls and all(m=='GET' and body is None for m,_,body in self.op.calls))
+    def test_closed_readback_and_watchdog_accept_empty_routable_urls(self):
+        from bridge_preview_watchdog import CloseOnly
+        self.op.urls=[]
+        try:
+            CloseOnly(ACCOUNT,TOKEN,'origin','issuer',self.op).verify_staged(self.lease)
+            d=self.go()
+        except ValueError as e:self.fail('closed readback incorrectly demanded routable URL: '+str(e))
+        self.assertIs(d['ingress_closed'],True)
+        self.assertTrue(all(m=='GET' and body is None for m,_,body in self.op.calls))
     def test_late_open_detected_in_second_readback(self):
         self.op.reopen=True
         with self.assertRaises(ValueError):self.go()
