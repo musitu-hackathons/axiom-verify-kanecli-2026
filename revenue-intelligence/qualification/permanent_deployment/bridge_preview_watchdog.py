@@ -32,11 +32,25 @@ def watch(api,lease,run_id,clock,sleep,record):
     need(api.side==l['side'] and api.role==l['role'])
     api.verify_staged(l)
     validate_lease(l,clock(),run_id)
+    return _close_at_deadline(api,l,run_id,clock,sleep,record,True)
+
+def watch_armed(api,lease,run_id,armed_at,clock,sleep,record):
+    """Resume the closure obligation after an authenticated arm was published.
+
+    The caller must authenticate the durable local arm state and exact lease.
+    Validate against the actual arm time, not the current time: an already
+    open ingress or expired window MUST NOT suppress a valid closure attempt.
+    """
+    l=validate_lease(lease,armed_at,run_id)
+    need(api.side==l['side'] and api.role==l['role'])
+    return _close_at_deadline(api,l,run_id,clock,sleep,record,False)
+
+def _close_at_deadline(api,l,run_id,clock,sleep,record,publish_arm):
     errors=[];close_error=None
     def emit(stage,**fields):
         record({'stage':stage,'side':l['side'],'role':l['role'],'watchdog_run_id':run_id,**fields})
     try:
-        emit('armed',expires=l['expires'],scope_sha256=l['scope_sha256'])
+        if publish_arm:emit('armed',expires=l['expires'],scope_sha256=l['scope_sha256'])
         # A stalled or backward clock must not indefinitely prolong the opening.
         while True:
             n=clock();need(type(n) is int)
