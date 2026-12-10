@@ -95,3 +95,7 @@ class CloseOnly(Provider):
             need(r.status==200);raw=r.read(2000001)
         need(len(raw)<=2000000);d=json.loads(raw,object_pairs_hook=unique)
         need(isinstance(d,dict) and d.get('success') is True and d.get('errors') in ([],None) and isinstance(d.get('result'),dict) and d['result'].get('enabled') is False and d['result'].get('previews_enabled') is False)
+
+
+def watch_armed(api,lease,run_id,armed_at,clock,sleep,record):
+    return None
