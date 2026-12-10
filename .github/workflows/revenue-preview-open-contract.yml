@@ -31,3 +31,18 @@ jobs:
       - run: |
           cd revenue-intelligence/qualification/permanent_deployment
           python3 -m unittest -v test_bridge_preview_open
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: evansmusitu/mft-axiom-build
+          ref: 6b03a489042f8f27795b2a1e3454404f407e1f3c
+          path: reviewed-canonical
+          persist-credentials: false
+      - name: Qualify actual origin opener imports and in-window watchdog proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: revenue-intelligence/qualification/permanent_deployment
+        run: |
+          python3 -m py_compile revenue-intelligence/qualification/permanent_deployment/bridge_origin_open_live.py
+          python3 -c 'import bridge_origin_open_live as live; live.load_canonical(); print("ORIGIN_OPEN_ENTRYPOINT_IMPORT_PASS_NO_PROVIDER_ACTION")'
+          cd revenue-intelligence/qualification/permanent_deployment
+          python3 -m unittest -v test_bridge_watchdog_arm_evidence
