@@ -1,0 +1,35 @@
+name: Revenue synthetic primary termination fixture
+on:
+  push:
+    branches: [review/revenue-watchdog-runner-fixture-20261210]
+    paths:
+      - 'revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_runner_fixture.py'
+      - '.github/workflows/revenue-watchdog-fixture-primary.yml'
+      - '.github/workflows/revenue-watchdog-fixture-secondary.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: revenue-watchdog-fixture-primary-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  primary:
+    if: github.repository_id == '1464287806' && github.actor_id == '285482095' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Authenticate separate watchdog arm while it is active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 revenue-intelligence/qualification/permanent_deployment/bridge_watchdog_runner_fixture.py primary
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: primary-opened-${{ github.run_id }}
+          path: ${{ runner.temp }}/primary-opened.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Intentionally terminate primary shell by SIGKILL
+        run: kill -KILL $$
